@@ -13,6 +13,7 @@
 		vm: '#0ea5e9',
 		lxc: '#14b8a6',
 		docker_host: '#2563eb',
+		linux_host: '#f43f5e',
 		container: '#22c55e',
 		service: '#a3e635',
 		domain: '#f59e0b'

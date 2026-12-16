@@ -34,6 +34,24 @@ Open http://localhost:8000.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 4. `docker compose -f compose.example.yaml up -d`
 
+### Linux hosts (SSH)
+
+For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
+
+1. Create a key in the data folder: `ssh-keygen -t ed25519 -N "" -f data/ssh/id_ed25519`
+2. On each host:
+   ```bash
+   sudo useradd --system --create-home --shell /bin/bash labdex
+   sudo install -d -m 700 -o labdex -g labdex ~labdex/.ssh
+   echo "<content of data/ssh/id_ed25519.pub>" | sudo tee ~labdex/.ssh/authorized_keys
+   sudo chown labdex:labdex ~labdex/.ssh/authorized_keys && sudo chmod 600 ~labdex/.ssh/authorized_keys
+   ```
+3. Add a `linux` source to `config.yaml` (see `config.example.yaml`).
+
+What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
+
+Without root, `ss` cannot see which process owns a port of another user, so some services show no ports. The host's port list is always complete.
+
 ### Compose files
 
 Docker only tells Labdex *where* a Compose file is, not what is in it. To show the file:

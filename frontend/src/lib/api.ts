@@ -78,7 +78,8 @@ export const kindLabel: Record<string, string> = {
   lxc: "LXC-Container",
   docker_host: "Docker-Hosts",
   container: "Container",
-  service: "Dienste",
+  service: "systemd-Dienste",
   domain: "Domains",
   compose_project: "Compose-Projekte",
+  linux_host: "Linux-Hosts",
 };

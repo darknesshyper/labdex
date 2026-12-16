@@ -14,10 +14,10 @@ def test_first_scan_adds_everything(session):
     scan = run_scan(session, DEMO)
     assert scan.status == "ok"
     entities = session.exec(select(Entity)).all()
-    assert len(entities) == 14
+    assert len(entities) == 17
     changes = session.exec(select(Change).where(Change.scan_id == scan.id)).all()
     assert {c.kind for c in changes} == {"added"}
-    assert len(session.exec(select(Relation)).all()) == 15
+    assert len(session.exec(select(Relation)).all()) == 18
 
 
 def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):

@@ -45,7 +45,7 @@
 			if (isObject(v) && k in sectionLabel) out.push([k, v]);
 			else flat[k] = v;
 		}
-		if (Object.keys(flat).length) out.unshift(['details', flat]);
+		if (Object.keys(flat).length) out.push(["details", flat]);
 		return out
 			.map(([k, v]) => [k, Object.entries(v).filter(([f, x]) => !isEmpty(x) && f !== 'env_filtered')] as const)
 			.filter(([, fields]) => fields.length > 0);

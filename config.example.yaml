@@ -15,3 +15,10 @@ sources:
       address: 10.0.10.21         # lets Labdex link this host to its Proxmox VM
       path_map:                   # optional: host folder -> where it is mounted in Labdex
         /srv: /hostfs/srv         # see "Compose files" in the README
+  - name: nas01
+    type: linux
+    options:
+      host: 10.0.10.30
+      user: labdex                # dedicated user, no sudo
+      key_file: /data/ssh/id_ed25519
+      # include_all_services: true  # also list package services without open ports (cron, ...)

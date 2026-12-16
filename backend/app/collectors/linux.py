@@ -1,0 +1,251 @@
+"""Reads a Linux host over SSH: systemd services, their unit files, listening ports, packages.
+
+Uses a dedicated user without sudo. Everything here is read-only and runs as at most three
+SSH commands per scan, so even small hosts are not bothered.
+"""
+
+from __future__ import annotations
+
+import re
+import shlex
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, ClassVar
+
+from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.config import SourceConfig, settings
+from app.core.masking import MASK, SECRET_PATTERN
+
+Runner = Callable[[str], str]
+
+SHOW_PROPS = (
+    "Id,Description,ExecStart,User,Group,WorkingDirectory,FragmentPath,MainPID,"
+    "ActiveEnterTimestamp,UnitFileState,Restart,EnvironmentFiles"
+)
+FACTS_SCRIPT = (
+    "hostname; echo @@LABDEX@@; cat /etc/os-release; echo @@LABDEX@@; uname -r; echo @@LABDEX@@; "
+    "systemctl list-units --type=service --state=running --no-legend --plain; echo @@LABDEX@@; "
+    "ss -tlnH 2>/dev/null; echo @@LABDEX@@; ss -tlnpH 2>/dev/null; echo @@LABDEX@@; "
+    "apt-mark showmanual 2>/dev/null"
+)
+# Units under these directories come from packages; the rest was written by someone.
+PACKAGE_DIRS = ("/lib/systemd/", "/usr/lib/systemd/", "/run/systemd/")
+
+
+class LinuxCollector:
+    type: ClassVar[str] = "linux"
+
+    def __init__(self, runner_factory: Callable[[SourceConfig], Runner] | None = None):
+        self._runner_factory = runner_factory or ssh_runner
+
+    def collect(self, source: SourceConfig) -> CollectResult:
+        run = self._runner_factory(source)
+        facts = parse_facts(run(FACTS_SCRIPT))
+        units = facts["units"]
+        details = (
+            parse_show(run(f"systemctl show -p {SHOW_PROPS} -- " + _quote(units))) if units else {}
+        )
+        files = (
+            parse_cat(run("systemctl cat -- " + _quote(units) + " 2>/dev/null")) if units else {}
+        )
+        return build_result(source, facts, details, files)
+
+    def test_connection(self, source: SourceConfig) -> bool:
+        return bool(self._runner_factory(source)("true") is not None)
+
+
+def _quote(units: list[str]) -> str:
+    return " ".join(shlex.quote(u) for u in units)
+
+
+def ssh_runner(source: SourceConfig) -> Runner:
+    """Opens one SSH connection and returns a function that runs commands on it.
+
+    Host keys: known hosts live in the data volume. A new host is trusted on first use and
+    saved; a changed key afterwards is refused (paramiko raises BadHostKeyException).
+    """
+    import paramiko
+
+    o = source.options
+    known_hosts = Path(o.get("known_hosts_file", settings.data_dir / "ssh" / "known_hosts"))
+    known_hosts.parent.mkdir(parents=True, exist_ok=True)
+    known_hosts.touch(exist_ok=True)
+
+    client = paramiko.SSHClient()
+    client.load_host_keys(str(known_hosts))
+    if o.get("trust_on_first_use", True):
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    else:
+        client.set_missing_host_key_policy(paramiko.RejectPolicy())
+    client.connect(
+        o["host"],
+        port=int(o.get("port", 22)),
+        username=o["user"],
+        key_filename=o.get("key_file"),
+        timeout=10,
+        allow_agent=False,
+        look_for_keys=o.get("key_file") is None,
+    )
+    client.save_host_keys(str(known_hosts))
+
+    def run(command: str) -> str:
+        _, stdout, _ = client.exec_command(command, timeout=30)
+        return stdout.read().decode("utf-8", errors="replace")
+
+    return run
+
+
+def parse_facts(output: str) -> dict[str, Any]:
+    # Each command's output ends with a marker line; empty outputs keep their slot.
+    parts = (
+        [p.strip("\n") for p in re.split(r"^@@LABDEX@@$", output, flags=re.MULTILINE)] + [""] * 7
+    )[:7]
+    hostname, os_release, kernel, units, ports, ports_with_procs, packages = parts
+    os_info = dict(line.split("=", 1) for line in os_release.splitlines() if "=" in line)
+    return {
+        "hostname": hostname.strip(),
+        "os": os_info.get("PRETTY_NAME", "").strip('"') or None,
+        "kernel": kernel.strip() or None,
+        "units": [line.split()[0] for line in units.splitlines() if line.strip()],
+        "ports": parse_ss(ports_with_procs) or parse_ss(ports),
+        "packages": sorted(p for p in packages.split() if p),
+    }
+
+
+SS_PROC = re.compile(r'\("([^"]+)",pid=(\d+)')
+
+
+def parse_ss(output: str) -> list[dict[str, Any]]:
+    """`ss -tlnH[p]` lines -> [{"address", "port", "process", "pid"}]. Process only if visible."""
+    ports = []
+    for line in output.splitlines():
+        cols = line.split()
+        if len(cols) < 4:
+            continue
+        local = cols[3]
+        address, _, port = local.rpartition(":")
+        proc = SS_PROC.search(line)
+        ports.append(
+            {
+                "address": address.strip("[]"),
+                "port": int(port) if port.isdigit() else port,
+                "process": proc.group(1) if proc else None,
+                "pid": int(proc.group(2)) if proc else None,
+            }
+        )
+    return sorted(ports, key=lambda p: (str(p["port"]), p["address"]))
+
+
+def parse_show(output: str) -> dict[str, dict[str, str]]:
+    """`systemctl show a b` prints one block of Key=Value per unit, separated by blank lines."""
+    units = {}
+    for block in output.strip().split("\n\n"):
+        props = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
+        if "Id" in props:
+            units[props["Id"]] = props
+    return units
+
+
+def parse_cat(output: str) -> dict[str, list[dict[str, str]]]:
+    """`systemctl cat` prints each file as '# /path' followed by its content, drop-ins included.
+
+    Returns unit name -> [{"path", "content"}] with secrets masked.
+    """
+    files: dict[str, list[dict[str, str]]] = {}
+    current: dict[str, str] | None = None
+    unit = None
+    for line in output.splitlines():
+        if line.startswith("# /") and (".service" in line):
+            path = line[2:].strip()
+            name = Path(path).name
+            if path.endswith(".conf"):  # drop-in: /etc/systemd/system/x.service.d/override.conf
+                name = Path(path).parent.name.removesuffix(".d")
+            unit = name
+            current = {"path": path, "content": ""}
+            files.setdefault(unit, []).append(current)
+        elif current is not None:
+            current["content"] += mask_unit_line(line) + "\n"
+    for entries in files.values():
+        for f in entries:
+            f["content"] = f["content"].strip() + "\n"
+    return files
+
+
+def mask_unit_line(line: str) -> str:
+    """Mask `Environment=KEY=value` assignments whose key looks like a secret."""
+    if not line.startswith("Environment="):
+        return line
+    assignments = shlex.split(line[len("Environment=") :], posix=True)
+    masked = []
+    for a in assignments:
+        key, sep, value = a.partition("=")
+        masked.append(f"{key}={MASK}" if sep and value and SECRET_PATTERN.search(key) else a)
+    return "Environment=" + " ".join(f'"{m}"' if re.search(r"\s", m) else m for m in masked)
+
+
+def _exec_start(value: str) -> str | None:
+    """systemd shows ExecStart as '{ path=/usr/bin/x ; argv[]=/usr/bin/x --flag ; ... }'."""
+    m = re.search(r"argv\[\]=([^;]*)", value or "")
+    return m.group(1).strip() if m else (value or None)
+
+
+def build_result(
+    source: SourceConfig,
+    facts: dict[str, Any],
+    details: dict[str, dict[str, str]],
+    files: dict[str, list[dict[str, str]]],
+) -> CollectResult:
+    hostname = facts["hostname"] or source.name
+    host = CollectedEntity(
+        kind="linux_host",
+        external_id=hostname,
+        name=hostname,
+        attributes={
+            "address": source.options.get("address") or source.options.get("host"),
+            "os": facts["os"],
+            "kernel": facts["kernel"],
+            "listening_ports": [{k: v for k, v in p.items() if k != "pid"} for p in facts["ports"]],
+            "manual_packages": facts["packages"],
+        },
+    )
+    result = CollectResult(entities=[host])
+    include_all = bool(source.options.get("include_all_services", False))
+    for unit in facts["units"]:
+        d = details.get(unit, {})
+        fragment = d.get("FragmentPath") or ""
+        pid = int(d.get("MainPID", "0")) if d.get("MainPID", "0").isdigit() else 0
+        ports = sorted(
+            {f"{p['address']}:{p['port']}" for p in facts["ports"] if p["pid"] and p["pid"] == pid}
+        )
+        origin = "package" if fragment.startswith(PACKAGE_DIRS) else "custom"
+        # A Debian box runs ~20 package services (cron, journald, ...). Keep the ones the user
+        # wrote or that serve something on the network, unless asked for everything.
+        if origin == "package" and not ports and not include_all:
+            continue
+        service = CollectedEntity(
+            kind="service",
+            external_id=f"{hostname}/{unit}",
+            name=unit.removesuffix(".service"),
+            attributes={
+                "unit": {
+                    "name": unit,
+                    "description": d.get("Description"),
+                    "origin": origin,
+                    "enabled": d.get("UnitFileState"),
+                    "restart": d.get("Restart"),
+                    "started_at": d.get("ActiveEnterTimestamp") or None,
+                },
+                "runtime": {
+                    "exec_start": _exec_start(d.get("ExecStart", "")),
+                    "user": d.get("User") or "root",
+                    "group": d.get("Group") or None,
+                    "working_dir": d.get("WorkingDirectory") or None,
+                    "environment_files": d.get("EnvironmentFiles") or None,
+                    "ports": ports,
+                },
+                "files": files.get(unit, []),
+            },
+        )
+        result.entities.append(service)
+        result.relations.append(CollectedRelation(service.key, host.key, "runs_on"))
+    return result

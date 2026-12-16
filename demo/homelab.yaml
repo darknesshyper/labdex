@@ -109,9 +109,51 @@ entities:
       working_dir: /srv/proxy
       files:
         - {path: /srv/proxy/compose.yaml, content: null, error: not_mounted}
+  - kind: linux_host
+    id: adguard
+    attributes:
+      address: 10.0.10.2
+      os: Debian GNU/Linux 12 (bookworm)
+      kernel: 6.8.12-4-pve
+      listening_ports:
+        - {address: 0.0.0.0, port: 22, process: null}
+        - {address: 0.0.0.0, port: 53, process: AdGuardHome}
+        - {address: 0.0.0.0, port: 3000, process: AdGuardHome}
+      manual_packages: [curl, sudo, unattended-upgrades]
+  - kind: service
+    id: adguard/AdGuardHome.service
+    name: AdGuardHome
+    attributes:
+      unit: {name: AdGuardHome.service, description: AdGuard Home, origin: custom, enabled: enabled, restart: always, started_at: "Mon 2026-12-01 08:00:03 CET"}
+      runtime: {exec_start: /opt/AdGuardHome/AdGuardHome -s run, user: root, working_dir: /opt/AdGuardHome, ports: ["0.0.0.0:3000", "0.0.0.0:53"]}
+      files:
+        - path: /etc/systemd/system/AdGuardHome.service
+          content: |
+            [Unit]
+            Description=AdGuard Home: Network-level blocker
+            After=network-online.target
+
+            [Service]
+            WorkingDirectory=/opt/AdGuardHome
+            ExecStart=/opt/AdGuardHome/AdGuardHome "-s" "run"
+            Restart=always
+            RestartSec=10
+
+            [Install]
+            WantedBy=multi-user.target
+  - kind: service
+    id: adguard/ssh.service
+    name: ssh
+    attributes:
+      unit: {name: ssh.service, description: OpenBSD Secure Shell server, origin: package, enabled: enabled, restart: on-failure}
+      runtime: {exec_start: /usr/sbin/sshd -D, user: root, ports: ["0.0.0.0:22"]}
+      files: [{path: /lib/systemd/system/ssh.service, content: "[Service]\nExecStart=/usr/sbin/sshd -D $SSHD_OPTS\n"}]
   - {kind: domain, id: photos.home.example, attributes: {tls: true}}
   - {kind: domain, id: vault.home.example, attributes: {tls: true}}
 relations:
+  - {from: adguard, from_kind: linux_host, to: "102", type: runs_on}
+  - {from: adguard/AdGuardHome.service, to: adguard, to_kind: linux_host, type: runs_on}
+  - {from: adguard/ssh.service, to: adguard, to_kind: linux_host, type: runs_on}
   - {from: "101", to: pve1, type: runs_on}
   - {from: "102", to: pve1, type: runs_on}
   - {from: "103", to: pve1, type: runs_on}

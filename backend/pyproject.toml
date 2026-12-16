@@ -14,6 +14,7 @@ dependencies = [
     "proxmoxer>=2.1",
     "requests>=2.32",
     "apscheduler>=3.10,<4",
+    "paramiko>=5.1.0",
 ]
 
 [dependency-groups]

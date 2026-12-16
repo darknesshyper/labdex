@@ -1,6 +1,7 @@
 /** Labels and formatting for entity attributes. Unknown keys fall back to the raw key. */
 
 export const sectionLabel: Record<string, string> = {
+  unit: "Unit",
   image: "Image",
   runtime: "Laufzeit",
   network: "Netzwerk",
@@ -51,6 +52,18 @@ export const fieldLabel: Record<string, string> = {
   target: "Ziel im Container",
   read_only: "Nur lesen",
   files: "Dateien",
+  description: "Beschreibung",
+  origin: "Herkunft",
+  enabled: "Autostart",
+  restart: "Restart",
+  exec_start: "ExecStart",
+  group: "Gruppe",
+  environment_files: "EnvironmentFile",
+  kernel: "Kernel",
+  listening_ports: "Lauschende Ports",
+  manual_packages: "Manuell installierte Pakete",
+  process: "Prozess",
+  port: "Port",
 };
 
 export function isEmpty(v: unknown): boolean {
@@ -76,6 +89,7 @@ function date(s: string): string {
 }
 
 export function formatValue(key: string, v: unknown): string {
+  if (key === "origin") return v === "custom" ? "selbst angelegt" : "aus Paket";
   if (typeof v === "boolean") return v ? "ja" : "nein";
   if (typeof v === "number" && key.endsWith("_bytes")) return bytes(v);
   if (typeof v === "string" && /(_at|created)$/.test(key)) return date(v);
