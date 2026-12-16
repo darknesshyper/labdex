@@ -128,6 +128,26 @@
 					</dl>
 				</section>
 			{/each}
+			{#if detail.compose_service}
+				{@const cs = detail.compose_service}
+				<section class="rounded-lg border border-zinc-800 p-4">
+					<div class="mb-3 flex items-baseline justify-between gap-4">
+						<h2 class="text-sm font-medium text-zinc-400">Compose-Definition</h2>
+						<a href="/entity/?id={cs.project.id}" class="text-xs text-indigo-400 hover:underline"
+							>Ganze Datei von {cs.project.name}</a
+						>
+					</div>
+					{#each cs.blocks as b (b.path)}
+						{#if cs.blocks.length > 1}
+							<p class="mb-1 font-mono text-xs text-zinc-400">{b.path}</p>
+						{/if}
+						<pre
+							class="mb-3 overflow-x-auto rounded-md border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs leading-relaxed">{b.yaml}</pre>
+					{:else}
+						<p class="text-xs text-amber-400">{composeError[cs.reason ?? ''] ?? cs.reason}</p>
+					{/each}
+				</section>
+			{/if}
 		</div>
 
 		<div class="space-y-6">

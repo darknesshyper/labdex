@@ -16,6 +16,12 @@ export type EntityDetail = {
   entity: Entity;
   attributes: Record<string, unknown>;
   note: string;
+  compose_service: {
+    project: Pick<Entity, "id" | "kind" | "name">;
+    service: string;
+    blocks: { path: string; yaml: string }[];
+    reason: string | null;
+  } | null;
   related: {
     type: string;
     direction: "in" | "out";

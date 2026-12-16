@@ -86,6 +86,9 @@ export function formatValue(key: string, v: unknown): string {
 }
 
 export const composeError: Record<string, string> = {
+  service_not_found:
+    "Dieser Service steht in keiner der eingelesenen Compose-Dateien.",
+  no_file: "Für dieses Projekt ist keine Compose-Datei bekannt.",
   no_path_map:
     "Für diese Docker-Quelle ist in config.yaml kein path_map eingetragen. Siehe README, Abschnitt „Compose files“.",
   not_mounted:
