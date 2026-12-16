@@ -1,0 +1,36 @@
+# A fictional homelab for screenshots, the public demo and UI development.
+entities:
+  - {kind: node, id: pve1, attributes: {status: online, cpus: 8, memory_bytes: 34359738368}}
+  - {kind: vm, id: "101", name: docker-01, attributes: {status: running, cores: 4, memory_mb: 8192, ips: [10.0.10.21]}}
+  - {kind: lxc, id: "102", name: adguard, attributes: {status: running, cores: 1, memory_mb: 512, ips: [10.0.10.2]}}
+  - {kind: vm, id: "103", name: nas-backup, attributes: {status: stopped, cores: 2, memory_mb: 4096}}
+  - {kind: docker_host, id: docker-01, attributes: {address: 10.0.10.21, docker_version: "27.4.0"}}
+  - kind: container
+    id: traefik
+    attributes: {image: "traefik:v3.2", state: running, ports: ["0.0.0.0:443->443/tcp"], compose_project: proxy}
+  - kind: container
+    id: immich-server
+    attributes: {image: "ghcr.io/immich-app/immich-server:v1.122.3", state: running, ports: ["0.0.0.0:2283->2283/tcp"],
+                 mounts: [{type: bind, source: /srv/photos, target: /usr/src/app/upload}],
+                 env: {DB_PASSWORD: "********", TZ: Europe/Berlin}, compose_project: immich}
+  - kind: container
+    id: immich-postgres
+    attributes: {image: "tensorchord/pgvecto-rs:pg16-v0.2.0", state: running, compose_project: immich,
+                 mounts: [{type: volume, source: immich_pgdata, target: /var/lib/postgresql/data}]}
+  - kind: container
+    id: vaultwarden
+    attributes: {image: "vaultwarden/server:1.32.7", state: running, compose_project: vaultwarden,
+                 mounts: [{type: bind, source: /srv/vaultwarden, target: /data}]}
+  - {kind: domain, id: photos.home.example, attributes: {tls: true}}
+  - {kind: domain, id: vault.home.example, attributes: {tls: true}}
+relations:
+  - {from: "101", to: pve1, type: runs_on}
+  - {from: "102", to: pve1, type: runs_on}
+  - {from: "103", to: pve1, type: runs_on}
+  - {from: docker-01, to: "101", type: runs_on}
+  - {from: traefik, to: docker-01, type: runs_on}
+  - {from: immich-server, to: docker-01, type: runs_on}
+  - {from: immich-postgres, to: docker-01, type: runs_on}
+  - {from: vaultwarden, to: docker-01, type: runs_on}
+  - {from: photos.home.example, to: immich-server, type: routes_to}
+  - {from: vault.home.example, to: vaultwarden, type: routes_to}

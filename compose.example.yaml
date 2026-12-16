@@ -1,0 +1,20 @@
+# Labdex plus a read-only Docker socket proxy for the local host.
+# For other Docker hosts, run only the socket-proxy service there and add it to config.yaml.
+services:
+  labdex:
+    image: ghcr.io/OWNER/labdex:latest   # or: build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data                     # put config.yaml in here
+    restart: unless-stopped
+
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      CONTAINERS: 1
+      INFO: 1
+      POST: 0                            # read-only
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped

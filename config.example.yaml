@@ -1,0 +1,15 @@
+# Copy to config.yaml. Every source is read-only.
+sources:
+  - name: pve
+    type: proxmox
+    options:
+      host: 10.0.10.5
+      user: labdex@pve
+      token_name: labdex
+      token_value: "your-token"   # API token with the PVEAuditor role
+      verify_ssl: false
+  - name: docker-01
+    type: docker
+    options:
+      url: tcp://10.0.10.21:2375  # docker-socket-proxy, GET only
+      address: 10.0.10.21         # lets Labdex link this host to its Proxmox VM
