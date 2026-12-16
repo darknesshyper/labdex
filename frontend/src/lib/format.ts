@@ -50,6 +50,7 @@ export const fieldLabel: Record<string, string> = {
   source: "Quelle",
   target: "Ziel im Container",
   read_only: "Nur lesen",
+  files: "Dateien",
 };
 
 export function isEmpty(v: unknown): boolean {
@@ -82,4 +83,26 @@ export function formatValue(key: string, v: unknown): string {
     return v.join(", ");
   if (typeof v === "object" && v !== null) return JSON.stringify(v);
   return String(v);
+}
+
+export const composeError: Record<string, string> = {
+  not_mounted:
+    "Der Ordner ist nicht in Labdex gemountet. Siehe README, Abschnitt „Compose-Dateien“.",
+  not_found: "Die Datei existiert unter dem gemounteten Pfad nicht.",
+  too_large: "Die Datei ist größer als 256 KB.",
+  invalid_yaml:
+    "Die Datei ist kein gültiges YAML. Sie wird nicht gespeichert, weil Secrets darin nicht maskiert werden könnten.",
+};
+
+/** How a relation reads from the point of view of the entity being shown. */
+export function relationLabel(type: string, direction: "in" | "out"): string {
+  const labels: Record<string, [string, string]> = {
+    runs_on: ["Läuft auf", "Darauf läuft"],
+    depends_on: ["Braucht", "Wird gebraucht von"],
+    routes_to: ["Leitet weiter an", "Erreichbar über"],
+    member_of: ["Teil von", "Enthält"],
+    mounts: ["Nutzt", "Genutzt von"],
+  };
+  const pair = labels[type];
+  return pair ? pair[direction === "out" ? 0 : 1] : type;
 }

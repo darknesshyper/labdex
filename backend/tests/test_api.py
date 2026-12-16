@@ -1,7 +1,7 @@
 def test_demo_topology_and_notes(client):
     topo = client.get("/api/topology").json()
-    assert len(topo["nodes"]) == 11
-    assert len(topo["edges"]) == 11
+    assert len(topo["nodes"]) == 14
+    assert len(topo["edges"]) == 15
 
     entity = next(n for n in topo["nodes"] if n["name"] == "vaultwarden")
     r = client.put(f"/api/entities/{entity['id']}/note", json={"markdown": "Backup: nightly"})
@@ -11,3 +11,14 @@ def test_demo_topology_and_notes(client):
     detail = client.get(f"/api/entities/{entity['id']}").json()
     assert detail["note"] == "Backup: nightly"
     assert detail["attributes"]["image"]["reference"].startswith("vaultwarden/")
+
+
+def test_entity_detail_lists_related_entities(client):
+    topo = client.get("/api/topology").json()
+    project = next(
+        n for n in topo["nodes"] if n["kind"] == "compose_project" and n["name"] == "immich"
+    )
+    detail = client.get(f"/api/entities/{project['id']}").json()
+    members = sorted(r["entity"]["name"] for r in detail["related"] if r["type"] == "member_of")
+    assert members == ["immich-postgres", "immich-server"]
+    assert "DB_PASSWORD: '********'" in detail["attributes"]["files"][0]["content"]

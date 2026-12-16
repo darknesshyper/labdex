@@ -7,6 +7,7 @@ from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.config import SourceConfig
+from app.core.compose import compose_projects
 from app.core.masking import mask_env
 
 log = logging.getLogger(__name__)
@@ -51,6 +52,11 @@ class DockerCollector:
             result.entities.append(entity)
             result.relations.append(CollectedRelation(entity.key, host.key, "runs_on"))
         result.relations += compose_dependencies(containers)
+        projects, memberships = compose_projects(
+            [e for e, _ in containers], source.options.get("path_map") or {}
+        )
+        result.entities += projects
+        result.relations += memberships
         return result
 
     def test_connection(self, source: SourceConfig) -> bool:

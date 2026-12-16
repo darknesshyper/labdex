@@ -13,3 +13,5 @@ sources:
     options:
       url: tcp://10.0.10.21:2375  # docker-socket-proxy, GET only
       address: 10.0.10.21         # lets Labdex link this host to its Proxmox VM
+      path_map:                   # optional: host folder -> where it is mounted in Labdex
+        /srv: /hostfs/srv         # see "Compose files" in the README

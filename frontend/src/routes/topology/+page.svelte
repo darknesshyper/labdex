@@ -19,7 +19,12 @@
 	};
 
 	$effect(() => {
-		api.topology().then((t) => {
+		api.topology().then((all) => {
+			// Compose projects are grouping, not infrastructure: they have their own pages.
+			const t = {
+				nodes: all.nodes.filter((n) => n.kind !== 'compose_project'),
+				edges: all.edges.filter((e) => e.type !== 'member_of')
+			};
 			// API edges point from child to parent ("runs_on"); draw parents on top.
 			const g = new dagre.graphlib.Graph();
 			g.setGraph({ rankdir: 'BT', nodesep: 24, ranksep: 64 });
