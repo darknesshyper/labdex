@@ -25,7 +25,8 @@
 			g.setGraph({ rankdir: 'BT', nodesep: 24, ranksep: 64 });
 			g.setDefaultEdgeLabel(() => ({}));
 			for (const n of t.nodes) g.setNode(String(n.id), { width: 170, height: 44 });
-			for (const e of t.edges) g.setEdge(String(e.from), String(e.to));
+			// Only the hierarchy shapes the layout; dependencies are drawn on top of it.
+			for (const e of t.edges) if (e.type !== 'depends_on') g.setEdge(String(e.from), String(e.to));
 			dagre.layout(g);
 
 			nodes = t.nodes.map((n) => {
@@ -41,7 +42,8 @@
 				id: `e${i}`,
 				source: String(e.to),
 				target: String(e.from),
-				label: e.type === 'routes_to' ? 'Route' : undefined
+				label: e.type === 'routes_to' ? 'Route' : undefined,
+				animated: e.type === 'depends_on'
 			}));
 		});
 	});

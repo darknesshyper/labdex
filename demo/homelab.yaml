@@ -7,20 +7,48 @@ entities:
   - {kind: docker_host, id: docker-01, attributes: {address: 10.0.10.21, docker_version: "27.4.0"}}
   - kind: container
     id: traefik
-    attributes: {image: "traefik:v3.2", state: running, ports: ["0.0.0.0:443->443/tcp"], compose_project: proxy}
+    attributes:
+      image: {reference: "traefik:v3.2", digest: "traefik@sha256:4a5c1e8f0d2b", created: "2024-10-28T10:00:00Z"}
+      runtime: {state: running, health: null, started_at: "2026-12-01T08:00:00Z", restart_policy: unless-stopped, restart_count: 0}
+      network: {ports: ["0.0.0.0:443->443/tcp", "0.0.0.0:80->80/tcp"], networks: [proxy]}
+      storage:
+        volumes: []
+        binds: [{source: /var/run/docker.sock, target: /var/run/docker.sock, read_only: true}, {source: /srv/traefik, target: /etc/traefik, read_only: false}]
+      config: {env: {TZ: Europe/Berlin, CF_DNS_API_TOKEN: "********"}, env_filtered: true}
+      compose: {project: proxy, service: traefik, file: /srv/proxy/compose.yaml, working_dir: /srv/proxy, depends_on: []}
   - kind: container
     id: immich-server
-    attributes: {image: "ghcr.io/immich-app/immich-server:v1.122.3", state: running, ports: ["0.0.0.0:2283->2283/tcp"],
-                 mounts: [{type: bind, source: /srv/photos, target: /usr/src/app/upload}],
-                 env: {DB_PASSWORD: "********", TZ: Europe/Berlin}, compose_project: immich}
+    attributes:
+      image: {reference: "ghcr.io/immich-app/immich-server:v1.122.3", digest: "ghcr.io/immich-app/immich-server@sha256:9b1f7c2a", created: "2024-12-12T09:00:00Z"}
+      runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:12Z", restart_policy: unless-stopped, restart_count: 2}
+      network: {ports: ["0.0.0.0:2283->2283/tcp"], networks: [immich_default, proxy]}
+      storage:
+        volumes: []
+        binds: [{source: /srv/photos, target: /usr/src/app/upload, read_only: false}]
+      config: {env: {DB_HOSTNAME: immich-postgres, DB_PASSWORD: "********", TZ: Europe/Berlin}, env_filtered: true}
+      compose: {project: immich, service: immich-server, file: /srv/immich/compose.yaml, working_dir: /srv/immich, depends_on: [database]}
   - kind: container
     id: immich-postgres
-    attributes: {image: "tensorchord/pgvecto-rs:pg16-v0.2.0", state: running, compose_project: immich,
-                 mounts: [{type: volume, source: immich_pgdata, target: /var/lib/postgresql/data}]}
+    attributes:
+      image: {reference: "tensorchord/pgvecto-rs:pg16-v0.2.0", digest: "tensorchord/pgvecto-rs@sha256:90724186", created: "2024-01-15T12:00:00Z"}
+      runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:05Z", restart_policy: unless-stopped, restart_count: 0, memory_limit_bytes: 2147483648}
+      network: {ports: [], exposed_only: [5432/tcp], networks: [immich_default]}
+      storage:
+        volumes: [{name: immich_pgdata, target: /var/lib/postgresql/data, read_only: false}]
+        binds: []
+      config: {env: {POSTGRES_DB: immich, POSTGRES_PASSWORD: "********", POSTGRES_USER: postgres}, env_filtered: true}
+      compose: {project: immich, service: database, file: /srv/immich/compose.yaml, working_dir: /srv/immich, depends_on: []}
   - kind: container
     id: vaultwarden
-    attributes: {image: "vaultwarden/server:1.32.7", state: running, compose_project: vaultwarden,
-                 mounts: [{type: bind, source: /srv/vaultwarden, target: /data}]}
+    attributes:
+      image: {reference: "vaultwarden/server:1.32.7", digest: "vaultwarden/server@sha256:c35f8b1e", created: "2024-12-28T18:00:00Z"}
+      runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:09Z", restart_policy: unless-stopped, restart_count: 0, user: "1000:1000"}
+      network: {ports: [], networks: [proxy]}
+      storage:
+        volumes: []
+        binds: [{source: /srv/vaultwarden, target: /data, read_only: false}]
+      config: {env: {ADMIN_TOKEN: "********", DOMAIN: "https://vault.home.example", SIGNUPS_ALLOWED: "false"}, env_filtered: true}
+      compose: {project: vaultwarden, service: vaultwarden, file: /srv/vaultwarden/compose.yaml, working_dir: /srv/vaultwarden, depends_on: []}
   - {kind: domain, id: photos.home.example, attributes: {tls: true}}
   - {kind: domain, id: vault.home.example, attributes: {tls: true}}
 relations:
@@ -32,5 +60,6 @@ relations:
   - {from: immich-server, to: docker-01, type: runs_on}
   - {from: immich-postgres, to: docker-01, type: runs_on}
   - {from: vaultwarden, to: docker-01, type: runs_on}
+  - {from: immich-server, to: immich-postgres, type: depends_on}
   - {from: photos.home.example, to: immich-server, type: routes_to}
   - {from: vault.home.example, to: vaultwarden, type: routes_to}

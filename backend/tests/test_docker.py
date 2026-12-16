@@ -1,0 +1,111 @@
+from app.collectors.docker import compose_dependencies, container_entity, parse_depends_on
+from app.core.masking import MASK
+
+IMAGE = {
+    "RepoDigests": ["mariadb@sha256:abc"],
+    "Created": "2021-08-01T00:00:00Z",
+    "Config": {
+        "Env": ["PATH=/usr/bin", "GOSU_VERSION=1.13", "MARIADB_MAJOR=10.6"],
+        "Cmd": ["mariadbd"],
+        "Entrypoint": ["docker-entrypoint.sh"],
+    },
+}
+
+
+def inspect(name="wordpress-db-1", service="db", depends=None):
+    labels = {
+        "com.docker.compose.project": "wordpress",
+        "com.docker.compose.service": service,
+        "com.docker.compose.project.config_files": "/srv/wordpress/compose.yml",
+    }
+    if depends:
+        labels["com.docker.compose.depends_on"] = depends
+    return {
+        "Name": f"/{name}",
+        "RestartCount": 3,
+        "Config": {
+            "Image": "mariadb:10.6.4-focal",
+            "Env": [
+                "PATH=/usr/bin",
+                "GOSU_VERSION=1.13",
+                "MARIADB_MAJOR=10.6",
+                "MYSQL_DATABASE=wordpress",
+                "MYSQL_ROOT_PASSWORD=secret",
+            ],
+            "Cmd": ["mariadbd"],
+            "Entrypoint": ["docker-entrypoint.sh"],
+            "Labels": labels,
+        },
+        "State": {"Status": "running", "Health": {"Status": "healthy"}},
+        "HostConfig": {"RestartPolicy": {"Name": "always"}, "Memory": 0, "NanoCpus": 1500000000},
+        "NetworkSettings": {
+            "Ports": {"3306/tcp": None, "8080/tcp": [{"HostIp": "", "HostPort": "8080"}]},
+            "Networks": {"wordpress_default": {}},
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "wordpress_db_data",
+                "Destination": "/var/lib/mysql",
+                "RW": True,
+            },
+            {"Type": "bind", "Source": "/srv/conf", "Destination": "/etc/mysql", "RW": False},
+        ],
+    }
+
+
+def test_only_user_set_env_vars_remain():
+    e = container_entity(inspect(), IMAGE)
+    assert e.attributes["config"]["env"] == {
+        "MYSQL_DATABASE": "wordpress",
+        "MYSQL_ROOT_PASSWORD": MASK,
+    }
+    assert e.attributes["config"]["env_filtered"] is True
+
+
+def test_without_image_access_env_is_kept_and_flagged():
+    e = container_entity(inspect())
+    assert "PATH" in e.attributes["config"]["env"]
+    assert e.attributes["config"]["env_filtered"] is False
+
+
+def test_sections():
+    a = container_entity(inspect(), IMAGE).attributes
+    assert a["image"] == {
+        "reference": "mariadb:10.6.4-focal",
+        "digest": "mariadb@sha256:abc",
+        "created": "2021-08-01T00:00:00Z",
+    }
+    assert a["runtime"]["health"] == "healthy"
+    assert a["runtime"]["restart_count"] == 3
+    assert a["runtime"]["command"] is None  # same as image default
+    assert a["runtime"]["cpu_limit"] == 1.5
+    assert a["runtime"]["memory_limit_bytes"] is None
+    assert a["network"]["ports"] == ["0.0.0.0:8080->8080/tcp"]
+    assert a["network"]["exposed_only"] == ["3306/tcp"]
+    assert a["storage"]["volumes"] == [
+        {"name": "wordpress_db_data", "target": "/var/lib/mysql", "read_only": False}
+    ]
+    assert a["storage"]["binds"] == [
+        {"source": "/srv/conf", "target": "/etc/mysql", "read_only": True}
+    ]
+
+
+def test_parse_depends_on():
+    assert parse_depends_on("db:service_started:false,redis:service_healthy:true") == [
+        "db",
+        "redis",
+    ]
+    assert parse_depends_on(None) == []
+
+
+def test_compose_dependencies_link_services_in_same_project():
+    db = container_entity(inspect(), IMAGE)
+    wp = container_entity(
+        inspect(
+            name="wordpress-wordpress-1", service="wordpress", depends="db:service_started:false"
+        ),
+        IMAGE,
+    )
+    rels = compose_dependencies([(db, {}), (wp, {})])
+    assert [(r.from_key, r.to_key, r.type) for r in rels] == [(wp.key, db.key, "depends_on")]

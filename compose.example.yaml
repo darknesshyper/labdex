@@ -2,7 +2,7 @@
 # For other Docker hosts, run only the socket-proxy service there and add it to config.yaml.
 services:
   labdex:
-    image: ghcr.io/OWNER/labdex:latest   # or: build: .
+    build: .                             # prebuilt image will follow
     ports:
       - "8000:8000"
     volumes:
@@ -13,6 +13,7 @@ services:
     image: tecnativa/docker-socket-proxy:latest
     environment:
       CONTAINERS: 1
+      IMAGES: 1                          # lets Labdex hide env vars that come from the image
       INFO: 1
       POST: 0                            # read-only
     volumes:
