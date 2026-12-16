@@ -10,10 +10,16 @@ def attributes_hash(attributes: dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def diff_attributes(old: dict[str, Any], new: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Top-level field diff: {field: {"old": ..., "new": ...}} for every changed field."""
-    changed = {}
+def diff_attributes(
+    old: dict[str, Any], new: dict[str, Any], prefix: str = ""
+) -> dict[str, dict[str, Any]]:
+    """Field diff with dotted paths for nested sections, e.g. {"image.reference": {old, new}}."""
+    changed: dict[str, dict[str, Any]] = {}
     for key in sorted(old.keys() | new.keys()):
-        if old.get(key) != new.get(key):
-            changed[key] = {"old": old.get(key), "new": new.get(key)}
+        a, b = old.get(key), new.get(key)
+        path = f"{prefix}{key}"
+        if isinstance(a, dict) and isinstance(b, dict):
+            changed |= diff_attributes(a, b, prefix=f"{path}.")
+        elif a != b:
+            changed[path] = {"old": a, "new": b}
     return changed

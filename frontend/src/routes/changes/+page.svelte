@@ -1,10 +1,15 @@
 <script lang="ts">
-	import { api, type Change } from '#lib/api.js';
+	import { api, type Change, type Scan } from '#lib/api.js';
 
 	let changes = $state<Change[]>([]);
+	let lastScan = $state<Scan | null>(null);
 	let scanning = $state(false);
 
-	const load = () => api.changes().then((c) => (changes = c));
+	const load = () =>
+		Promise.all([api.changes(), api.scans()]).then(([c, s]) => {
+			changes = c;
+			lastScan = s[0] ?? null;
+		});
 	$effect(() => {
 		load();
 	});
@@ -32,6 +37,21 @@
 		>{scanning ? 'Scannt…' : 'Jetzt scannen'}</button
 	>
 </div>
+
+{#if lastScan && lastScan.errors.length}
+	<div class="mb-4 rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm">
+		<p class="font-medium text-red-300">
+			Scan {lastScan.id} {lastScan.status === 'failed' ? 'fehlgeschlagen' : 'teilweise fehlgeschlagen'}
+		</p>
+		<ul class="mt-1 font-mono text-xs text-red-200">
+			{#each lastScan.errors as err, i (i)}<li>{err}</li>{/each}
+		</ul>
+	</div>
+{:else if lastScan}
+	<p class="mb-4 text-sm text-zinc-400">
+		Letzter Scan: {new Date(lastScan.started_at).toLocaleString('de-DE')}
+	</p>
+{/if}
 
 <ul class="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
 	{#each changes as c, i (i)}

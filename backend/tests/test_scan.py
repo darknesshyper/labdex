@@ -17,7 +17,7 @@ def test_first_scan_adds_everything(session):
     assert len(entities) == 11
     changes = session.exec(select(Change).where(Change.scan_id == scan.id)).all()
     assert {c.kind for c in changes} == {"added"}
-    assert len(session.exec(select(Relation)).all()) == 10
+    assert len(session.exec(select(Relation)).all()) == 11
 
 
 def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):
@@ -29,7 +29,7 @@ def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):
     data["relations"] = [r for r in data["relations"] if "vaultwarden" not in r.values()]
     for e in data["entities"]:
         if e["id"] == "traefik":
-            e["attributes"]["image"] = "traefik:v3.3"
+            e["attributes"]["image"]["reference"] = "traefik:v3.3"
     changed = tmp_path / "homelab.yaml"
     changed.write_text(yaml.safe_dump(data))
 
@@ -40,7 +40,9 @@ def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):
     by_name = {e.name: c for c, e in rows}
     assert by_name["vaultwarden"].kind == "removed"
     assert by_name["traefik"].kind == "modified"
-    assert by_name["traefik"].diff["image"] == {"old": "traefik:v3.2", "new": "traefik:v3.3"}
+    assert by_name["traefik"].diff == {
+        "image.reference": {"old": "traefik:v3.2", "new": "traefik:v3.3"}
+    }
     assert len(rows) == 2
 
 
