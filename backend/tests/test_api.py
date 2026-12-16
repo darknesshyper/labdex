@@ -22,3 +22,18 @@ def test_entity_detail_lists_related_entities(client):
     members = sorted(r["entity"]["name"] for r in detail["related"] if r["type"] == "member_of")
     assert members == ["immich-postgres", "immich-server"]
     assert "DB_PASSWORD: '********'" in detail["attributes"]["files"][0]["content"]
+
+
+def test_container_detail_includes_its_compose_service(client):
+    topo = client.get("/api/topology").json()
+    server = next(n for n in topo["nodes"] if n["name"] == "immich-server")
+    cs = client.get(f"/api/entities/{server['id']}").json()["compose_service"]
+    assert cs["project"]["name"] == "immich"
+    assert cs["blocks"][0]["yaml"].startswith("immich-server:\n")
+    assert "immich-postgres" not in cs["blocks"][0]["yaml"].replace("DB_HOSTNAME: immich-postgres", "")
+
+    traefik = next(n for n in topo["nodes"] if n["name"] == "traefik")
+    assert (
+        client.get(f"/api/entities/{traefik['id']}").json()["compose_service"]["reason"]
+        == "not_mounted"
+    )

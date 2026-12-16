@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.config import settings
+from app.core.compose import service_blocks
 from app.core.scan import run_scan
 from app.db import get_session
 from app.models import Change, Entity, EntitySnapshot, Note, Relation, Scan, now
@@ -66,13 +67,41 @@ def get_entity(entity_id: int, session: SessionDep) -> dict[str, Any]:
                 "entity": {"id": other.id, "kind": other.kind, "name": other.name},
             }
         )
+    attributes = snapshot.attributes if snapshot else {}
     return {
         "entity": entity,
-        "attributes": snapshot.attributes if snapshot else {},
+        "attributes": attributes,
         "related": related,
+        "compose_service": _compose_service(session, entity, attributes, related),
         "note": note.markdown if note else "",
         "changes": changes,
     }
+
+
+def _compose_service(
+    session: Session, entity: Entity, attributes: dict[str, Any], related: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """For a container: its service's block from the Compose project's files (issue #3)."""
+    service = (attributes.get("compose") or {}).get("service")
+    if entity.kind != "container" or not service:
+        return None
+    project = next(
+        (
+            r["entity"]
+            for r in related
+            if r["type"] == "member_of" and r["entity"]["kind"] == "compose_project"
+        ),
+        None,
+    )
+    if project is None:
+        return None
+    snapshot = session.exec(
+        select(EntitySnapshot)
+        .where(EntitySnapshot.entity_id == project["id"])
+        .order_by(EntitySnapshot.scan_id.desc())
+    ).first()
+    files = snapshot.attributes.get("files", []) if snapshot else []
+    return {"project": project, "service": service, **service_blocks(files, service)}
 
 
 @router.get("/topology")

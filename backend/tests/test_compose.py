@@ -87,3 +87,25 @@ def test_compose_projects_one_entity_per_project(tmp_path):
         ("a", ("compose_project", "wp"), "member_of"),
         ("b", ("compose_project", "wp"), "member_of"),
     ]
+
+
+def test_service_blocks_across_override_files():
+    from app.core.compose import service_blocks
+
+    base = {
+        "path": "/a/compose.yml",
+        "content": "services:\n  db:\n    image: x\n  app:\n    image: y\n",
+        "error": None,
+    }
+    override = {
+        "path": "/a/compose.override.yml",
+        "content": "services:\n  app:\n    ports: ['80:80']\n",
+        "error": None,
+    }
+    result = service_blocks([base, override], "app")
+    assert result["reason"] is None
+    assert [b["path"] for b in result["blocks"]] == ["/a/compose.yml", "/a/compose.override.yml"]
+    assert result["blocks"][0]["yaml"] == "app:\n  image: y\n"
+    assert service_blocks([base], "nope") == {"blocks": [], "reason": "service_not_found"}
+    missing = {"path": "/a/compose.yml", "content": None, "error": "not_mounted"}
+    assert service_blocks([missing], "app") == {"blocks": [], "reason": "not_mounted"}
