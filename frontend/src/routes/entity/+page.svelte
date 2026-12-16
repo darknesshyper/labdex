@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, kindLabel, type EntityDetail } from '#lib/api.js';
-	import { fieldLabel, formatValue, isEmpty, sectionLabel } from '#lib/format.js';
+	import {
+		composeError,
+		fieldLabel,
+		formatValue,
+		isEmpty,
+		relationLabel,
+		sectionLabel
+	} from '#lib/format.js';
 
 	type Row = Record<string, unknown>;
 
@@ -65,7 +72,23 @@
 						{#each fields as [field, value] (field)}
 							<dt class="text-zinc-400">{label(field)}</dt>
 							<dd class="min-w-0">
-								{#if isTable(value)}
+								{#if field === 'files' && Array.isArray(value)}
+									<div class="space-y-3">
+										{#each value as file, i (i)}
+											<div>
+												<p class="mb-1 font-mono text-xs text-zinc-400">{file.path}</p>
+												{#if file.content}
+													<pre
+														class="overflow-x-auto rounded-md border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs leading-relaxed">{file.content}</pre>
+												{:else}
+													<p class="text-xs text-amber-400">
+														{composeError[file.error] ?? file.error}
+													</p>
+												{/if}
+											</div>
+										{/each}
+									</div>
+								{:else if isTable(value)}
 									<table class="w-full text-left font-mono text-xs">
 										<thead class="text-zinc-500">
 											<tr>
@@ -108,6 +131,22 @@
 		</div>
 
 		<div class="space-y-6">
+			{#if detail.related.length}
+				<section class="rounded-lg border border-zinc-800 p-4">
+					<h2 class="mb-3 text-sm font-medium text-zinc-400">Verknüpft</h2>
+					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+						{#each detail.related as r, i (i)}
+							<dt class="text-zinc-400">{relationLabel(r.type, r.direction)}</dt>
+							<dd>
+								<a href="/entity/?id={r.entity.id}" class="hover:underline">{r.entity.name}</a>
+								<span class="text-xs text-zinc-500"
+									>{kindLabel[r.entity.kind] ?? r.entity.kind}</span
+								>
+							</dd>
+						{/each}
+					</dl>
+				</section>
+			{/if}
 			<section class="rounded-lg border border-zinc-800 p-4">
 				<h2 class="mb-3 text-sm font-medium text-zinc-400">Eigene Notizen</h2>
 				<textarea

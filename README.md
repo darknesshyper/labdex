@@ -34,6 +34,22 @@ Open http://localhost:8000.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 4. `docker compose -f compose.example.yaml up -d`
 
+### Compose files
+
+Docker only tells Labdex *where* a Compose file is, not what is in it. To show the file:
+
+1. Mount the folder that holds your Compose projects read-only into Labdex (see the commented lines in `compose.example.yaml`).
+2. Tell Labdex how host paths map to that mount, per Docker source in `config.yaml`:
+
+```yaml
+options:
+  path_map:
+    /srv: /hostfs/srv                    # Linux
+    "C:\\Users\\you": /hostfs/home    # Windows (Docker Desktop)
+```
+
+Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
+
 Labdex has no login yet: run it on your LAN or behind your reverse proxy with authentication.
 
 ## Security

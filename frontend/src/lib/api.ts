@@ -16,6 +16,11 @@ export type EntityDetail = {
   entity: Entity;
   attributes: Record<string, unknown>;
   note: string;
+  related: {
+    type: string;
+    direction: "in" | "out";
+    entity: Pick<Entity, "id" | "kind" | "name">;
+  }[];
   changes: {
     scan_id: number;
     kind: string;
@@ -69,4 +74,5 @@ export const kindLabel: Record<string, string> = {
   container: "Container",
   service: "Dienste",
   domain: "Domains",
+  compose_project: "Compose-Projekte",
 };

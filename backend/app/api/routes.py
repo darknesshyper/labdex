@@ -49,9 +49,27 @@ def get_entity(entity_id: int, session: SessionDep) -> dict[str, Any]:
     changes = session.exec(
         select(Change).where(Change.entity_id == entity_id).order_by(Change.scan_id.desc())
     ).all()
+    latest = _latest_scan_id(session)
+    related = []
+    for rel in session.exec(
+        select(Relation).where(
+            Relation.scan_id == latest,
+            (Relation.from_id == entity_id) | (Relation.to_id == entity_id),
+        )
+    ):
+        outgoing = rel.from_id == entity_id
+        other = session.get(Entity, rel.to_id if outgoing else rel.from_id)
+        related.append(
+            {
+                "type": rel.type,
+                "direction": "out" if outgoing else "in",
+                "entity": {"id": other.id, "kind": other.kind, "name": other.name},
+            }
+        )
     return {
         "entity": entity,
         "attributes": snapshot.attributes if snapshot else {},
+        "related": related,
         "note": note.markdown if note else "",
         "changes": changes,
     }

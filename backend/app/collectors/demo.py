@@ -29,12 +29,15 @@ class DemoCollector:
                     attributes=e.get("attributes", {}),
                 )
             )
-        kinds = {e.external_id: e.kind for e in result.entities}
+        kinds: dict[str, str] = {}
+        for e in result.entities:
+            kinds.setdefault(e.external_id, e.kind)
         for r in raw.get("relations", []):
+            # from_kind / to_kind disambiguate ids used by two kinds (container and project).
             result.relations.append(
                 CollectedRelation(
-                    from_key=(kinds[r["from"]], r["from"]),
-                    to_key=(kinds[r["to"]], r["to"]),
+                    from_key=(r.get("from_kind", kinds[r["from"]]), r["from"]),
+                    to_key=(r.get("to_kind", kinds[r["to"]]), r["to"]),
                     type=r["type"],
                 )
             )

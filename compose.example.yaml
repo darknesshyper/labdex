@@ -7,6 +7,9 @@ services:
       - "8000:8000"
     volumes:
       - ./data:/data                     # put config.yaml in here
+      # Optional, read-only: folders that hold your Compose files, so Labdex can show them.
+      # - /srv:/hostfs/srv:ro                       # Linux
+      # - C:/Users/you:/hostfs/home:ro               # Windows (Docker Desktop)
     restart: unless-stopped
 
   socket-proxy:

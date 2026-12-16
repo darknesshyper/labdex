@@ -14,10 +14,10 @@ def test_first_scan_adds_everything(session):
     scan = run_scan(session, DEMO)
     assert scan.status == "ok"
     entities = session.exec(select(Entity)).all()
-    assert len(entities) == 11
+    assert len(entities) == 14
     changes = session.exec(select(Change).where(Change.scan_id == scan.id)).all()
     assert {c.kind for c in changes} == {"added"}
-    assert len(session.exec(select(Relation)).all()) == 11
+    assert len(session.exec(select(Relation)).all()) == 15
 
 
 def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):
@@ -25,8 +25,10 @@ def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):
     from app.collectors.demo import DEFAULT_FILE
 
     data = yaml.safe_load(DEFAULT_FILE.read_text())
-    data["entities"] = [e for e in data["entities"] if e["id"] != "vaultwarden"]
-    data["relations"] = [r for r in data["relations"] if "vaultwarden" not in r.values()]
+    data["entities"] = [
+        e for e in data["entities"] if (e["kind"], e["id"]) != ("container", "vaultwarden")
+    ]
+    data["relations"] = [r for r in data["relations"] if r["from"] != "vaultwarden"]
     for e in data["entities"]:
         if e["id"] == "traefik":
             e["attributes"]["image"]["reference"] = "traefik:v3.3"
