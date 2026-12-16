@@ -1,4 +1,8 @@
-from app.collectors.docker import compose_dependencies, container_entity, parse_depends_on
+from app.collectors.docker import (
+    compose_dependencies,
+    container_entity,
+    parse_depends_on,
+)
 from app.core.masking import MASK
 
 IMAGE = {

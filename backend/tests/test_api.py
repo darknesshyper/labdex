@@ -30,7 +30,9 @@ def test_container_detail_includes_its_compose_service(client):
     cs = client.get(f"/api/entities/{server['id']}").json()["compose_service"]
     assert cs["project"]["name"] == "immich"
     assert cs["blocks"][0]["yaml"].startswith("immich-server:\n")
-    assert "immich-postgres" not in cs["blocks"][0]["yaml"].replace("DB_HOSTNAME: immich-postgres", "")
+    assert "immich-postgres" not in cs["blocks"][0]["yaml"].replace(
+        "DB_HOSTNAME: immich-postgres", ""
+    )
 
     traefik = next(n for n in topo["nodes"] if n["name"] == "traefik")
     assert (
