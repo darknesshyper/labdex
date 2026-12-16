@@ -73,13 +73,13 @@ export const api = {
 };
 
 export const kindLabel: Record<string, string> = {
-  node: "Proxmox-Nodes",
+  node: "Proxmox nodes",
   vm: "VMs",
-  lxc: "LXC-Container",
-  docker_host: "Docker-Hosts",
-  container: "Container",
-  service: "systemd-Dienste",
+  lxc: "LXC containers",
+  docker_host: "Docker hosts",
+  container: "Containers",
+  service: "systemd services",
   domain: "Domains",
-  compose_project: "Compose-Projekte",
-  linux_host: "Linux-Hosts",
+  compose_project: "Compose projects",
+  linux_host: "Linux hosts",
 };

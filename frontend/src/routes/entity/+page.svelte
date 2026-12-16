@@ -116,8 +116,8 @@
 									</dl>
 									{#if field === 'env' && envUnfiltered}
 										<p class="mt-1 text-xs text-amber-400">
-											Enthält auch Variablen aus dem Image. Setze IMAGES=1 am Socket-Proxy, um
-											nur deine eigenen zu sehen.
+											Also contains variables from the image. Set IMAGES=1 on the socket proxy to
+											see only your own.
 										</p>
 									{/if}
 								{:else}
@@ -132,9 +132,9 @@
 				{@const cs = detail.compose_service}
 				<section class="rounded-lg border border-zinc-800 p-4">
 					<div class="mb-3 flex items-baseline justify-between gap-4">
-						<h2 class="text-sm font-medium text-zinc-400">Compose-Definition</h2>
+						<h2 class="text-sm font-medium text-zinc-400">Compose definition</h2>
 						<a href="/entity/?id={cs.project.id}" class="text-xs text-indigo-400 hover:underline"
-							>Ganze Datei von {cs.project.name}</a
+							>Full file of {cs.project.name}</a
 						>
 					</div>
 					{#each cs.blocks as b (b.path)}
@@ -153,7 +153,7 @@
 		<div class="space-y-6">
 			{#if detail.related.length}
 				<section class="rounded-lg border border-zinc-800 p-4">
-					<h2 class="mb-3 text-sm font-medium text-zinc-400">Verknüpft</h2>
+					<h2 class="mb-3 text-sm font-medium text-zinc-400">Related</h2>
 					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
 						{#each detail.related as r, i (i)}
 							<dt class="text-zinc-400">{relationLabel(r.type, r.direction)}</dt>
@@ -168,18 +168,18 @@
 				</section>
 			{/if}
 			<section class="rounded-lg border border-zinc-800 p-4">
-				<h2 class="mb-3 text-sm font-medium text-zinc-400">Eigene Notizen</h2>
+				<h2 class="mb-3 text-sm font-medium text-zinc-400">Notes</h2>
 				<textarea
 					bind:value={note}
 					rows="8"
 					class="w-full rounded-md border border-zinc-700 bg-zinc-900 p-2 font-mono text-sm"
 				></textarea>
 				<button onclick={save} class="mt-2 rounded-md bg-indigo-600 px-3 py-1.5 text-sm"
-					>{saved ? 'Gespeichert' : 'Speichern'}</button
+					>{saved ? 'Saved' : 'Save'}</button
 				>
 			</section>
 			<section class="rounded-lg border border-zinc-800 p-4">
-				<h2 class="mb-3 text-sm font-medium text-zinc-400">Verlauf</h2>
+				<h2 class="mb-3 text-sm font-medium text-zinc-400">History</h2>
 				<ul class="space-y-2 text-sm">
 					{#each detail.changes as c, i (i)}
 						<li>Scan {c.scan_id}: {c.kind} {Object.keys(c.diff).join(', ')}</li>

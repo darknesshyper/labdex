@@ -25,23 +25,23 @@
 	}
 
 	const color = { added: 'text-emerald-400', removed: 'text-red-400', modified: 'text-amber-400' };
-	const label = { added: 'neu', removed: 'entfernt', modified: 'geändert' };
+	const label = { added: 'added', removed: 'removed', modified: 'modified' };
 </script>
 
 <div class="mb-6 flex items-center justify-between">
-	<h1 class="text-2xl font-semibold">Änderungen seit dem letzten Scan</h1>
+	<h1 class="text-2xl font-semibold">Changes since the last scan</h1>
 	<button
 		onclick={scan}
 		disabled={scanning}
 		class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm disabled:opacity-50"
-		>{scanning ? 'Scannt…' : 'Jetzt scannen'}</button
+		>{scanning ? 'Scanning…' : 'Scan now'}</button
 	>
 </div>
 
 {#if lastScan && lastScan.errors.length}
 	<div class="mb-4 rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm">
 		<p class="font-medium text-red-300">
-			Scan {lastScan.id} {lastScan.status === 'failed' ? 'fehlgeschlagen' : 'teilweise fehlgeschlagen'}
+			Scan {lastScan.id} {lastScan.status === 'failed' ? 'failed' : 'partly failed'}
 		</p>
 		<ul class="mt-1 font-mono text-xs text-red-200">
 			{#each lastScan.errors as err, i (i)}<li>{err}</li>{/each}
@@ -49,7 +49,7 @@
 	</div>
 {:else if lastScan}
 	<p class="mb-4 text-sm text-zinc-400">
-		Letzter Scan: {new Date(lastScan.started_at).toLocaleString('de-DE')}
+		Last scan: {new Date(lastScan.started_at).toLocaleString()}
 	</p>
 {/if}
 
@@ -65,6 +65,6 @@
 			{/each}
 		</li>
 	{:else}
-		<li class="p-3 text-sm text-zinc-400">Keine Änderungen.</li>
+		<li class="p-3 text-sm text-zinc-400">No changes.</li>
 	{/each}
 </ul>

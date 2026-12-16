@@ -20,17 +20,17 @@
 </script>
 
 <div class="mb-6 flex items-center justify-between gap-4">
-	<h1 class="text-2xl font-semibold">Inventar</h1>
+	<h1 class="text-2xl font-semibold">Inventory</h1>
 	<input
 		bind:value={query}
-		placeholder="Suchen…"
+		placeholder="Search…"
 		class="w-64 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm"
 	/>
 </div>
 
 {#if error}<p class="text-red-400">{error}</p>{/if}
 {#if !error && entities.length === 0}
-	<p class="text-zinc-400">Noch keine Daten. Starte unter „Änderungen“ einen Scan.</p>
+	<p class="text-zinc-400">No data yet. Start a scan under "Changes".</p>
 {/if}
 
 <div class="grid gap-6 md:grid-cols-2">

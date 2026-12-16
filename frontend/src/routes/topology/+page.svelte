@@ -55,7 +55,7 @@
 	});
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">Topologie</h1>
+<h1 class="mb-4 text-2xl font-semibold">Topology</h1>
 <div class="h-[75vh] overflow-hidden rounded-lg border border-zinc-800">
 	<SvelteFlow
 		bind:nodes

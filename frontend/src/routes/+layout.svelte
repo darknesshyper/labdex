@@ -7,9 +7,9 @@
 	let { children }: LayoutProps = $props();
 
 	const links = [
-		{ href: '/', label: 'Inventar' },
-		{ href: '/topology/', label: 'Topologie' },
-		{ href: '/changes/', label: 'Änderungen' }
+		{ href: '/', label: 'Inventory' },
+		{ href: '/topology/', label: 'Topology' },
+		{ href: '/changes/', label: 'Changes' }
 	];
 </script>
 
