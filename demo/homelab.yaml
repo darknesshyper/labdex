@@ -1,8 +1,8 @@
 # A fictional homelab for screenshots, the public demo and UI development.
 entities:
   - {kind: node, id: pve1, attributes: {status: online, cpus: 8, memory_bytes: 34359738368}}
-  - {kind: vm, id: "101", name: docker-01, attributes: {status: running, cores: 4, memory_mb: 8192, ips: [10.0.10.21]}}
-  - {kind: lxc, id: "102", name: adguard, attributes: {status: running, cores: 1, memory_mb: 512, ips: [10.0.10.2]}}
+  - {kind: vm, id: "101", name: docker-01, attributes: {status: running, cores: 4, memory_mb: 8192, ips: [10.0.10.21], ips_source: guest_agent}}
+  - {kind: lxc, id: "102", name: adguard, attributes: {status: running, cores: 1, memory_mb: 512, ips: [10.0.10.2], ips_source: lxc_interfaces}}
   - {kind: vm, id: "103", name: nas-backup, attributes: {status: stopped, cores: 2, memory_mb: 4096}}
   - {kind: docker_host, id: docker-01, attributes: {address: 10.0.10.21, docker_version: "27.4.0"}}
   - kind: container

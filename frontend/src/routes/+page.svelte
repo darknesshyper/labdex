@@ -4,9 +4,16 @@
 	let entities = $state<Entity[]>([]);
 	let query = $state('');
 	let error = $state('');
+	let loaded = $state(false);
 
 	$effect(() => {
-		api.entities().then((e) => (entities = e)).catch((e) => (error = String(e)));
+		api
+			.entities()
+			.then((e) => {
+				entities = e;
+				loaded = true;
+			})
+			.catch((e) => (error = String(e)));
 	});
 
 	const groups = $derived.by(() => {
@@ -29,7 +36,7 @@
 </div>
 
 {#if error}<p class="text-red-400">{error}</p>{/if}
-{#if !error && entities.length === 0}
+{#if loaded && entities.length === 0}
 	<p class="text-zinc-400">No data yet. Start a scan under "Changes".</p>
 {/if}
 

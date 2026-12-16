@@ -46,6 +46,8 @@ export const fieldLabel: Record<string, string> = {
   status: "Status",
   vmid: "VMID",
   ips: "IP addresses",
+  ips_source: "IP source",
+  ips_error: "IP lookup failed",
   tls: "TLS",
   name: "Name",
   source: "Source",
@@ -90,6 +92,14 @@ function date(s: string): string {
 
 export function formatValue(key: string, v: unknown): string {
   if (key === "origin") return v === "custom" ? "custom" : "from package";
+  if (key === "ips_source")
+    return (
+      {
+        guest_agent: "QEMU guest agent",
+        lxc_interfaces: "container interfaces",
+        config: "static, from config",
+      }[String(v)] ?? String(v)
+    );
   if (typeof v === "boolean") return v ? "yes" : "no";
   if (typeof v === "number" && key.endsWith("_bytes")) return bytes(v);
   if (typeof v === "string" && /(_at|created)$/.test(key)) return date(v);
