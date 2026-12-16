@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.config import SourceConfig
-from app.core.compose import compose_projects
+from app.core.compose import read_compose_file
 from app.core.masking import mask_env
 
 log = logging.getLogger(__name__)
@@ -185,3 +185,29 @@ def compose_dependencies(
             if target:
                 relations.append(CollectedRelation(entity.key, target.key, "depends_on"))
     return relations
+
+
+def compose_projects(
+    containers: list[CollectedEntity], path_map: dict[str, str]
+) -> tuple[list[CollectedEntity], list[CollectedRelation]]:
+    """One entity per Compose project with its (masked) files; containers are member_of it."""
+    projects: dict[str, CollectedEntity] = {}
+    relations = []
+    for c in containers:
+        compose = c.attributes.get("compose") or {}
+        name = compose.get("project")
+        if not name:
+            continue
+        if name not in projects:
+            files = [f.strip() for f in (compose.get("file") or "").split(",") if f.strip()]
+            projects[name] = CollectedEntity(
+                kind="compose_project",
+                external_id=name,
+                name=name,
+                attributes={
+                    "working_dir": compose.get("working_dir"),
+                    "files": [read_compose_file(f, path_map) for f in files],
+                },
+            )
+        relations.append(CollectedRelation(c.key, projects[name].key, "member_of"))
+    return list(projects.values()), relations

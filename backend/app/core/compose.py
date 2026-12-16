@@ -7,27 +7,27 @@ container paths, e.g. {"C:\\Users\\david": "/hostfs/david"} or {"/srv": "/hostfs
 
 from __future__ import annotations
 
+import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
 
-from app.collectors.base import CollectedEntity, CollectedRelation
 from app.core.masking import MASK, SECRET_PATTERN, mask_env
 
 MAX_BYTES = 256 * 1024
 
 
 def _normalize(path: str) -> str:
-    """Forward slashes, no trailing slash; Windows paths compared case-insensitively."""
-    p = path.replace("\\", "/").rstrip("/")
+    """Forward slashes, no doubled or trailing slashes; Windows paths case-insensitive."""
+    p = re.sub(r"/+", "/", path.replace("\\", "/")).rstrip("/")
     return p.lower() if len(p) > 1 and p[1] == ":" else p
 
 
 def map_path(host_path: str, path_map: dict[str, str]) -> Path | None:
     """Translate a host path to where it is mounted inside this container. Longest prefix wins."""
     host = _normalize(host_path)
-    original = host_path.replace("\\", "/")
+    original = re.sub(r"/+", "/", host_path.replace("\\", "/"))
     for prefix in sorted(path_map, key=len, reverse=True):
         p = _normalize(prefix)
         if host == p or host.startswith(p + "/"):
@@ -67,6 +67,9 @@ def mask_compose(text: str) -> str:
 
 def read_compose_file(host_path: str, path_map: dict[str, str]) -> dict[str, Any]:
     entry: dict[str, Any] = {"path": host_path, "content": None, "error": None}
+    if not path_map:
+        entry["error"] = "no_path_map"
+        return entry
     local = map_path(host_path, path_map)
     if local is None:
         entry["error"] = "not_mounted"
@@ -84,29 +87,3 @@ def read_compose_file(host_path: str, path_map: dict[str, str]) -> dict[str, Any
     except OSError as exc:
         entry["error"] = f"unreadable: {exc.strerror}"
     return entry
-
-
-def compose_projects(
-    containers: list[CollectedEntity], path_map: dict[str, str]
-) -> tuple[list[CollectedEntity], list[CollectedRelation]]:
-    """One entity per Compose project with its (masked) files; containers are member_of it."""
-    projects: dict[str, CollectedEntity] = {}
-    relations = []
-    for c in containers:
-        compose = c.attributes.get("compose") or {}
-        name = compose.get("project")
-        if not name:
-            continue
-        if name not in projects:
-            files = [f.strip() for f in (compose.get("file") or "").split(",") if f.strip()]
-            projects[name] = CollectedEntity(
-                kind="compose_project",
-                external_id=name,
-                name=name,
-                attributes={
-                    "working_dir": compose.get("working_dir"),
-                    "files": [read_compose_file(f, path_map) for f in files],
-                },
-            )
-        relations.append(CollectedRelation(c.key, projects[name].key, "member_of"))
-    return list(projects.values()), relations

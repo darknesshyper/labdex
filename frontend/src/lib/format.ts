@@ -86,8 +86,10 @@ export function formatValue(key: string, v: unknown): string {
 }
 
 export const composeError: Record<string, string> = {
+  no_path_map:
+    "Für diese Docker-Quelle ist in config.yaml kein path_map eingetragen. Siehe README, Abschnitt „Compose files“.",
   not_mounted:
-    "Der Ordner ist nicht in Labdex gemountet. Siehe README, Abschnitt „Compose-Dateien“.",
+    "Kein Eintrag in path_map passt zu diesem Pfad. Prüfe den Pfad links im path_map und den Mount in compose.example.yaml.",
   not_found: "Die Datei existiert unter dem gemounteten Pfad nicht.",
   too_large: "Die Datei ist größer als 256 KB.",
   invalid_yaml:

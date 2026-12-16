@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from app.collectors.base import CollectedEntity
-from app.core.compose import compose_projects, map_path, mask_compose, read_compose_file
+from app.collectors.docker import compose_projects
+from app.core.compose import map_path, mask_compose, read_compose_file
 from app.core.masking import MASK
 
 COMPOSE = """
@@ -27,6 +28,9 @@ def test_map_path_windows_case_insensitive():
         "/hostfs/david/wordpress/docker-compose.yml"
     )
     assert map_path("D:\\other\\compose.yml", m) is None
+    # Keys written with doubled backslashes or forward slashes work too.
+    for key in ("C:\\\\Users\\\\david", "C:/Users/david", "c:/users/david/"):
+        assert map_path("C:\\Users\\david\\x.yml", {key: "/h"}) == Path("/h/x.yml")
 
 
 def test_map_path_longest_prefix_and_no_partial_match():
@@ -78,7 +82,7 @@ def test_compose_projects_one_entity_per_project(tmp_path):
     containers = [container("a", "wp"), container("b", "wp"), container("c", None)]
     projects, rels = compose_projects(containers, {})
     assert [p.name for p in projects] == ["wp"]
-    assert projects[0].attributes["files"][0]["error"] == "not_mounted"
+    assert projects[0].attributes["files"][0]["error"] == "no_path_map"
     assert [(r.from_key[1], r.to_key, r.type) for r in rels] == [
         ("a", ("compose_project", "wp"), "member_of"),
         ("b", ("compose_project", "wp"), "member_of"),
