@@ -50,7 +50,8 @@
     "show_more": "Show all {count} lines",
     "show_less": "Show less",
     "runbook": "Rebuild runbook",
-    "history_scan": "Scan {id} · {date}"
+    "impact": "If this goes down",
+    "impact_intro": "{count} things stop working or lose a part. Indented entries hang on the one above."
   },
   "topology": {
     "title": "Topology",
@@ -260,7 +261,9 @@
       "network": "Router and firewall: DHCP reservation or static IP, port forwards, DNS records and firewall rules for this host.",
       "backup": "Check that every path in the backup list is in a working backup."
     },
-    "incomplete": "The last scan could not read every source, so parts of this host may be missing. Fix the source and scan again before you rely on this runbook."
+    "incomplete": "The last scan could not read every source, so parts of this host may be missing. Fix the source and scan again before you rely on this runbook.",
+    "impact": "Down while rebuilding",
+    "impact_intro": "Everything that runs on or depends on this host is unavailable until it is back."
   },
   "security": {
     "title": "Security hints",

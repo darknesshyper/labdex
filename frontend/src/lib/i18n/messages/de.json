@@ -50,7 +50,8 @@
     "show_more": "Alle {count} Zeilen anzeigen",
     "show_less": "Weniger anzeigen",
     "runbook": "Neuaufbau-Runbook",
-    "history_scan": "Scan {id} · {date}"
+    "impact": "Wenn das ausfällt",
+    "impact_intro": "{count} Dinge funktionieren dann nicht mehr oder nur teilweise. Eingerückte Einträge hängen am Eintrag darüber."
   },
   "topology": {
     "title": "Topologie",
@@ -260,7 +261,9 @@
       "network": "Router und Firewall: DHCP-Reservierung oder feste IP, Portweiterleitungen, DNS-Einträge und Firewall-Regeln für diesen Host.",
       "backup": "Prüfen, ob jeder Pfad der Backup-Liste in einem funktionierenden Backup liegt."
     },
-    "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt."
+    "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt.",
+    "impact": "Ausfall während des Neuaufbaus",
+    "impact_intro": "Alles, was auf diesem Host läuft oder von ihm abhängt, ist weg, bis er wieder steht."
   },
   "security": {
     "title": "Sicherheitshinweise",

@@ -38,6 +38,13 @@ export type EntityDetail = {
     blocks: { path: string; yaml: string }[];
     reason: string | null;
   } | null;
+  impact: {
+    id: number;
+    depth: number;
+    via: string;
+    through: number;
+    entity: Pick<Entity, "id" | "kind" | "name">;
+  }[];
   related: {
     type: string;
     direction: "in" | "out";
@@ -88,6 +95,7 @@ export type RunbookSummary = Pick<Entity, "id" | "kind" | "name"> & {
 
 export type Runbook = {
   host: Pick<Entity, "id" | "kind" | "name">;
+  impact?: (Pick<Entity, "id" | "kind" | "name"> & { depth: number })[];
   scan_id: number | null;
   incomplete: boolean;
   scan_errors: string[];

@@ -1,0 +1,57 @@
+"""What breaks if an entity goes down (issue #87).
+
+Walks the relations of one scan backwards from the entity: whatever runs on it, needs it,
+routes or resolves to it, mounts it, or (for Compose projects) has it as a member.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict, deque
+from collections.abc import Iterable
+from typing import Any
+
+# Relation types where the *source* stops working when the *target* goes down.
+AFFECTS_SOURCE = {"runs_on", "depends_on", "routes_to", "resolves_to", "mounts"}
+# Relation types where the *target* is affected when the *source* goes down.
+AFFECTS_TARGET = {"member_of"}
+
+MAX_DEPTH = 6
+
+
+def dependents(relations: Iterable[tuple[int, int, str]], entity_id: int) -> list[dict[str, Any]]:
+    """Everything that is affected if `entity_id` is down, as a tree in depth-first order.
+
+    Each item: {"id", "depth", "via": relation type, "through": id of the entity it hangs on}.
+    """
+    edges: dict[int, list[tuple[int, str]]] = defaultdict(list)
+    for src, dst, rel in relations:
+        if rel in AFFECTS_SOURCE:
+            edges[dst].append((src, rel))
+        elif rel in AFFECTS_TARGET:
+            edges[src].append((dst, rel))
+    seen = {entity_id}
+    out: list[dict[str, Any]] = []
+    queue: deque[tuple[int, int]] = deque([(entity_id, 0)])
+    while queue:
+        current, depth = queue.popleft()
+        if depth >= MAX_DEPTH:
+            continue
+        for nxt, rel in sorted(edges.get(current, []), key=lambda e: (e[1], e[0])):
+            if nxt in seen:
+                continue
+            seen.add(nxt)
+            out.append({"id": nxt, "depth": depth + 1, "via": rel, "through": current})
+            queue.append((nxt, depth + 1))
+    # Shortest paths from the breadth-first walk, listed as a tree: each item under its parent.
+    children: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for item in out:
+        children[item["through"]].append(item)
+    ordered: list[dict[str, Any]] = []
+
+    def walk(node: int) -> None:
+        for child in children.get(node, []):
+            ordered.append(child)
+            walk(child["id"])
+
+    walk(entity_id)
+    return ordered

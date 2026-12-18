@@ -202,6 +202,20 @@
 					</dl>
 				</section>
 			{/if}
+			{#if detail.impact.length}
+				<section class="card" aria-labelledby="impact-title">
+					<h2 class="card-title" id="impact-title">{t('entity.impact')}</h2>
+					<p class="mb-2 text-xs text-muted">{t('entity.impact_intro', { count: detail.impact.length })}</p>
+					<ul class="space-y-1 text-sm">
+						{#each detail.impact as d (d.id)}
+							<li style="padding-left: {(Math.min(d.depth, 4) - 1) * 0.75}rem">
+								<a href="/entity/?id={d.entity.id}" class="hover:underline">{d.entity.name}</a>
+								<span class="text-xs text-subtle">{kindLabel(d.entity.kind)}</span>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 			<section class="card">
 				<h2 class="card-title" id="notes-title">{t('entity.notes')}</h2>
 				<textarea
