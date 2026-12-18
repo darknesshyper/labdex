@@ -10,7 +10,8 @@
     "runbooks": "Runbooks",
     "security": "Security",
     "help": "Help",
-    "sources": "Sources"
+    "sources": "Sources",
+    "network": "Network"
   },
   "inventory": {
     "title": "Inventory",
@@ -332,7 +333,8 @@
           "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
-          "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails."
+          "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails.",
+          "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts."
         }
       },
       "sources": {
@@ -409,5 +411,29 @@
     "empty": "The configuration at {path} has no sources yet. Add at least one source, then restart Labdex.",
     "ready": "{count} sources configured. Start a scan under \"Changes\" to fill the inventory.",
     "docs": "Setup guide in the README"
+  },
+  "network": {
+    "incomplete": "The last scan could not read every source, so addresses and conflicts from those sources are missing. {errors}",
+    "title": "Network",
+    "intro": "Which machine uses which IP address and port, from the last scan. Docker hosts and SSH hosts count as the VM they run in.",
+    "load_failed": "Could not load the network overview: {error}",
+    "empty": "No addresses yet. Start a scan under \"Changes\".",
+    "conflicts": "Conflicts",
+    "no_conflicts": "No conflicts found.",
+    "ip_conflict": "{ip} is used by {names}.",
+    "port_conflict": "Port {port}/{proto} on {machine} is used by {names}.",
+    "addresses": "IP addresses",
+    "col_ip": "Address",
+    "col_used_by": "Used by",
+    "col_named_by": "Named by",
+    "ports": "Ports",
+    "col_port": "Port",
+    "col_address": "Bound to",
+    "col_by": "Used by",
+    "conflict": "Conflict",
+    "via": {
+      "dns": "DNS",
+      "dhcp": "DHCP"
+    }
   }
 }

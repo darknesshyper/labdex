@@ -181,6 +181,10 @@ Scans older than 180 days are deleted after each scan, together with their snaps
 
 Every page that has dependents shows "If this goes down": everything that runs on the entity, needs it, routes or resolves to it, as a tree. A Proxmox node lists its VMs, their Docker hosts, the containers on them, and the domains and DNS records that point there. Runbooks list the same as "Down while rebuilding", and the Markdown export has it on the same pages.
 
+### Network overview
+
+The Network page lists every IP address Labdex knows, who uses it (VMs, LXCs, Docker and SSH hosts) and which DNS records or DHCP leases name it, plus the ports in use on each machine. A Docker or SSH host inside a VM counts as that VM, so it is not reported twice. It flags two machines with the same IP and two services on the same port; listeners like `docker-proxy` that only forward for a container are not counted. The export has the same as `network.md`.
+
 ### Rebuild runbooks
 
 "If this server dies tomorrow, here is how to rebuild it." Labdex writes a runbook for every VM and LXC container (and every Docker or Linux host that does not run on one), under **Runbooks** in the UI and as `runbook/<host>.md` in the Markdown export:

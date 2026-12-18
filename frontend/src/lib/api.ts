@@ -127,6 +127,32 @@ export type Runbook = {
   tasks: RunbookTask[];
 };
 
+type Ref = Pick<Entity, "id" | "kind" | "name">;
+export type NetworkInfo = {
+  incomplete: boolean;
+  errors: string[];
+  addresses: {
+    ip: string;
+    used_by: Ref[];
+    named_by: (Ref & { via: "dns" | "dhcp" })[];
+    conflict: boolean;
+  }[];
+  ports: {
+    machine: Ref;
+    ports: {
+      address: string;
+      port: number;
+      proto: string;
+      by: Ref & { process?: string | null };
+      conflict: boolean;
+    }[];
+  }[];
+  conflicts: (
+    | { type: "ip"; ip: string; entities: Ref[] }
+    | { type: "port"; port: number; proto: string; machine: Ref; entities: (Ref & { process?: string | null })[] }
+  )[];
+};
+
 export type SetupInfo = {
   state: "demo" | "missing" | "invalid" | "empty" | "ok";
   config_file: string;
@@ -215,6 +241,7 @@ export const api = {
     request<SourceTest>(`/sources/${encodeURIComponent(name)}/test`, {
       method: "POST",
     }),
+  network: () => request<NetworkInfo>("/network"),
   scan: () =>
     request<{ id: number; status: string }>("/scans", { method: "POST" }),
   runbooks: () => request<RunbookSummary[]>("/runbooks"),

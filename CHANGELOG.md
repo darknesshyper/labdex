@@ -32,6 +32,7 @@ First public release. Everything below is new.
 - Change view: compare any scan with the one before it; scan schedule set in the UI (#35).
 - Light-weight security hints, such as privileged containers and exposed ports (#36).
 - Partial scans keep the last data of a failed source for matching (#40).
+- Network overview of IP addresses and ports, with conflicts (#96).
 
 ### Interface
 - English by default with a language switcher; German included (#23, #24).

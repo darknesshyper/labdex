@@ -11,6 +11,7 @@ from app.config import ConfigError, settings
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_after_scan, export_zip
 from app.core.impact import dependents
+from app.core.network import network_overview
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import prune_scans, storage_info
 from app.core.runbook import Inventory, build_runbook, stored_tasks
@@ -390,6 +391,11 @@ def delete_task(host_id: int, key: str, session: SessionDep) -> dict[str, Any]:
     session.delete(row)
     session.commit()
     return _runbook(session, host_id)
+
+
+@router.get("/network")
+def network(session: SessionDep) -> dict[str, Any]:
+    return network_overview(session)
 
 
 @router.get("/security")

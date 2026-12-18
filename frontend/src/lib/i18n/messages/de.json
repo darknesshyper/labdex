@@ -10,7 +10,8 @@
     "runbooks": "Runbooks",
     "security": "Sicherheit",
     "help": "Hilfe",
-    "sources": "Quellen"
+    "sources": "Quellen",
+    "network": "Netzwerk"
   },
   "inventory": {
     "title": "Inventar",
@@ -332,7 +333,8 @@
           "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
-          "6": "Quellen: der Zustand jeder Quelle aus dem letzten Scan, mit einem Button zum Testen der Verbindung und einem Hinweis, wenn etwas fehlschlägt."
+          "6": "Quellen: der Zustand jeder Quelle aus dem letzten Scan, mit einem Button zum Testen der Verbindung und einem Hinweis, wenn etwas fehlschlägt.",
+          "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte."
         }
       },
       "sources": {
@@ -409,5 +411,29 @@
     "empty": "Die Konfiguration unter {path} enthält noch keine Quellen. Trage mindestens eine ein und starte Labdex neu.",
     "ready": "{count} Quellen eingerichtet. Starte einen Scan unter „Änderungen“, um das Inventar zu füllen.",
     "docs": "Einrichtungsanleitung im README"
+  },
+  "network": {
+    "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, Adressen und Konflikte aus diesen Quellen fehlen deshalb. {errors}",
+    "title": "Netzwerk",
+    "intro": "Welche Maschine welche IP-Adresse und welchen Port nutzt, aus dem letzten Scan. Docker- und SSH-Hosts zählen als die VM, in der sie laufen.",
+    "load_failed": "Netzwerk-Übersicht konnte nicht geladen werden: {error}",
+    "empty": "Noch keine Adressen. Starte einen Scan unter „Änderungen“.",
+    "conflicts": "Konflikte",
+    "no_conflicts": "Keine Konflikte gefunden.",
+    "ip_conflict": "{ip} wird von {names} genutzt.",
+    "port_conflict": "Port {port}/{proto} auf {machine} wird von {names} genutzt.",
+    "addresses": "IP-Adressen",
+    "col_ip": "Adresse",
+    "col_used_by": "Genutzt von",
+    "col_named_by": "Benannt durch",
+    "ports": "Ports",
+    "col_port": "Port",
+    "col_address": "Gebunden an",
+    "col_by": "Genutzt von",
+    "conflict": "Konflikt",
+    "via": {
+      "dns": "DNS",
+      "dhcp": "DHCP"
+    }
   }
 }
