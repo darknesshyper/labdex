@@ -8,7 +8,8 @@
     "export_hint": "Dokumentation als Markdown herunterladen (ZIP)",
     "main": "Hauptnavigation",
     "runbooks": "Runbooks",
-    "security": "Sicherheit"
+    "security": "Sicherheit",
+    "help": "Hilfe"
   },
   "inventory": {
     "title": "Inventar",
@@ -49,8 +50,7 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Alle {count} Zeilen anzeigen",
     "show_less": "Weniger anzeigen",
-    "runbook": "Neuaufbau-Runbook",
-    "history_scan": "Scan {id} · {date}"
+    "runbook": "Neuaufbau-Runbook"
   },
   "topology": {
     "title": "Topologie",
@@ -292,5 +292,61 @@
   },
   "diff": {
     "reordered": "gleiche Einträge, neue Reihenfolge"
+  },
+  "help": {
+    "title": "Hilfe",
+    "intro": "Wie Labdex funktioniert und wie du das Meiste herausholst.",
+    "toc": "Auf dieser Seite",
+    "more": "Alle Optionen sind im README beschrieben.",
+    "readme": "README auf GitHub",
+    "issues": "Problem melden oder Funktion vorschlagen",
+    "sections": {
+      "start": {
+        "title": "Erste Schritte",
+        "items": {
+          "0": "Labdex liest dein Homelab aus seinen Quellen aus und dokumentiert es. Dort ändert es nie etwas.",
+          "1": "Kopiere config.example.yaml nach data/config.yaml, trage deine Quellen ein und starte Labdex neu.",
+          "2": "Starte einen Scan unter „Änderungen“ oder warte auf den geplanten Scan. Nach dem ersten Scan ist das Inventar gefüllt.",
+          "3": "Nur mal anschauen? Starte Labdex mit LABDEX_DEMO=1, dann siehst du es mit Demo-Daten."
+        }
+      },
+      "pages": {
+        "title": "Was die Seiten zeigen",
+        "items": {
+          "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
+          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
+          "2": "Änderungen: was sich zwischen Scans geändert hat, dazu Scan-Verlauf und Scan-Intervall.",
+          "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken.",
+          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
+          "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki."
+        }
+      },
+      "sources": {
+        "title": "Unterstützte Quellen",
+        "items": {
+          "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent.",
+          "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
+          "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
+          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs.",
+          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge und Leases."
+        }
+      },
+      "secrets": {
+        "title": "Geheimnisse und Datenschutz",
+        "items": {
+          "0": "Labdex braucht nur Lesezugriff. Nutze eigene Tokens und Benutzer, die nur lesen dürfen, wo die Quelle das erlaubt.",
+          "1": "Passwörter, Tokens und Umgebungsvariablen werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden.",
+          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export ein."
+        }
+      },
+      "tips": {
+        "title": "Tipps",
+        "items": {
+          "0": "Notizen an einem Eintrag bleiben über Scans hinweg erhalten, auch wenn der Eintrag eine Weile verschwindet.",
+          "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
+          "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl."
+        }
+      }
+    }
   }
 }
