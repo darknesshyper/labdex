@@ -9,7 +9,8 @@
     "main": "Main navigation",
     "runbooks": "Runbooks",
     "security": "Security",
-    "help": "Help"
+    "help": "Help",
+    "sources": "Sources"
   },
   "inventory": {
     "title": "Inventory",
@@ -321,7 +322,8 @@
           "2": "Changes: what changed between scans, the scan history and the scan interval.",
           "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
-          "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki."
+          "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
+          "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails."
         }
       },
       "sources": {
@@ -355,5 +357,35 @@
   },
   "footer": {
     "repo": "Labdex {version} on GitHub"
+  },
+  "sources": {
+    "title": "Sources",
+    "intro": "Every source from config.yaml with the result of the last scan. Test a source to run it now without storing anything.",
+    "none": "No sources configured. Copy config.example.yaml to data/config.yaml and add your sources.",
+    "load_failed": "Could not load the sources: {error}",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "last_success": "Last read: {date}, {count} items",
+    "never": "Not read successfully yet.",
+    "test_ok": "Connected. {count} items in {seconds} s.",
+    "test_failed": "Failed:",
+    "state": {
+      "ok": "OK",
+      "error": "Error",
+      "unknown": "Not scanned yet",
+      "disabled": "Disabled"
+    },
+    "hint": {
+      "unknown_type": "This type is not supported. Check `type` against config.example.yaml.",
+      "missing_option": "A required option is missing in config.yaml. Compare with config.example.yaml.",
+      "ssh_host_key": "The host key differs from data/ssh/known_hosts. If the host was reinstalled, remove its line there.",
+      "ssh_auth": "SSH login failed. Check the user and that the public key is in its authorized_keys.",
+      "auth": "Access denied. Check the token or password and its permissions (Proxmox: PVEAuditor role).",
+      "tls": "The certificate could not be verified. Use a trusted certificate or set verify_ssl: false for this source.",
+      "dns": "The host name could not be resolved from inside the Labdex container. Try the IP address.",
+      "refused": "Nothing answers on that port. Check host, port and that the service listens on that address.",
+      "timeout": "No answer in time. Check firewall rules and that Labdex can reach that network.",
+      "not_found": "The address answers, but the path or file was not found. Check the URL or file path."
+    }
   }
 }

@@ -12,7 +12,7 @@ from app.config import SourceConfig
 from app.core.diff import attributes_hash, diff_attributes
 from app.core.masking import mask_url_credentials
 from app.core.matcher import GlobalKey, match
-from app.models import Change, Entity, EntitySnapshot, Relation, Scan, now
+from app.models import Change, Entity, EntitySnapshot, Relation, Scan, Setting, now
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +71,25 @@ def _stale_candidates(
     return entities, relations, ids
 
 
+LAST_OK_PREFIX = "source_last_ok:"
+
+
+def error_text(exc: Exception) -> str:
+    """Readable, masked error text. KeyError and empty messages keep their class name."""
+    text = str(exc) or exc.__class__.__name__
+    if isinstance(exc, KeyError):
+        text = f"KeyError: {text}"
+    return mask_url_credentials(text)
+
+
+def _mark_ok(session: Session, name: str, scan_id: int | None) -> None:
+    """Remember the last scan a source was read in, also when it returned nothing (#73)."""
+    key = LAST_OK_PREFIX + name
+    row = session.get(Setting, key) or Setting(key=key, value="")
+    row.value = str(scan_id)
+    session.add(row)
+
+
 def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
     scan = Scan()
     session.add(scan)
@@ -85,9 +104,10 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
             result = get_collector(source.type).collect(source)
         except Exception as exc:  # one broken source must not stop the scan
             log.exception("Collector %s failed", source.name)
-            scan.errors = [*scan.errors, mask_url_credentials(f"{source.name}: {exc}")]
+            scan.errors = [*scan.errors, f"{source.name}: {error_text(exc)}"]
             failed_sources.add(source.name)
             continue
+        _mark_ok(session, source.name, scan.id)
         collected += [(source.name, e) for e in result.entities]
         relations += [
             ((source.name, *r.from_key), (source.name, *r.to_key), r.type) for r in result.relations

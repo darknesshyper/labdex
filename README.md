@@ -149,6 +149,10 @@ The same note on plain HTTP applies: the password crosses the network unencrypte
 
 Labdex has no login by default: run it on your LAN, behind your reverse proxy with authentication, or turn on the built-in login (see [Login](#login)).
 
+### Sources page
+
+Under **Sources** Labdex lists every source from `config.yaml` with the result of the last scan: OK, error, disabled or not scanned yet, when it was last read and how many items it delivered. **Test connection** runs one source right away without storing anything, and errors come with a hint (wrong token, refused connection, unknown host, changed SSH host key, …). Options from the config, such as tokens and passwords, are never shown.
+
 ### Scans and history
 
 Labdex scans every 24 hours by default. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.

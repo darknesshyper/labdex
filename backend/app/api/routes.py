@@ -15,6 +15,7 @@ from app.core.retention import prune_scans, storage_info
 from app.core.runbook import Inventory, build_runbook, stored_tasks
 from app.core.scan import run_scan
 from app.core.security import security_findings
+from app.core.sources import source_status, test_source
 from app.db import get_session
 from app.models import Change, Entity, EntitySnapshot, Note, Relation, RunbookTask, Scan, now
 from app.version import VERSION
@@ -179,6 +180,21 @@ def set_schedule(body: ScheduleIn, request: Request, session: SessionDep) -> dic
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return _schedule_out(request, session)
+
+
+@router.get("/sources")
+def list_sources(session: SessionDep) -> list[dict[str, Any]]:
+    """Configured sources with their last result (issue #73). Options are never returned."""
+    return source_status(session, settings.load_sources())
+
+
+@router.post("/sources/{name}/test")
+def test_one_source(name: str) -> dict[str, Any]:
+    """Run one source's collector now, without storing anything."""
+    source = next((s for s in settings.load_sources() if s.name == name), None)
+    if source is None:
+        raise HTTPException(404, "No such source")
+    return test_source(source)
 
 
 @router.post("/scans")
