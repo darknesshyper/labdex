@@ -144,6 +144,13 @@ export type NetworkInfo = {
     | { type: "port"; port: number; proto: string; machine: Ref; entities: (Ref & { process?: string | null })[] }
   )[];
 };
+
+export type SetupInfo = {
+  state: "demo" | "missing" | "invalid" | "empty" | "ok";
+  config_file: string;
+  error: string | null;
+  sources: number;
+};
 export type ScheduleInfo = { interval_hours: number; next_run: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -210,6 +217,7 @@ export const api = {
   topology: () => request<Topology>("/topology"),
   changes: (scanId?: number) =>
     request<Change[]>(scanId ? `/changes?scan_id=${scanId}` : "/changes"),
+  setup: () => request<SetupInfo>("/setup"),
   schedule: () => request<ScheduleInfo>("/schedule"),
   storage: () => request<StorageInfo>("/storage"),
   saveSchedule: (interval_hours: number) =>

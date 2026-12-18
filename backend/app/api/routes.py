@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlmodel import Session, func, select
 
-from app.config import settings
+from app.config import ConfigError, settings
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_after_scan, export_zip
 from app.core.network import network_overview
@@ -186,21 +186,39 @@ def set_schedule(body: ScheduleIn, request: Request, session: SessionDep) -> dic
 @router.get("/sources")
 def list_sources(session: SessionDep) -> list[dict[str, Any]]:
     """Configured sources with their last result (issue #73). Options are never returned."""
-    return source_status(session, settings.load_sources())
+    try:
+        sources = settings.load_sources()
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
+    return source_status(session, sources)
 
 
 @router.post("/sources/{name}/test")
 def test_one_source(name: str) -> dict[str, Any]:
     """Run one source's collector now, without storing anything."""
-    source = next((s for s in settings.load_sources() if s.name == name), None)
+    try:
+        sources = settings.load_sources()
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
+    source = next((s for s in sources if s.name == name), None)
     if source is None:
         raise HTTPException(404, "No such source")
     return test_source(source)
 
 
+@router.get("/setup")
+def setup() -> dict[str, Any]:
+    """Whether config.yaml exists and can be read, for the first-run screen (issue #74)."""
+    return settings.config_status()
+
+
 @router.post("/scans")
 def trigger_scan(session: SessionDep) -> Scan:
-    scan = run_scan(session, settings.load_sources())
+    try:
+        sources = settings.load_sources()
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
+    scan = run_scan(session, sources)
     export_after_scan(session, settings.load_export)
     prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
     return scan
