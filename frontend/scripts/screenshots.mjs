@@ -1,4 +1,4 @@
-// Takes screenshots of the main pages of a running Labdex (demo data) for pull requests.
+// Takes screenshots of every page of a running Labdex (demo data) for pull requests.
 // Usage: node scripts/screenshots.mjs <base-url> <out-dir>
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -11,12 +11,24 @@ const entities = await (await fetch(`${base}/api/entities`)).json();
 const find = (kind, name) =>
   entities.find((e) => e.kind === kind && (!name || e.name === name));
 const container = find("container", "immich-server") ?? find("container");
+const host = find("vm", "docker-01") ?? find("vm");
+const runbooks = await fetch(`${base}/api/runbooks`)
+  .then((r) => (r.ok ? r.json() : []))
+  .catch(() => []);
+const runbook = runbooks.find((b) => b.name === "docker-01") ?? runbooks[0];
 
 const pages = [
   ["inventory", "/"],
   ["topology", "/topology/"],
   ["changes", "/changes/"],
+  ["network", "/network/"],
+  ["runbooks", "/runbooks/"],
+  ["security", "/security/"],
+  ["sources", "/sources/"],
+  ["help", "/help/"],
   ...(container ? [["container", `/entity/?id=${container.id}`]] : []),
+  ...(host ? [["vm", `/entity/?id=${host.id}`]] : []),
+  ...(runbook ? [["runbook", `/runbook/?id=${runbook.id}`]] : []),
 ];
 
 const browser = await chromium.launch();
