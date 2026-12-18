@@ -58,3 +58,19 @@ def test_api(client):
     res = client.post("/api/sources/demo/test", headers={"X-Labdex-CSRF": "1"}).json()
     assert res["ok"] and res["entities"] > 0
     assert client.post("/api/sources/nope/test", headers={"X-Labdex-CSRF": "1"}).status_code == 404
+
+
+def test_empty_source_is_ok_after_scan(tmp_path, session):
+    empty = _demo(tmp_path, "empty", [])
+    run_scan(session, [empty])
+    row = src.source_status(session, [empty])[0]
+    assert row["state"] == "ok" and row["entities"] == 0 and row["last_success"] is not None
+
+
+def test_scan_error_keeps_missing_option_hint(session):
+    # The AdGuard collector reads options["url"] before any request: a KeyError.
+    broken = SourceConfig(name="broken", type="adguard_home", options={})
+    run_scan(session, [broken])
+    row = src.source_status(session, [broken])[0]
+    assert row["state"] == "error"
+    assert row["hint"] == "missing_option"

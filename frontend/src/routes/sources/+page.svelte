@@ -21,7 +21,7 @@
 		error:
 			'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300',
 		unknown: 'border-line-strong bg-surface-2 text-muted',
-		disabled: 'border-line-strong bg-surface-2 text-subtle'
+		disabled: 'border-line-strong bg-surface-2 text-muted'
 	};
 
 	async function test(name: string) {
@@ -40,7 +40,7 @@
 <p class="mb-6 text-sm text-muted">{t('sources.intro')}</p>
 
 {#if error}
-	<p class="text-sm text-red-700 dark:text-red-400">{t('sources.load_failed', { error })}</p>
+	<p class="text-sm text-red-700 dark:text-red-400" role="alert">{t('sources.load_failed', { error })}</p>
 {:else if sources && !sources.length}
 	<section class="card"><p class="text-sm text-muted">{t('sources.none')}</p></section>
 {:else if sources}
@@ -53,7 +53,7 @@
 					<span class="text-sm text-muted">{s.type}</span>
 					<span class="rounded border px-1.5 text-xs {badge[s.state]}">{t(`sources.state.${s.state}`)}</span>
 					<button
-						class="btn ml-auto"
+						class="btn ml-auto border border-line-strong hover:bg-surface-2 disabled:opacity-50"
 						onclick={() => test(s.name)}
 						disabled={testing[s.name] || !s.enabled}
 						>{testing[s.name] ? t('sources.testing') : t('sources.test')}</button
@@ -66,7 +66,7 @@
 				</p>
 				{#if s.error}
 					<div class="mt-2 text-sm">
-						<p class="text-red-700 dark:text-red-400"><code>{s.error}</code></p>
+						<p class="text-red-700 dark:text-red-400"><code class="break-all">{s.error}</code></p>
 						{#if s.hint}<p class="mt-1 text-muted">{t(`sources.hint.${s.hint}`)}</p>{/if}
 					</div>
 				{/if}
@@ -87,7 +87,7 @@
 							{/if}
 						{:else}
 							<p class="text-red-700 dark:text-red-400">
-								{t('sources.test_failed')} <code>{r.error}</code>
+								{t('sources.test_failed')} <code class="break-all">{r.error}</code>
 							</p>
 							{#if r.hint}<p class="mt-1 text-muted">{t(`sources.hint.${r.hint}`)}</p>{/if}
 						{/if}

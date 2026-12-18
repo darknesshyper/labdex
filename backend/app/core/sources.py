@@ -12,8 +12,8 @@ from sqlmodel import Session, func, select
 
 from app.collectors import get_collector
 from app.config import SourceConfig
-from app.core.masking import mask_url_credentials
-from app.models import Entity, Scan
+from app.core.scan import LAST_OK_PREFIX, error_text
+from app.models import Entity, Scan, Setting
 
 # First match wins. The codes are translated in the UI (sources.hint.*).
 _HINTS: list[tuple[str, re.Pattern[str]]] = [
@@ -40,20 +40,16 @@ def hint_for(error: str) -> str | None:
     return None
 
 
-def _error_text(exc: Exception) -> str:
-    text = str(exc) or exc.__class__.__name__
-    if isinstance(exc, KeyError):
-        text = f"KeyError: {text}"
-    return mask_url_credentials(text)
-
-
 def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[str, Any]]:
     latest = session.exec(select(Scan).order_by(Scan.id.desc())).first()
     rows = []
     for source in sources:
-        last_ok = session.exec(
+        marked = session.get(Setting, LAST_OK_PREFIX + source.name)
+        seen = session.exec(
             select(func.max(Entity.last_seen_scan)).where(Entity.source == source.name)
         ).one()
+        # A source that returned nothing has no entities, so the marker counts too.
+        last_ok = max(int(marked.value) if marked else 0, seen or 0) or None
         last_ok_scan = session.get(Scan, last_ok) if last_ok else None
         entities = (
             session.exec(
@@ -69,9 +65,11 @@ def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[st
             (e[len(prefix) :] for e in (latest.errors if latest else []) if e.startswith(prefix)),
             None,
         )
+        if error == "":
+            error = "Unknown error"
         if not source.enabled:
             state = "disabled"
-        elif error:
+        elif error is not None:
             state = "error"
         elif latest and last_ok == latest.id:
             state = "ok"
@@ -98,7 +96,7 @@ def test_source(source: SourceConfig) -> dict[str, Any]:
     try:
         result = get_collector(source.type).collect(source)
     except Exception as exc:  # noqa: BLE001 - reported to the user
-        error = _error_text(exc)
+        error = error_text(exc)
         return {"ok": False, "error": error, "hint": hint_for(error), "seconds": _since(started)}
     kinds: dict[str, int] = {}
     for e in result.entities:
