@@ -35,6 +35,7 @@ First public release. Everything below is new.
 - Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).
 - Optional login: a password, or forward auth from a reverse proxy (#43).
 - Sources page with the status of every source and a connection test (#82).
+- First-run guide when `config.yaml` is missing, broken or lists no sources (#83).
 - Help page in the app (#85).
 
 ### Operations

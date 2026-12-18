@@ -387,5 +387,18 @@
       "timeout": "Keine Antwort in der Zeit. Prüfe Firewall-Regeln und ob Labdex dieses Netz erreicht.",
       "not_found": "Die Adresse antwortet, aber Pfad oder Datei gibt es nicht. Prüfe URL oder Dateipfad."
     }
+  },
+  "setup": {
+    "title": "Willkommen bei Labdex",
+    "missing": "Noch keine Konfiguration gefunden. Labdex sucht sie unter {path}.",
+    "step_copy": "Kopiere config.example.yaml aus dem Repository an diesen Pfad.",
+    "step_sources": "Trage deine Quellen ein (Proxmox, Docker, Linux-Hosts, Reverse-Proxys, DNS).",
+    "step_restart": "Starte Labdex neu und starte dann einen Scan unter „Änderungen“.",
+    "demo_hint": "Nur mal anschauen? Starte Labdex mit Demo-Daten:",
+    "invalid": "Die Konfiguration unter {path} konnte nicht gelesen werden:",
+    "invalid_fix": "Korrigiere die Datei und lade die Seite neu. Geheimnisse und Optionswerte werden hier nie angezeigt.",
+    "empty": "Die Konfiguration unter {path} enthält noch keine Quellen. Trage mindestens eine ein und starte Labdex neu.",
+    "ready": "{count} Quellen eingerichtet. Starte einen Scan unter „Änderungen“, um das Inventar zu füllen.",
+    "docs": "Einrichtungsanleitung im README"
   }
 }
