@@ -51,7 +51,9 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Alle {count} Zeilen anzeigen",
     "show_less": "Weniger anzeigen",
-    "runbook": "Neuaufbau-Runbook"
+    "runbook": "Neuaufbau-Runbook",
+    "impact": "Wenn das ausfällt",
+    "impact_intro": "{count} Dinge funktionieren dann nicht mehr oder nur teilweise. Eingerückte Einträge hängen am Eintrag darüber."
   },
   "topology": {
     "title": "Topologie",
@@ -266,7 +268,9 @@
       "network": "Router und Firewall: DHCP-Reservierung oder feste IP, Portweiterleitungen, DNS-Einträge und Firewall-Regeln für diesen Host.",
       "backup": "Prüfen, ob jeder Pfad der Backup-Liste in einem funktionierenden Backup liegt."
     },
-    "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt."
+    "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt.",
+    "impact": "Ausfall während des Neuaufbaus",
+    "impact_intro": "Alles, was auf diesem Host läuft oder von ihm abhängt, ist weg, bis er wieder steht."
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -325,7 +329,7 @@
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
           "2": "Änderungen: was sich zwischen Scans geändert hat, dazu Scan-Verlauf und Scan-Intervall.",
-          "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken.",
+          "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: der Zustand jeder Quelle aus dem letzten Scan, mit einem Button zum Testen der Verbindung und einem Hinweis, wenn etwas fehlschlägt."

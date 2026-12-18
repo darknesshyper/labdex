@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.impact import dependents
 from app.core.masking import MASK, mask_text
 from app.models import Entity, EntitySnapshot, Relation, RunbookSnapshot, RunbookTask, Scan
 
@@ -361,6 +362,18 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "backup": backup,
         "routes": routes,
         "tasks": tasks,
+        # Everything that is down while this host is rebuilt (#87).
+        "impact": [
+            {
+                "id": d["id"],
+                "name": inv.entities[d["id"]].name,
+                "kind": inv.entities[d["id"]].kind,
+                "depth": d["depth"],
+            }
+            for d in dependents(
+                ((src, dst, rel) for src, outs in inv.out.items() for rel, dst in outs), host.id
+            )
+        ],
     }
 
 

@@ -51,7 +51,9 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Show all {count} lines",
     "show_less": "Show less",
-    "runbook": "Rebuild runbook"
+    "runbook": "Rebuild runbook",
+    "impact": "If this goes down",
+    "impact_intro": "{count} things stop working or lose a part. Indented entries hang on the one above."
   },
   "topology": {
     "title": "Topology",
@@ -266,7 +268,9 @@
       "network": "Router and firewall: DHCP reservation or static IP, port forwards, DNS records and firewall rules for this host.",
       "backup": "Check that every path in the backup list is in a working backup."
     },
-    "incomplete": "The last scan could not read every source, so parts of this host may be missing. Fix the source and scan again before you rely on this runbook."
+    "incomplete": "The last scan could not read every source, so parts of this host may be missing. Fix the source and scan again before you rely on this runbook.",
+    "impact": "Down while rebuilding",
+    "impact_intro": "Everything that runs on or depends on this host is unavailable until it is back."
   },
   "security": {
     "title": "Security hints",
@@ -325,7 +329,7 @@
           "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom.",
           "2": "Changes: what changed between scans, the scan history and the scan interval.",
-          "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off.",
+          "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails."
