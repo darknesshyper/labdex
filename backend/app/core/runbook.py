@@ -463,7 +463,7 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
     covered: set[int] = set()
     for host_id, snap in kept.items():
         if host_id not in host_ids and failed & set(snap.sources):
-            covered.update(m for m in snap.members if m != host_id)
+            covered.update(m for m in (snap.members or []) if m != host_id)
 
     for host in hosts:
         if host.id in covered:

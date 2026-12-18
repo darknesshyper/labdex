@@ -295,5 +295,8 @@
   },
   "diff": {
     "reordered": "gleiche Einträge, neue Reihenfolge"
+  },
+  "footer": {
+    "repo": "Labdex {version} auf GitHub"
   }
 }
