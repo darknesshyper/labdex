@@ -24,6 +24,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import ExportConfig, settings
+from app.core.network import network_overview
 from app.core.runbook import export_runbooks
 from app.models import Entity, EntitySnapshot, Note, Relation, Scan
 
@@ -220,7 +221,12 @@ def build_export(session: Session) -> dict[str, str]:
                 footer, f"\n\n[Rebuild runbook](../{path})" + footer, 1
             )
 
-    files["README.md"] = _overview(scan, entities, relations, paths, stamp) + footer
+    files["README.md"] = (
+        _overview(scan, entities, relations, paths, stamp)
+        + "\n\nIP addresses, ports and conflicts: [network.md](network.md)"
+        + footer
+    )
+    files["network.md"] = _network_md(network_overview(session), paths) + footer
     if books:
         files["README.md"] = files["README.md"].replace(
             footer,
@@ -308,6 +314,40 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         lines += [_table(book["routes"])]
     lines += ["", "## Open tasks", ""]
     lines += [f"- [{'x' if t['done'] else ' '}] {t['text']}" for t in book["tasks"]]
+    return "\n".join(lines)
+
+
+def _network_md(net: dict[str, Any], paths: dict[int, str]) -> str:
+    """IP addresses, ports and conflicts as one page (#86)."""
+
+    def ref(e: dict[str, Any]) -> str:
+        return f"[{e['name']}]({paths[e['id']]})" if e["id"] in paths else e["name"]
+
+    lines = ["# Network", ""]
+    if net["conflicts"]:
+        lines += ["## Conflicts", ""]
+        for c in net["conflicts"]:
+            who = ", ".join(ref(e) for e in c["entities"])
+            if c["type"] == "ip":
+                lines.append(f"- **{c['ip']}** is used by {who}")
+            else:
+                lines.append(
+                    f"- **{c['port']}/{c['proto']}** on {ref(c['machine'])} is used by {who}"
+                )
+        lines.append("")
+    lines += ["## IP addresses", "", "| Address | Used by | Named by |", "|---|---|---|"]
+    for a in net["addresses"]:
+        flag = " ⚠" if a["conflict"] else ""
+        used = ", ".join(ref(e) for e in a["used_by"])
+        named = ", ".join(f"{ref(e)} ({e['via']})" for e in a["named_by"])
+        lines.append(f"| `{a['ip']}`{flag} | {used} | {named} |")
+    for m in net["ports"]:
+        lines += ["", f"## Ports on {ref(m['machine'])}", "", "| Port | Bound to | Used by |"]
+        lines.append("|---|---|---|")
+        for p in m["ports"]:
+            by = ref(p["by"]) + (f" ({p['by']['process']})" if p["by"].get("process") else "")
+            flag = " ⚠" if p["conflict"] else ""
+            lines.append(f"| `{p['port']}/{p['proto']}`{flag} | `{p['address'] or '*'}` | {by} |")
     return "\n".join(lines)
 
 

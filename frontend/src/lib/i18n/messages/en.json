@@ -8,7 +8,8 @@
     "export_hint": "Download the documentation as Markdown (ZIP)",
     "main": "Main navigation",
     "runbooks": "Runbooks",
-    "security": "Security"
+    "security": "Security",
+    "network": "Network"
   },
   "inventory": {
     "title": "Inventory",
@@ -49,8 +50,7 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Show all {count} lines",
     "show_less": "Show less",
-    "runbook": "Rebuild runbook",
-    "history_scan": "Scan {id} · {date}"
+    "runbook": "Rebuild runbook"
   },
   "topology": {
     "title": "Topology",
@@ -292,5 +292,28 @@
   },
   "diff": {
     "reordered": "same items, new order"
+  },
+  "network": {
+    "title": "Network",
+    "intro": "Which machine uses which IP address and port, from the last scan. Docker hosts and SSH hosts count as the VM they run in.",
+    "load_failed": "Could not load the network overview: {error}",
+    "empty": "No addresses yet. Start a scan under \"Changes\".",
+    "conflicts": "Conflicts",
+    "no_conflicts": "No conflicts found.",
+    "ip_conflict": "{ip} is used by {names}.",
+    "port_conflict": "Port {port}/{proto} on {machine} is used by {names}.",
+    "addresses": "IP addresses",
+    "col_ip": "Address",
+    "col_used_by": "Used by",
+    "col_named_by": "Named by",
+    "ports": "Ports",
+    "col_port": "Port",
+    "col_address": "Bound to",
+    "col_by": "Used by",
+    "conflict": "Conflict",
+    "via": {
+      "dns": "DNS",
+      "dhcp": "DHCP"
+    }
   }
 }

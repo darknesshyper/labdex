@@ -1,0 +1,71 @@
+"""#86: IP and port overview with conflicts."""
+
+from types import SimpleNamespace
+
+from app.core.network import build_network
+
+
+def ent(eid, kind, name):
+    return SimpleNamespace(id=eid, kind=kind, name=name)
+
+
+def test_ip_owners_named_by_and_conflicts():
+    entities = {
+        1: ent(1, "vm", "docker-01"),
+        2: ent(2, "docker_host", "docker-01"),
+        3: ent(3, "lxc", "adguard"),
+        4: ent(4, "vm", "old-vm"),
+        5: ent(5, "dns_record", "docker-01.lan"),
+        6: ent(6, "dhcp_lease", "docker-01"),
+    }
+    attrs = {
+        1: {"ips": ["10.0.0.21"]},
+        2: {"address": "10.0.0.21"},
+        3: {"ips": ["10.0.0.2"]},
+        4: {"ips": ["10.0.0.2"]},
+        5: {"dns": {"answers": ["10.0.0.21", "other.lan"]}},
+        6: {"dhcp": {"ip": "10.0.0.21"}},
+    }
+    net = build_network(entities, attrs, [(2, 1, "runs_on")])
+    by_ip = {a["ip"]: a for a in net["addresses"]}
+    # Docker host inside its VM is one machine, not a conflict.
+    assert not by_ip["10.0.0.21"]["conflict"]
+    assert {n["via"] for n in by_ip["10.0.0.21"]["named_by"]} == {"dns", "dhcp"}
+    assert by_ip["10.0.0.2"]["conflict"]
+    assert [c["ip"] for c in net["conflicts"] if c["type"] == "ip"] == ["10.0.0.2"]
+
+
+def test_port_conflicts_ignore_docker_proxy():
+    entities = {
+        1: ent(1, "vm", "docker-01"),
+        2: ent(2, "docker_host", "docker-01"),
+        3: ent(3, "linux_host", "docker-01"),
+        4: ent(4, "container", "traefik"),
+        5: ent(5, "container", "web"),
+    }
+    attrs = {
+        1: {},
+        2: {},
+        3: {
+            "listening_ports": [
+                {"address": "0.0.0.0", "port": 443, "process": "docker-proxy"},
+                {"address": "127.0.0.1", "port": 8080, "process": "nginx"},
+                {"address": "0.0.0.0", "port": 22, "process": "sshd"},
+            ]
+        },
+        4: {"network": {"ports": ["0.0.0.0:443->443/tcp"]}},
+        5: {"network": {"ports": ["0.0.0.0:8080->80/tcp"]}},
+    }
+    rels = [(2, 1, "runs_on"), (3, 1, "runs_on"), (4, 2, "runs_on"), (5, 2, "runs_on")]
+    net = build_network(entities, attrs, rels)
+    assert [p["machine"]["name"] for p in net["ports"]] == ["docker-01"]
+    clashes = [c for c in net["conflicts"] if c["type"] == "port"]
+    assert [c["port"] for c in clashes] == [
+        8080
+    ]  # nginx vs. the web container; 443 is docker-proxy
+
+
+def test_api(client):
+    client.post("/api/scans", headers={"X-Labdex-CSRF": "1"})
+    net = client.get("/api/network").json()
+    assert net["addresses"] and net["ports"]

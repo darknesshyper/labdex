@@ -12,6 +12,7 @@
 	const links = [
 		{ href: '/', key: 'nav.inventory' },
 		{ href: '/topology/', key: 'nav.topology' },
+		{ href: '/network/', key: 'nav.network' },
 		{ href: '/changes/', key: 'nav.changes' },
 		{ href: '/runbooks/', key: 'nav.runbooks' },
 		{ href: '/security/', key: 'nav.security' }

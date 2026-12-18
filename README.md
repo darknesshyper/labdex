@@ -138,6 +138,10 @@ Labdex has no login by default: run it on your LAN, behind your reverse proxy wi
 
 Labdex scans every 24 hours by default. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.
 
+### Network overview
+
+The Network page lists every IP address Labdex knows, who uses it (VMs, LXCs, Docker and SSH hosts) and which DNS records or DHCP leases name it, plus the ports in use on each machine. A Docker or SSH host inside a VM counts as that VM, so it is not reported twice. It flags two machines with the same IP and two services on the same port; listeners like `docker-proxy` that only forward for a container are not counted. The export has the same as `network.md`.
+
 ### Rebuild runbooks
 
 "If this server dies tomorrow, here is how to rebuild it." Labdex writes a runbook for every VM and LXC container (and every Docker or Linux host that does not run on one), under **Runbooks** in the UI and as `runbook/<host>.md` in the Markdown export:

@@ -119,6 +119,29 @@ export type Runbook = {
   tasks: RunbookTask[];
 };
 
+type Ref = Pick<Entity, "id" | "kind" | "name">;
+export type NetworkInfo = {
+  addresses: {
+    ip: string;
+    used_by: Ref[];
+    named_by: (Ref & { via: "dns" | "dhcp" })[];
+    conflict: boolean;
+  }[];
+  ports: {
+    machine: Ref;
+    ports: {
+      address: string;
+      port: number;
+      proto: string;
+      by: Ref & { process?: string | null };
+      conflict: boolean;
+    }[];
+  }[];
+  conflicts: (
+    | { type: "ip"; ip: string; entities: Ref[] }
+    | { type: "port"; port: number; proto: string; machine: Ref; entities: (Ref & { process?: string | null })[] }
+  )[];
+};
 export type ScheduleInfo = { interval_hours: number; next_run: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -165,6 +188,7 @@ export const api = {
   scans: (include?: number | null) =>
     request<Scan[]>(include ? `/scans?include=${include}` : "/scans"),
   security: () => request<Finding[]>("/security"),
+  network: () => request<NetworkInfo>("/network"),
   scan: () =>
     request<{ id: number; status: string }>("/scans", { method: "POST" }),
   runbooks: () => request<RunbookSummary[]>("/runbooks"),
