@@ -335,7 +335,7 @@
         "title": "Geheimnisse und Datenschutz",
         "items": {
           "0": "Labdex braucht nur Lesezugriff. Nutze eigene Tokens und Benutzer, die nur lesen dürfen, wo die Quelle das erlaubt.",
-          "1": "Passwörter, Tokens und Umgebungsvariablen werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden.",
+          "1": "Werte, deren Namen nach einem Secret aussehen (Passwort, Token, Key, Secret, …), werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden. Andere Umgebungsvariablen bleiben, wie sie sind.",
           "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export ein."
         }
       },
