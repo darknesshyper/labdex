@@ -61,3 +61,25 @@ def test_api(client, tmp_path, monkeypatch):
     (tmp_path / "config.yaml").write_text("sources: {}\n  bad")
     r = client.post("/api/scans", headers={"X-Labdex-CSRF": "1"})
     assert r.status_code == 400 and "config.yaml" in r.json()["detail"]
+
+
+def test_unreadable_and_odd_configs_are_config_errors(tmp_path):
+    from app.config import ConfigError, Settings
+
+    folder = tmp_path / "dir.yaml"
+    folder.mkdir()
+    binary = tmp_path / "bin.yaml"
+    binary.write_bytes(b"\xff\xfe\x00sources")
+    intkey = tmp_path / "int.yaml"
+    intkey.write_text("sources:\n  - 1: x\n    name: a\n    type: demo\n")
+    falsy = tmp_path / "falsy.yaml"
+    falsy.write_text("sources: {}\n")
+    for path in (folder, binary, intkey, falsy):
+        s = Settings(config_file=path)
+        assert s.config_status()["state"] == "invalid", path
+        try:
+            s.load_sources()
+        except ConfigError:
+            pass
+        else:
+            raise AssertionError(path)

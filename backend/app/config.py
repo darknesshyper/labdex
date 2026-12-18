@@ -68,7 +68,12 @@ class Settings(BaseSettings):
         if not self.config_file.exists():
             return {}
         try:
-            raw = yaml.safe_load(self.config_file.read_text())
+            text = self.config_file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            reason = getattr(exc, "strerror", None) or exc.__class__.__name__
+            raise ConfigError(f"{self.config_file}: cannot be read ({reason})") from None
+        try:
+            raw = yaml.safe_load(text)
         except yaml.YAMLError as exc:
             mark = getattr(exc, "problem_mark", None)
             where = f" (line {mark.line + 1}, column {mark.column + 1})" if mark else ""
@@ -83,7 +88,9 @@ class Settings(BaseSettings):
     def load_sources(self) -> list[SourceConfig]:
         if self.demo:
             return [SourceConfig(name="demo", type="demo")]
-        entries = self._raw_config().get("sources") or []
+        entries = self._raw_config().get("sources")
+        if entries is None:
+            entries = []
         if not isinstance(entries, list):
             raise ConfigError(
                 f"{self.config_file}: 'sources' must be a list (entries start with -)"
@@ -91,12 +98,13 @@ class Settings(BaseSettings):
         sources = []
         for i, entry in enumerate(entries, 1):
             try:
-                sources.append(SourceConfig(**entry) if isinstance(entry, dict) else None)
+                ok = isinstance(entry, dict) and all(isinstance(k, str) for k in entry)
+                sources.append(SourceConfig(**entry) if ok else None)
             except ValidationError as exc:
                 raise ConfigError(f"{self.config_file}: source {i}: {_fields(exc)}") from None
             if sources[-1] is None:
                 raise ConfigError(
-                    f"{self.config_file}: source {i} must be a mapping with name and type"
+                    f"{self.config_file}: source {i} must be a mapping with name and type (text keys)"
                 )
         names = [s.name for s in sources]
         if dupes := sorted({n for n in names if names.count(n) > 1}):

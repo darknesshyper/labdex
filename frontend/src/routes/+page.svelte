@@ -15,10 +15,10 @@
 	$effect(() => {
 		api
 			.entities()
-			.then((e) => {
+			.then(async (e) => {
 				entities = e;
+				if (e.length === 0) setup = await api.setup().catch(() => null);
 				loaded = true;
-				if (e.length === 0) api.setup().then((s) => (setup = s)).catch(() => {});
 			})
 			.catch((e) => (error = String(e)));
 	});
@@ -94,7 +94,7 @@
 				</ol>
 				<div>
 					<p class="text-sm text-muted">{t('setup.demo_hint')}</p>
-					<pre class="mt-1 overflow-x-auto rounded bg-surface-2 p-2 text-xs"><code
+					<pre class="mt-1 break-all whitespace-pre-wrap rounded bg-surface-2 p-2 text-xs"><code
 							>docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:main</code
 						></pre>
 				</div>
