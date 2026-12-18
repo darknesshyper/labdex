@@ -7,6 +7,8 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
 First public release. Everything below is new.
 
 ### Sources
@@ -48,4 +50,5 @@ First public release. Everything below is new.
 - Version shown in the UI footer and in `GET /api/health`.
 - Scan history is pruned: scans older than 180 days are removed, the last 30 are always kept (#81).
 
-[Unreleased]: https://github.com/darknesshyper/labdex/commits/main
+[Unreleased]: https://github.com/darknesshyper/labdex/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/darknesshyper/labdex/releases/tag/v0.1.0
