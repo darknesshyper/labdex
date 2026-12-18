@@ -16,7 +16,7 @@
 <p class="mb-6 text-sm text-muted">{t('help.intro')}</p>
 
 <div class="grid items-start gap-6 md:grid-cols-[12rem_1fr]">
-	<nav class="card text-sm md:sticky md:top-20" aria-labelledby="help-toc">
+	<nav class="card text-sm lg:sticky lg:top-20" aria-labelledby="help-toc">
 		<h2 id="help-toc" class="card-title mb-2">{t('help.toc')}</h2>
 		<ul class="space-y-1">
 			{#each sections as id (id)}
@@ -27,7 +27,7 @@
 
 	<div class="space-y-4">
 		{#each sections as id (id)}
-			<section id={id} class="card scroll-mt-20" aria-labelledby="{id}-title">
+			<section id={id} class="card scroll-mt-40 lg:scroll-mt-20" aria-labelledby="{id}-title">
 				<h2 id="{id}-title" class="mb-3 text-lg font-semibold">{t(`help.sections.${id}.title`)}</h2>
 				<ul class="list-disc space-y-1.5 pl-5 text-sm">
 					{#each items(id) as i (i)}
@@ -40,8 +40,8 @@
 		<section class="card text-sm">
 			<p class="mb-2 text-muted">{t('help.more')}</p>
 			<ul class="flex flex-wrap gap-x-6 gap-y-1">
-				<li><a class="text-link hover:underline" href="{REPO}#readme" target="_blank" rel="noreferrer">{t('help.readme')}</a></li>
-				<li><a class="text-link hover:underline" href="{REPO}/issues/new/choose" target="_blank" rel="noreferrer">{t('help.issues')}</a></li>
+				<li><a class="text-link hover:underline" href="{REPO}#readme" target="_blank" rel="noreferrer">{t('help.readme')}<span class="sr-only"> ({t('help.new_tab')})</span></a></li>
+				<li><a class="text-link hover:underline" href="{REPO}/issues/new/choose" target="_blank" rel="noreferrer">{t('help.issues')}<span class="sr-only"> ({t('help.new_tab')})</span></a></li>
 			</ul>
 		</section>
 	</div>

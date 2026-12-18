@@ -347,6 +347,7 @@
           "2": "Language and light or dark mode are switched in the header and remembered in your browser."
         }
       }
-    }
+    },
+    "new_tab": "opens in a new tab"
   }
 }
