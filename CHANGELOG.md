@@ -40,5 +40,6 @@ First public release. Everything below is new.
 - Multi-arch image on GHCR for amd64 and arm64 (#28).
 - Database migrations with Alembic, run on startup (#66).
 - Version shown in the UI footer and in `GET /api/health`.
+- Scan history is pruned: scans older than 180 days are removed, the last 30 are always kept (#81).
 
 [Unreleased]: https://github.com/darknesshyper/labdex/commits/main

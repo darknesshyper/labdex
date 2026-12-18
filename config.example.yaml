@@ -21,6 +21,8 @@ sources:
       host: 10.0.10.30
       user: labdex                # dedicated user, no sudo
       key_file: /data/ssh/id_ed25519
+      # port: 22
+      # trust_on_first_use: false   # refuse hosts whose key is not in data/ssh/known_hosts yet
       # include_all_services: true  # also list package services without open ports (cron, ...)
   - name: traefik
     type: traefik
