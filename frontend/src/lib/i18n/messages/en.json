@@ -49,8 +49,7 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Show all {count} lines",
     "show_less": "Show less",
-    "runbook": "Rebuild runbook",
-    "history_scan": "Scan {id} · {date}"
+    "runbook": "Rebuild runbook"
   },
   "topology": {
     "title": "Topology",
@@ -294,5 +293,8 @@
   },
   "diff": {
     "reordered": "same items, new order"
+  },
+  "footer": {
+    "repo": "Labdex {version} on GitHub"
   }
 }
