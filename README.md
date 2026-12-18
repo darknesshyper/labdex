@@ -199,8 +199,8 @@ docker run --rm -it ghcr.io/darknesshyper/labdex:main python -m app.auth
 ## Upgrading
 
 1. Back up the data folder (`./data`, mounted as `/data`). It holds the database, your notes and runbook tasks, and the SSH keys.
-2. Pull the new image and restart: `docker compose pull && docker compose up -d`.
-3. The database is migrated automatically on start. Check `docker compose logs labdex` if the UI does not come up.
+2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
+3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
 
 Pin a version tag (`:0.1`) instead of `:main` if you want to decide when to upgrade. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
 
