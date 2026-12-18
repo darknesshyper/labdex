@@ -14,7 +14,8 @@
 		{ href: '/topology/', key: 'nav.topology' },
 		{ href: '/changes/', key: 'nav.changes' },
 		{ href: '/runbooks/', key: 'nav.runbooks' },
-		{ href: '/security/', key: 'nav.security' }
+		{ href: '/security/', key: 'nav.security' },
+		{ href: '/sources/', key: 'nav.sources' }
 	];
 
 	// Which nav entry a page belongs to. Tolerates a missing trailing slash, and detail pages

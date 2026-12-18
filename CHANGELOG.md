@@ -34,11 +34,13 @@ First public release. Everything below is new.
 - English by default with a language switcher; German included (#23, #24).
 - Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).
 - Optional login: a password, or forward auth from a reverse proxy (#43).
+- Sources page with the status of every source and a connection test (#82).
 - First-run guide when `config.yaml` is missing, broken or lists no sources (#83).
 
 ### Operations
 - Multi-arch image on GHCR for amd64 and arm64 (#28).
 - Database migrations with Alembic, run on startup (#66).
 - Version shown in the UI footer and in `GET /api/health`.
+- Scan history is pruned: scans older than 180 days are removed, the last 30 are always kept (#81).
 
 [Unreleased]: https://github.com/darknesshyper/labdex/commits/main

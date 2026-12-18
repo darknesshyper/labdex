@@ -83,3 +83,16 @@ def test_unreadable_and_odd_configs_are_config_errors(tmp_path):
             pass
         else:
             raise AssertionError(path)
+
+
+def test_sources_api_explains_a_broken_config(client, tmp_path, monkeypatch):
+    from app.config import settings
+
+    path = tmp_path / "config.yaml"
+    path.write_text("sources:\n  name: a\n")
+    monkeypatch.setattr(settings, "demo", False)
+    monkeypatch.setattr(settings, "config_file", path)
+    res = client.get("/api/sources")
+    assert res.status_code == 400 and "must be a list" in res.json()["detail"]
+    res = client.post("/api/sources/a/test", headers={"X-Labdex-CSRF": "1"})
+    assert res.status_code == 400

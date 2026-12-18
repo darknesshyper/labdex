@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     static_dir: Path | None = None
     # A runbook kept from an older complete scan gets a warning once it is this old.
     runbook_max_age_days: int = 14
+    # Scans older than this are deleted unless still needed (0 keeps all). See retention.py.
+    keep_scans_days: int = 180
+    keep_scans_min: int = 30
 
     # Login (see app/auth.py): none, password or proxy (forward-auth header).
     auth: Literal["none", "password", "proxy"] = "none"
