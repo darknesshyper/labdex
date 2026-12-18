@@ -53,6 +53,8 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_DATA_DIR` | `/data` in the image | Database, SSH keys and `known_hosts`, session key |
 | `LABDEX_CONFIG_FILE` | `/data/config.yaml` in the image | The sources and the export |
 | `LABDEX_SCAN_INTERVAL_HOURS` | `24` | Time between scheduled scans; can also be changed in the UI |
+| `LABDEX_KEEP_SCANS_DAYS` | `180` | Scans older than this are deleted after each scan; `0` keeps everything |
+| `LABDEX_KEEP_SCANS_MIN` | `30` | The newest scans that are always kept |
 | `LABDEX_RUNBOOK_MAX_AGE_DAYS` | `14` | When a runbook kept from an older scan is marked as outdated |
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
