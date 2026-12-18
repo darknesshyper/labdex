@@ -19,7 +19,14 @@
 </script>
 
 <h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('runbook.title')}</h1>
-<p class="mb-6 max-w-3xl text-sm text-muted">{t('runbook.intro')}</p>
+<p class="mb-4 max-w-3xl text-sm text-muted">{t('runbook.intro')}</p>
+
+{#if books.length}
+	<div class="mb-6 flex flex-wrap items-center gap-3">
+		<a href="/api/export/handbook.html" download class="btn btn-primary">{t('runbook.handbook')}</a>
+		<p class="max-w-xl text-sm text-muted">{t('runbook.handbook_hint')}</p>
+	</div>
+{/if}
 
 {#if error}<p class="text-red-700 dark:text-red-400">{error}</p>{/if}
 {#if loaded && books.length === 0}

@@ -230,6 +230,8 @@
     "proxy_required": "Du bist nicht angemeldet. Öffne Labdex über deinen Reverse-Proxy, damit er dich anmeldet."
   },
   "runbook": {
+    "handbook": "Notfall-Handbuch",
+    "handbook_hint": "Alle Runbooks in einer HTML-Datei, die offline funktioniert. Lege eine Kopie aufs Handy oder drucke sie aus.",
     "title": "Neuaufbau-Runbooks",
     "intro": "Wenn eine Maschine morgen ausfällt, steht hier, wie du sie neu aufbaust. Erzeugt aus dem letzten Scan; nur die offenen Aufgaben pflegst du selbst.",
     "empty": "Noch keine Hosts. Starte einen Scan unter „Änderungen“.",

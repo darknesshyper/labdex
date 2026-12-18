@@ -201,6 +201,19 @@ def download_rackula(session: SessionDep, height: int = 42) -> Response:
     )
 
 
+@router.get("/export/handbook.html")
+def download_handbook(session: SessionDep) -> Response:
+    """Every rebuild runbook in one self-contained HTML file for offline use (issue #97)."""
+    files = build_export(session)
+    if "handbook.html" not in files:
+        raise HTTPException(404, "No runbooks yet")
+    return Response(
+        files["handbook.html"],
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="labdex-handbook.html"'},
+    )
+
+
 @router.get("/export.zip")
 def download_export(session: SessionDep) -> Response:
     """Markdown pages of the latest scan as a ZIP (issue #8)."""

@@ -24,6 +24,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import ExportConfig, settings
+from app.core.handbook import build_handbook
 from app.core.runbook import export_runbooks
 from app.models import Entity, EntitySnapshot, Note, Relation, Scan
 
@@ -222,10 +223,12 @@ def build_export(session: Session) -> dict[str, str]:
 
     files["README.md"] = _overview(scan, entities, relations, paths, stamp) + footer
     if books:
+        files["handbook.html"] = build_handbook(books, scan.id, stamp)
         files["README.md"] = files["README.md"].replace(
             footer,
             "\n\n## Rebuild runbooks\n\n"
             + "\n".join(f"- [{b['host']['name']}]({book_paths[b['host']['id']]})" for b in books)
+            + "\n\nAll runbooks in one file for offline use: [handbook.html](handbook.html)"
             + footer,
             1,
         )
