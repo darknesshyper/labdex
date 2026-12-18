@@ -9,7 +9,8 @@
     "main": "Hauptnavigation",
     "runbooks": "Runbooks",
     "security": "Sicherheit",
-    "network": "Netzwerk"
+    "network": "Netzwerk",
+    "sources": "Quellen"
   },
   "inventory": {
     "title": "Inventar",
@@ -322,5 +323,35 @@
   },
   "footer": {
     "repo": "Labdex {version} auf GitHub"
+  },
+  "sources": {
+    "title": "Quellen",
+    "intro": "Alle Quellen aus der config.yaml mit dem Ergebnis des letzten Scans. Mit dem Test läuft eine Quelle sofort, ohne dass etwas gespeichert wird.",
+    "none": "Keine Quellen eingerichtet. Kopiere config.example.yaml nach data/config.yaml und trage deine Quellen ein.",
+    "load_failed": "Quellen konnten nicht geladen werden: {error}",
+    "test": "Verbindung testen",
+    "testing": "Teste…",
+    "last_success": "Zuletzt gelesen: {date}, {count} Einträge",
+    "never": "Noch nie erfolgreich gelesen.",
+    "test_ok": "Verbunden. {count} Einträge in {seconds} s.",
+    "test_failed": "Fehlgeschlagen:",
+    "state": {
+      "ok": "OK",
+      "error": "Fehler",
+      "unknown": "Noch nicht gescannt",
+      "disabled": "Deaktiviert"
+    },
+    "hint": {
+      "unknown_type": "Dieser Typ wird nicht unterstützt. Vergleiche `type` mit config.example.yaml.",
+      "missing_option": "In der config.yaml fehlt eine Pflichtangabe. Vergleiche mit config.example.yaml.",
+      "ssh_host_key": "Der Host-Schlüssel weicht von data/ssh/known_hosts ab. Wurde der Host neu installiert, lösche dort seine Zeile.",
+      "ssh_auth": "SSH-Anmeldung fehlgeschlagen. Prüfe den Benutzer und ob der öffentliche Schlüssel in seiner authorized_keys steht.",
+      "auth": "Zugriff verweigert. Prüfe Token oder Passwort und die Rechte (Proxmox: Rolle PVEAuditor).",
+      "tls": "Das Zertifikat konnte nicht geprüft werden. Nutze ein vertrauenswürdiges Zertifikat oder setze verify_ssl: false für diese Quelle.",
+      "dns": "Der Hostname lässt sich im Labdex-Container nicht auflösen. Versuche die IP-Adresse.",
+      "refused": "Auf dem Port antwortet nichts. Prüfe Host, Port und ob der Dienst auf dieser Adresse lauscht.",
+      "timeout": "Keine Antwort in der Zeit. Prüfe Firewall-Regeln und ob Labdex dieses Netz erreicht.",
+      "not_found": "Die Adresse antwortet, aber Pfad oder Datei gibt es nicht. Prüfe URL oder Dateipfad."
+    }
   }
 }
