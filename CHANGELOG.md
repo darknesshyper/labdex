@@ -24,6 +24,7 @@ First public release. Everything below is new.
 - Markdown and Mermaid export, optionally committed to a Git repository (#33); the last
   complete runbook is kept when a scan is incomplete (#51).
 - Rackula layout export of the physical hosts (#44).
+- Offline emergency handbook: every runbook in one HTML file (#104).
 
 ### Changes and checks
 - Change view: compare any scan with the one before it; scan schedule set in the UI (#35).
