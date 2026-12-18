@@ -5,6 +5,7 @@ import yaml
 from app.config import SourceConfig
 from app.core import sources as src
 from app.core.scan import run_scan
+from app.models import Scan
 
 
 def _demo(tmp_path, name, ids):
@@ -74,3 +75,14 @@ def test_scan_error_keeps_missing_option_hint(session):
     row = src.source_status(session, [broken])[0]
     assert row["state"] == "error"
     assert row["hint"] == "missing_option"
+
+
+def test_running_scan_does_not_hide_last_result(tmp_path, session):
+    good = _demo(tmp_path, "good", ["a"])
+    bad = SourceConfig(name="bad", type="demo", options={"file": "/missing.yaml"})
+    run_scan(session, [good, bad])
+    session.add(Scan(status="running"))
+    session.commit()
+    rows = {r["name"]: r for r in src.source_status(session, [good, bad])}
+    assert rows["good"]["state"] == "ok"
+    assert rows["bad"]["state"] == "error"

@@ -41,7 +41,10 @@ def hint_for(error: str) -> str | None:
 
 
 def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[str, Any]]:
-    latest = session.exec(select(Scan).order_by(Scan.id.desc())).first()
+    # A scan in progress has no result yet: report the last finished one.
+    latest = session.exec(
+        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
+    ).first()
     rows = []
     for source in sources:
         marked = session.get(Setting, LAST_OK_PREFIX + source.name)
