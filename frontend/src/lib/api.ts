@@ -152,6 +152,7 @@ export type StorageInfo = {
 
 export const api = {
   me: () => request<AuthInfo>("/auth/me"),
+  health: () => request<{ status: string; version: string }>("/health"),
   login: (password: string) =>
     request("/auth/login", {
       method: "POST",
