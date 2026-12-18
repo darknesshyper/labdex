@@ -294,6 +294,7 @@
     "reordered": "same items, new order"
   },
   "network": {
+    "incomplete": "The last scan could not read every source, so addresses and conflicts from those sources are missing. {errors}",
     "title": "Network",
     "intro": "Which machine uses which IP address and port, from the last scan. Docker hosts and SSH hosts count as the VM they run in.",
     "load_failed": "Could not load the network overview: {error}",

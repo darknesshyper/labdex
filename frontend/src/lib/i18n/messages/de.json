@@ -294,6 +294,7 @@
     "reordered": "gleiche Einträge, neue Reihenfolge"
   },
   "network": {
+    "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, Adressen und Konflikte aus diesen Quellen fehlen deshalb. {errors}",
     "title": "Netzwerk",
     "intro": "Welche Maschine welche IP-Adresse und welchen Port nutzt, aus dem letzten Scan. Docker- und SSH-Hosts zählen als die VM, in der sie laufen.",
     "load_failed": "Netzwerk-Übersicht konnte nicht geladen werden: {error}",

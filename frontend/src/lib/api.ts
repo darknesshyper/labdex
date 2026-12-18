@@ -121,6 +121,8 @@ export type Runbook = {
 
 type Ref = Pick<Entity, "id" | "kind" | "name">;
 export type NetworkInfo = {
+  incomplete: boolean;
+  errors: string[];
   addresses: {
     ip: string;
     used_by: Ref[];

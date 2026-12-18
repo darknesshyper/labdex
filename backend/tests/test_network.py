@@ -89,3 +89,73 @@ def test_api(client):
     client.post("/api/scans", headers={"X-Labdex-CSRF": "1"})
     net = client.get("/api/network").json()
     assert net["addresses"] and net["ports"]
+
+
+def test_port_overlap_respects_address_families():
+    entities = {1: ent(1, "linux_host", "web-01")}
+    attrs = {
+        1: {
+            "listening_ports": [
+                {"address": "0.0.0.0", "port": 8080, "process": "a"},
+                {"address": "::1", "port": 8080, "process": "b"},
+                {"address": "0.0.0.0", "port": 9090, "process": "c"},
+                {"address": "10.0.0.1", "port": 9090, "process": "d"},
+                {"address": "::", "port": 7070, "process": "e"},
+                {"address": "10.0.0.1", "port": 7070, "process": "f"},
+            ]
+        }
+    }
+    net = build_network(entities, attrs, [])
+    assert sorted(c["port"] for c in net["conflicts"]) == [7070, 9090]
+
+
+def test_every_overlapping_row_is_marked():
+    entities = {1: ent(1, "linux_host", "web-01")}
+    attrs = {
+        1: {
+            "listening_ports": [
+                {"address": "10.0.0.1", "port": 80, "process": "nginx"},
+                {"address": "10.0.0.1", "port": 80, "process": "nginx"},
+                {"address": "10.0.0.1", "port": 80, "process": "apache2"},
+            ]
+        }
+    }
+    net = build_network(entities, attrs, [])
+    assert all(p["conflict"] for p in net["ports"][0]["ports"])
+
+
+def test_network_md_escapes_and_warns_when_incomplete():
+    from app.core.export import _network_md
+
+    net = {
+        "incomplete": True,
+        "errors": ["proxmox: timeout"],
+        "conflicts": [],
+        "addresses": [
+            {
+                "ip": "10.0.0.1",
+                "conflict": False,
+                "used_by": [{"id": 1, "name": "a|b"}],
+                "named_by": [],
+            }
+        ],
+        "ports": [
+            {
+                "machine": {"id": 1, "name": "a|b"},
+                "ports": [
+                    {
+                        "port": 80,
+                        "proto": "tcp",
+                        "address": "",
+                        "conflict": False,
+                        "by": {"id": 1, "name": "a|b", "process": "web|worker"},
+                    }
+                ],
+            }
+        ],
+    }
+    md = _network_md(net, {1: "vm/a.md"})
+    assert "**Incomplete:**" in md and "proxmox: timeout" in md
+    row = next(line for line in md.splitlines() if line.startswith("| `80/tcp`"))
+    assert row.count(" | ") == 2  # still three columns
+    assert "web\\|worker" in row

@@ -226,7 +226,7 @@ def build_export(session: Session) -> dict[str, str]:
         + "\n\nIP addresses, ports and conflicts: [network.md](network.md)"
         + footer
     )
-    files["network.md"] = _network_md(network_overview(session), paths) + footer
+    files["network.md"] = _network_md(network_overview(session, scan), paths) + footer
     if books:
         files["README.md"] = files["README.md"].replace(
             footer,
@@ -320,10 +320,19 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
 def _network_md(net: dict[str, Any], paths: dict[int, str]) -> str:
     """IP addresses, ports and conflicts as one page (#86)."""
 
+    def esc(text: Any) -> str:
+        return _cell(text).replace("[", "\\[").replace("]", "\\]")
+
     def ref(e: dict[str, Any]) -> str:
-        return f"[{e['name']}]({paths[e['id']]})" if e["id"] in paths else e["name"]
+        return f"[{esc(e['name'])}]({paths[e['id']]})" if e["id"] in paths else esc(e["name"])
 
     lines = ["# Network", ""]
+    if net.get("incomplete"):
+        lines += [
+            "> **Incomplete:** the last scan could not read every source, so addresses and "
+            "conflicts from those sources are missing. " + "; ".join(net.get("errors") or []),
+            "",
+        ]
     if net["conflicts"]:
         lines += ["## Conflicts", ""]
         for c in net["conflicts"]:
@@ -345,7 +354,8 @@ def _network_md(net: dict[str, Any], paths: dict[int, str]) -> str:
         lines += ["", f"## Ports on {ref(m['machine'])}", "", "| Port | Bound to | Used by |"]
         lines.append("|---|---|---|")
         for p in m["ports"]:
-            by = ref(p["by"]) + (f" ({p['by']['process']})" if p["by"].get("process") else "")
+            process = p["by"].get("process")
+            by = ref(p["by"]) + (f" ({esc(process)})" if process else "")
             flag = " ⚠" if p["conflict"] else ""
             lines.append(f"| `{p['port']}/{p['proto']}`{flag} | `{p['address'] or '*'}` | {by} |")
     return "\n".join(lines)

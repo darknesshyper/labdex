@@ -51,6 +51,26 @@ def _published(port: str) -> tuple[str, int, str] | None:
         return None
 
 
+def _family(address: str) -> int | None:
+    """4 or 6 for an IP, None for "any address" written as "*" or empty."""
+    if address in {"*", ""}:
+        return None
+    try:
+        return ipaddress.ip_address(address.strip("[]")).version
+    except ValueError:
+        return None
+
+
+def _overlaps(a: str, b: str) -> bool:
+    """Whether two binds on the same port collide. 0.0.0.0 covers IPv4 only; :: covers both
+    (Linux binds it dual-stack by default)."""
+    if a in {"*", ""} or b in {"*", ""} or "::" in (a, b):
+        return True
+    if "0.0.0.0" in (a, b):
+        return _family(a) == _family(b) == 4
+    return _ip(a) == _ip(b)
+
+
 def _owner(row: dict[str, Any]) -> tuple[int, Any]:
     return (row["by"]["id"], row["by"].get("process"))
 
@@ -177,12 +197,9 @@ def build_network(
                 for b in real[i + 1 :]:
                     if _owner(a) == _owner(b):
                         continue
-                    if (
-                        a["address"] in WILDCARD
-                        or b["address"] in WILDCARD
-                        or a["address"] == b["address"]
-                    ):
-                        clashing += [r for r in (a, b) if r not in clashing]
+                    if _overlaps(a["address"], b["address"]):
+                        # By identity: two equal rows of one service are both marked.
+                        clashing += [r for r in (a, b) if not any(r is c for c in clashing)]
             if clashing:
                 seen: dict[tuple[int, Any], dict[str, Any]] = {}
                 for r in clashing:
@@ -210,12 +227,15 @@ def build_network(
     return {"addresses": addresses, "ports": ports, "conflicts": conflicts}
 
 
-def network_overview(session: Session) -> dict[str, Any]:
-    scan = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
+def network_overview(session: Session, scan: Scan | None = None) -> dict[str, Any]:
+    """The network of `scan`, or of the latest finished scan. A scan that could not read
+    every source says so: missing sources can hide conflicts."""
     if scan is None:
-        return {"addresses": [], "ports": [], "conflicts": []}
+        scan = session.exec(
+            select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
+        ).first()
+    if scan is None:
+        return {"addresses": [], "ports": [], "conflicts": [], "incomplete": False, "errors": []}
     snaps = session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == scan.id)).all()
     attributes = {s.entity_id: s.attributes for s in snaps}
     entities = {
@@ -224,4 +244,7 @@ def network_overview(session: Session) -> dict[str, Any]:
     relations = session.exec(
         select(Relation.from_id, Relation.to_id, Relation.type).where(Relation.scan_id == scan.id)
     ).all()
-    return build_network(entities, attributes, relations)
+    return build_network(entities, attributes, relations) | {
+        "incomplete": scan.status != "ok",
+        "errors": list(scan.errors or []),
+    }

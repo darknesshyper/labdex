@@ -27,6 +27,14 @@
 	<section class="card"><p class="text-sm text-muted">{t('network.empty')}</p></section>
 {:else if net}
 	<div class="space-y-4">
+		{#if net.incomplete}
+			<p
+				role="status"
+				class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+			>
+				{t('network.incomplete', { errors: net.errors.join('; ') })}
+			</p>
+		{/if}
 		<section class="card" aria-labelledby="conflicts-title">
 			<h2 id="conflicts-title" class="card-title">{t('network.conflicts')}</h2>
 			{#if net.conflicts.length}
