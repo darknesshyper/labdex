@@ -21,20 +21,21 @@
 <h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('network.title')}</h1>
 <p class="mb-6 text-sm text-muted">{t('network.intro')}</p>
 
+{#if net?.incomplete}
+	<p
+		role="status"
+		class="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+	>
+		{t('network.incomplete', { errors: net.errors.join('; ') })}
+	</p>
+{/if}
+
 {#if error}
 	<p class="text-sm {bad}" role="alert">{t('network.load_failed', { error })}</p>
 {:else if net && !net.addresses.length && !net.ports.length}
 	<section class="card"><p class="text-sm text-muted">{t('network.empty')}</p></section>
 {:else if net}
 	<div class="space-y-4">
-		{#if net.incomplete}
-			<p
-				role="status"
-				class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
-			>
-				{t('network.incomplete', { errors: net.errors.join('; ') })}
-			</p>
-		{/if}
 		<section class="card" aria-labelledby="conflicts-title">
 			<h2 id="conflicts-title" class="card-title">{t('network.conflicts')}</h2>
 			{#if net.conflicts.length}
