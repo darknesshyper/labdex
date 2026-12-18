@@ -65,7 +65,8 @@ add or improve a language, see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 Collectors live in `backend/app/collectors/`. Each one reads a source and returns entities
 and relations; it must not write anything back. A good new source comes with:
 
-- a collector and its config section in `backend/app/config.py`,
+- a collector, registered in `backend/app/collectors/__init__.py`, and an example of its
+  options in `config.example.yaml`,
 - demo data in `demo/` so it shows up with `LABDEX_DEMO=1`,
 - tests with recorded API responses (no network in tests),
 - a short section in the README on how to connect it, with the minimal permissions.

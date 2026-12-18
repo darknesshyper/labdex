@@ -46,5 +46,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Output of `docker logs labdex` around the problem, with secrets removed.
+      description: Output of `docker compose logs labdex` (or `docker logs <container>`) around the problem, with secrets removed.
       render: text
