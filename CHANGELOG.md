@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to Labdex are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/). Releases are cut as described in
+[docs/RELEASING.md](docs/RELEASING.md).
+
+## [Unreleased]
+
+First public release. Everything below is new.
+
+### Sources
+- Proxmox VE: nodes, VMs and LXCs with their IP addresses (#20).
+- Docker: containers with ports, volumes, networks, labels and Compose metadata;
+  Compose files shown with secrets masked (#1, #2, #16).
+- Linux hosts over SSH: systemd services and their unit files (#18).
+- Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, with each route linked to
+  the service it reaches (#25).
+- AdGuard Home and Pi-hole: DNS records and DHCP leases linked to their hosts (#39).
+
+### Documentation
+- Inventory, topology graph and a page per host, VM, container and service.
+- Rebuild runbook per host with a checklist of open tasks (#34).
+- Markdown and Mermaid export, optionally committed to a Git repository (#33); the last
+  complete runbook is kept when a scan is incomplete (#51).
+- Rackula layout export of the physical hosts (#44).
+
+### Changes and checks
+- Change view: compare any scan with the one before it; scan schedule set in the UI (#35).
+- Light-weight security hints, such as privileged containers and exposed ports (#36).
+- Partial scans keep the last data of a failed source for matching (#40).
+
+### Interface
+- English by default with a language switcher; German included (#23, #24).
+- Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).
+- Optional login: a password, or forward auth from a reverse proxy (#43).
+
+### Operations
+- Multi-arch image on GHCR for amd64 and arm64 (#28).
+- Database migrations with Alembic, run on startup (#66).
+- Version shown in the UI footer and in `GET /api/health`.
+
+[Unreleased]: https://github.com/darknesshyper/labdex/commits/main

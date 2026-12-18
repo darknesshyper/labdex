@@ -349,5 +349,8 @@
       }
     },
     "new_tab": "opens in a new tab"
+  },
+  "footer": {
+    "repo": "Labdex {version} on GitHub"
   }
 }
