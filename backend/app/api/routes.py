@@ -11,6 +11,7 @@ from app.config import settings
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_after_scan, export_zip
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
+from app.core.retention import prune_scans, storage_info
 from app.core.runbook import Inventory, build_runbook, stored_tasks
 from app.core.scan import run_scan
 from app.core.security import security_findings
@@ -184,7 +185,15 @@ def set_schedule(body: ScheduleIn, request: Request, session: SessionDep) -> dic
 def trigger_scan(session: SessionDep) -> Scan:
     scan = run_scan(session, settings.load_sources())
     export_after_scan(session, settings.load_export)
+    prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
     return scan
+
+
+@router.get("/storage")
+def storage(session: SessionDep) -> dict[str, Any]:
+    """Size of the scan history, for the changes page (issue #72)."""
+    info = storage_info(session, settings.data_dir / "labdex.db")
+    return {**info, "keep_days": settings.keep_scans_days}
 
 
 @router.get("/export/rackula.zip")
