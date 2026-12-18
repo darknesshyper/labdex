@@ -291,7 +291,10 @@
     "next_run": "Nächster Scan: {date}",
     "off": "Geplante Scans sind aus.",
     "save": "Speichern",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "history": "Gespeicherte Scans: {count}, seit {date}. Datenbank: {size} MB.",
+    "retention": "Scans, die älter als {days} Tage sind, werden gelöscht, sofern sie nicht mehr gebraucht werden.",
+    "retention_off": "Alle Scans werden behalten."
   },
   "diff": {
     "reordered": "gleiche Einträge, neue Reihenfolge"

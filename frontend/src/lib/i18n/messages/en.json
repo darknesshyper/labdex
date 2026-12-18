@@ -291,7 +291,10 @@
     "next_run": "Next scan: {date}",
     "off": "Scheduled scans are off.",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "history": "Kept scans: {count}, since {date}. Database: {size} MB.",
+    "retention": "Scans older than {days} days are deleted unless still needed.",
+    "retention_off": "All scans are kept."
   },
   "diff": {
     "reordered": "same items, new order"

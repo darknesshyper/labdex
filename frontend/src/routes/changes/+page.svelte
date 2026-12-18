@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api, type Change, type Scan, type ScheduleInfo } from '#lib/api.js';
+	import { api, type Change, type Scan, type ScheduleInfo, type StorageInfo } from '#lib/api.js';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import DiffView from '#lib/components/DiffView.svelte';
 
@@ -12,6 +12,11 @@
 	let interval = $state(0);
 	let saved = $state(false);
 	let error = $state('');
+	let storage = $state<StorageInfo | null>(null);
+	$effect(() => {
+		api.storage().then((s) => (storage = s)).catch(() => {});
+	});
+	const mb = (bytes: number | null) => (bytes === null ? '?' : (bytes / 1e6).toFixed(1));
 
 	// ?scan=<id> picks a scan; without it the newest one is shown.
 	const requested = $derived(Number(page.url.searchParams.get('scan')) || null);
@@ -157,6 +162,18 @@
 				{schedule.next_run
 					? t('schedule.next_run', { date: date(schedule.next_run) })
 					: t('schedule.off')}
+			</p>
+		{/if}
+		{#if storage && storage.oldest_scan}
+			<p class="mt-1 text-sm text-muted">
+				{t('schedule.history', {
+					count: storage.scans,
+					date: date(storage.oldest_scan),
+					size: mb(storage.database_bytes)
+				})}
+				{storage.keep_days > 0
+					? t('schedule.retention', { days: storage.keep_days })
+					: t('schedule.retention_off')}
 			</p>
 		{/if}
 	</section>

@@ -151,6 +151,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export type StorageInfo = {
+  scans: number;
+  oldest_scan: string | null;
+  database_bytes: number | null;
+  keep_days: number;
+};
+
 export const api = {
   me: () => request<AuthInfo>("/auth/me"),
   health: () => request<{ status: string; version: string }>("/health"),
@@ -166,6 +173,7 @@ export const api = {
   changes: (scanId?: number) =>
     request<Change[]>(scanId ? `/changes?scan_id=${scanId}` : "/changes"),
   schedule: () => request<ScheduleInfo>("/schedule"),
+  storage: () => request<StorageInfo>("/storage"),
   saveSchedule: (interval_hours: number) =>
     request<ScheduleInfo>("/schedule", {
       method: "PUT",
