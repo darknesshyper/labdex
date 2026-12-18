@@ -6,8 +6,17 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ConfigError(ValueError):
+    """config.yaml cannot be used. The message says where and why, without option values."""
+
+
+def _fields(exc: ValidationError) -> str:
+    # Only where and what, never the input value: it may be a password.
+    return ", ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
 
 
 class SourceConfig(BaseModel):
@@ -58,16 +67,65 @@ class Settings(BaseSettings):
     def _raw_config(self) -> dict[str, Any]:
         if not self.config_file.exists():
             return {}
-        return yaml.safe_load(self.config_file.read_text()) or {}
+        try:
+            raw = yaml.safe_load(self.config_file.read_text())
+        except yaml.YAMLError as exc:
+            mark = getattr(exc, "problem_mark", None)
+            where = f" (line {mark.line + 1}, column {mark.column + 1})" if mark else ""
+            problem = getattr(exc, "problem", None) or str(exc)
+            raise ConfigError(f"{self.config_file}: {problem}{where}") from None
+        if raw is None:
+            return {}
+        if not isinstance(raw, dict):
+            raise ConfigError(f"{self.config_file}: expected keys like 'sources:' at the top level")
+        return raw
 
     def load_sources(self) -> list[SourceConfig]:
         if self.demo:
             return [SourceConfig(name="demo", type="demo")]
-        return [SourceConfig(**s) for s in self._raw_config().get("sources", [])]
+        entries = self._raw_config().get("sources") or []
+        if not isinstance(entries, list):
+            raise ConfigError(
+                f"{self.config_file}: 'sources' must be a list (entries start with -)"
+            )
+        sources = []
+        for i, entry in enumerate(entries, 1):
+            try:
+                sources.append(SourceConfig(**entry) if isinstance(entry, dict) else None)
+            except ValidationError as exc:
+                raise ConfigError(f"{self.config_file}: source {i}: {_fields(exc)}") from None
+            if sources[-1] is None:
+                raise ConfigError(
+                    f"{self.config_file}: source {i} must be a mapping with name and type"
+                )
+        names = [s.name for s in sources]
+        if dupes := sorted({n for n in names if names.count(n) > 1}):
+            raise ConfigError(
+                f"{self.config_file}: source names must be unique: {', '.join(dupes)}"
+            )
+        return sources
 
     def load_export(self) -> ExportConfig | None:
         raw = self._raw_config().get("export")
-        return ExportConfig(**raw) if raw else None
+        try:
+            return ExportConfig(**raw) if raw else None
+        except TypeError:
+            raise ConfigError(f"{self.config_file}: 'export' must be a mapping") from None
+        except ValidationError as exc:
+            raise ConfigError(f"{self.config_file}: export: {_fields(exc)}") from None
+
+    def config_status(self) -> dict[str, Any]:
+        """What the first-run screen needs to know (issue #74). No option values."""
+        info: dict[str, Any] = {"config_file": str(self.config_file), "error": None, "sources": 0}
+        if self.demo:
+            return {**info, "state": "demo", "sources": 1}
+        if not self.config_file.exists():
+            return {**info, "state": "missing"}
+        try:
+            count = len(self.load_sources())
+        except ConfigError as exc:
+            return {**info, "state": "invalid", "error": str(exc)}
+        return {**info, "state": "ok" if count else "empty", "sources": count}
 
 
 settings = Settings()

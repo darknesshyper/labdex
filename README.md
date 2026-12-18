@@ -44,6 +44,8 @@ Open http://localhost:8000.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 4. `docker compose -f compose.example.yaml up -d`
 
+Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. `GET /api/setup` returns the same state.
+
 ### Linux hosts (SSH)
 
 For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.

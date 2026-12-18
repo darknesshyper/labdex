@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type Entity } from '#lib/api.js';
+	import { api, type Entity, type SetupInfo } from '#lib/api.js';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
@@ -9,6 +9,8 @@
 	let query = $state('');
 	let error = $state('');
 	let loaded = $state(false);
+	let setup = $state<SetupInfo | null>(null);
+	const README = 'https://github.com/darknesshyper/labdex#connect-your-homelab';
 
 	$effect(() => {
 		api
@@ -16,6 +18,7 @@
 			.then((e) => {
 				entities = e;
 				loaded = true;
+				if (e.length === 0) api.setup().then((s) => (setup = s)).catch(() => {});
 			})
 			.catch((e) => (error = String(e)));
 	});
@@ -76,10 +79,42 @@
 		<span class="sr-only">{t('inventory.loading')}</span>
 	</div>
 {:else if entities.length === 0}
-	<div class="card py-12 text-center">
-		<img src="/favicon.svg" alt="" width="40" height="40" class="mx-auto mb-3 size-10 opacity-80" />
-		<p class="text-muted">{t('inventory.empty')}</p>
-	</div>
+	{#if setup && setup.state !== 'ok' && setup.state !== 'demo'}
+		<section class="card mx-auto max-w-2xl space-y-4 py-8" aria-labelledby="setup-title">
+			<div class="flex items-center gap-3">
+				<img src="/favicon.svg" alt="" width="40" height="40" class="size-10" />
+				<h2 id="setup-title" class="card-title text-lg">{t('setup.title')}</h2>
+			</div>
+			{#if setup.state === 'missing'}
+				<p>{t('setup.missing', { path: setup.config_file })}</p>
+				<ol class="list-decimal space-y-1 pl-6">
+					<li>{t('setup.step_copy')}</li>
+					<li>{t('setup.step_sources')}</li>
+					<li>{t('setup.step_restart')}</li>
+				</ol>
+				<div>
+					<p class="text-sm text-muted">{t('setup.demo_hint')}</p>
+					<pre class="mt-1 overflow-x-auto rounded bg-surface-2 p-2 text-xs"><code
+							>docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:main</code
+						></pre>
+				</div>
+			{:else if setup.state === 'invalid'}
+				<p>{t('setup.invalid', { path: setup.config_file })}</p>
+				<pre class="rounded border border-line bg-surface-2 p-2 text-xs break-words whitespace-pre-wrap" role="alert">{setup.error}</pre>
+				<p class="text-sm text-muted">{t('setup.invalid_fix')}</p>
+			{:else}
+				<p>{t('setup.empty', { path: setup.config_file })}</p>
+			{/if}
+			<a class="text-sm underline" href={README} target="_blank" rel="noreferrer">{t('setup.docs')}</a>
+		</section>
+	{:else}
+		<div class="card py-12 text-center">
+			<img src="/favicon.svg" alt="" width="40" height="40" class="mx-auto mb-3 size-10 opacity-80" />
+			<p class="text-muted">
+				{setup?.state === 'ok' ? t('setup.ready', { count: setup.sources }) : t('inventory.empty')}
+			</p>
+		</div>
+	{/if}
 {:else if groups.length === 0}
 	<p class="text-sm text-muted">{t('inventory.no_match', { query })}</p>
 {:else}

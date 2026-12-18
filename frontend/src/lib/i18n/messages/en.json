@@ -49,8 +49,7 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Show all {count} lines",
     "show_less": "Show less",
-    "runbook": "Rebuild runbook",
-    "history_scan": "Scan {id} · {date}"
+    "runbook": "Rebuild runbook"
   },
   "topology": {
     "title": "Topology",
@@ -292,5 +291,18 @@
   },
   "diff": {
     "reordered": "same items, new order"
+  },
+  "setup": {
+    "title": "Welcome to Labdex",
+    "missing": "No configuration found yet. Labdex looks for it at {path}.",
+    "step_copy": "Copy config.example.yaml from the repository to that path.",
+    "step_sources": "Add your sources (Proxmox, Docker, Linux hosts, reverse proxies, DNS).",
+    "step_restart": "Restart Labdex, then start a scan under \"Changes\".",
+    "demo_hint": "Just looking? Start Labdex with demo data:",
+    "invalid": "The configuration at {path} could not be read:",
+    "invalid_fix": "Fix the file and reload this page. Secrets and option values are never shown here.",
+    "empty": "The configuration at {path} has no sources yet. Add at least one source, then restart Labdex.",
+    "ready": "{count} sources configured. Start a scan under \"Changes\" to fill the inventory.",
+    "docs": "Setup guide in the README"
   }
 }
