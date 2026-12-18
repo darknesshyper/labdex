@@ -95,6 +95,22 @@ options:
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
 
+### Your own notes as container labels
+
+Labels starting with `labdex.` end up in a "Documentation" block on the container page and in the Markdown export, so the description lives next to the service it describes:
+
+```yaml
+services:
+  immich-server:
+    labels:
+      labdex.description: "Photo library for the family"
+      labdex.url: "https://photos.example.lan"
+      labdex.owner: "homelab admin"
+      labdex.docs: "https://immich.app/docs"
+```
+
+Any key works (`labdex.backup`, `labdex.notes` …); values that look like links are clickable. Keys that look like secrets (`token`, `password` …) are masked. `labdex.ignore: "true"` hides a container from Labdex completely.
+
 ### Reverse proxies
 
 Labdex reads which domain goes where and links each upstream to the container, systemd service or VM that answers it. Upstreams it cannot place are shown as "not found" on the domain page.
@@ -160,6 +176,10 @@ Under **Sources** Labdex lists every source from `config.yaml` with the result o
 Labdex scans every 24 hours by default. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.
 
 Scans older than 180 days are deleted after each scan, together with their snapshots and changes (`LABDEX_KEEP_SCANS_DAYS`, 0 keeps everything). The newest 30 scans (`LABDEX_KEEP_SCANS_MIN`) always stay, and so does the last scan in which each item was seen, so removed items keep their last state. Items, notes and runbook tasks are never deleted. The **Changes** page shows how many scans are kept and how big the database is.
+
+### What depends on what
+
+Every page that has dependents shows "If this goes down": everything that runs on the entity, needs it, routes or resolves to it, as a tree. A Proxmox node lists its VMs, their Docker hosts, the containers on them, and the domains and DNS records that point there. Runbooks list the same as "Down while rebuilding", and the Markdown export has it on the same pages.
 
 ### Network overview
 

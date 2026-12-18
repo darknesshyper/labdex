@@ -10,6 +10,7 @@ from sqlmodel import Session, func, select
 from app.config import ConfigError, settings
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_after_scan, export_zip
+from app.core.impact import dependents
 from app.core.network import network_overview
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import prune_scans, storage_info
@@ -43,6 +44,21 @@ def list_entities(session: SessionDep, kind: str | None = None) -> list[Entity]:
     if kind:
         query = query.where(Entity.kind == kind)
     return list(session.exec(query.order_by(Entity.kind, Entity.name)))
+
+
+def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[str, Any]]:
+    rels = session.exec(
+        select(Relation.from_id, Relation.to_id, Relation.type).where(Relation.scan_id == scan_id)
+    ).all()
+    found = dependents(rels, entity_id)
+    names = {
+        e.id: e for e in session.exec(select(Entity).where(Entity.id.in_([d["id"] for d in found])))
+    }
+    return [
+        {**d, "entity": {"id": e.id, "kind": e.kind, "name": e.name}}
+        for d in found
+        if (e := names.get(d["id"]))
+    ]
 
 
 @router.get("/entities/{entity_id}")
@@ -85,6 +101,7 @@ def get_entity(entity_id: int, session: SessionDep) -> dict[str, Any]:
     attributes = snapshot.attributes if snapshot else {}
     return {
         "entity": entity,
+        "impact": _impact(session, latest, entity_id),
         "attributes": attributes,
         "related": related,
         "compose_service": _compose_service(session, entity, attributes, related),

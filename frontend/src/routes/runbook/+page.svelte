@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, type Runbook, type RunbookTask } from '#lib/api.js';
-	import { composeError, fieldLabel, formatValue } from '#lib/format.js';
+	import { composeError, fieldLabel, formatValue, kindLabel } from '#lib/format.js';
 	import { has, t } from '#lib/i18n/index.svelte.js';
 
 	const id = $derived(Number(page.url.searchParams.get('id')));
@@ -157,6 +157,21 @@
 							</li>
 						{/each}
 					</ol>
+				</section>
+			{/if}
+
+			{#if book.impact?.length}
+				<section class={card}>
+					<h2 class={heading}>{t('runbook.impact')}</h2>
+					<p class="mb-2 text-sm text-muted">{t('runbook.impact_intro')}</p>
+					<ul class="space-y-1 text-sm">
+						{#each book.impact as d (d.id)}
+							<li class={d.depth > 1 ? 'text-muted' : ''} style="margin-left: {(Math.min(d.depth, 4) - 1) * 0.75}rem">
+								<a href="/entity/?id={d.id}" class="hover:underline">{d.name}</a>
+								<span class="text-xs text-subtle">{kindLabel(d.kind)}</span>
+							</li>
+						{/each}
+					</ul>
 				</section>
 			{/if}
 

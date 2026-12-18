@@ -24,6 +24,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import ExportConfig, settings
+from app.core.impact import dependents
 from app.core.network import network_overview
 from app.core.runbook import export_runbooks
 from app.models import Entity, EntitySnapshot, Note, Relation, Scan
@@ -50,6 +51,8 @@ RELATION_TEXT = {
     "member_of": "member of",
     "resolves_to": "resolves to",
 }
+# "<affected> (<text> <through>)": member_of points the other way, the project contains it.
+IMPACT_TEXT = {**RELATION_TEXT, "member_of": "contains", "mounts": "mounts"}
 MANIFEST = ".labdex-export"
 DIAGRAM_HIDDEN = {"dns_record", "dhcp_lease"}
 
@@ -93,9 +96,13 @@ def _table(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+_HEADINGS = {"docs": "Documentation"}
+
+
 def _section(name: str, value: Any) -> str:
     """One attribute section as Markdown: key/value table, list table or file blocks."""
-    title = f"## {name.replace('_', ' ').capitalize()}\n\n"
+    heading = _HEADINGS.get(name) or name.replace("_", " ").capitalize()
+    title = f"## {heading}\n\n"
     if isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
         if all("content" in v for v in value):  # Compose files, unit files
             blocks = []
@@ -163,6 +170,7 @@ def build_export(session: Session) -> dict[str, str]:
         taken.add(path)
         paths[e.id] = path
 
+    edge_list = [(r.from_id, r.to_id, r.type) for r in relations]
     outgoing: dict[int, list[Relation]] = defaultdict(list)
     incoming: dict[int, list[Relation]] = defaultdict(list)
     for r in relations:
@@ -193,6 +201,14 @@ def build_export(session: Session) -> dict[str, str]:
         ]
         if rel_lines:
             lines += ["", "## Relations", "", *sorted(rel_lines)]
+        affected = dependents(edge_list, e.id)
+        if affected:
+            lines += ["", "## If this goes down", "", "These stop working or lose a part:", ""]
+            lines += [
+                f"{'  ' * (d['depth'] - 1)}- {link(d['id'], path)} "
+                f"({IMPACT_TEXT.get(d['via'], d['via'])} {by_id[d['through']].name})"
+                for d in affected
+            ]
         if e.id in notes:
             lines += ["", "## Notes", "", notes[e.id].strip()]
         for key, value in (attributes.get(e.id) or {}).items():
@@ -282,6 +298,9 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         "|---|---|",
         *(f"| {k} | {_cell(v)} |" for k, v in book["machine"].items()),
     ]
+    if book.get("impact"):
+        lines += ["", "## Down while rebuilding", ""]
+        lines += [f"- {d['name']} ({d['kind'].replace('_', ' ')})" for d in book["impact"]]
     if book["packages"]:
         lines += [
             "",
