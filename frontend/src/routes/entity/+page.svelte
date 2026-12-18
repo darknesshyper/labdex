@@ -176,6 +176,12 @@
 											{t('entity.env_unfiltered')}
 										</p>
 									{/if}
+								{:else if key === 'docs' && typeof value === 'string' && /^https?:\/\//.test(value)}
+									<a class="break-all text-link hover:underline" href={value} target="_blank" rel="noreferrer"
+										>{value}</a
+									>
+								{:else if key === 'docs'}
+									<span class="break-words whitespace-pre-line">{value}</span>
 								{:else}
 									<span class="font-mono break-all">{formatValue(field, value)}</span>
 								{/if}

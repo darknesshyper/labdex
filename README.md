@@ -44,6 +44,8 @@ Open http://localhost:8000.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 4. `docker compose -f compose.example.yaml up -d`
 
+Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. `GET /api/setup` returns the same state.
+
 ### Settings
 
 Everything about the sources lives in `config.yaml`. Labdex itself is configured with environment variables:
@@ -53,6 +55,8 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_DATA_DIR` | `/data` in the image | Database, SSH keys and `known_hosts`, session key |
 | `LABDEX_CONFIG_FILE` | `/data/config.yaml` in the image | The sources and the export |
 | `LABDEX_SCAN_INTERVAL_HOURS` | `24` | Time between scheduled scans; can also be changed in the UI |
+| `LABDEX_KEEP_SCANS_DAYS` | `180` | Scans older than this are deleted after each scan; `0` keeps everything |
+| `LABDEX_KEEP_SCANS_MIN` | `30` | The newest scans that are always kept |
 | `LABDEX_RUNBOOK_MAX_AGE_DAYS` | `14` | When a runbook kept from an older scan is marked as outdated |
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
@@ -90,6 +94,22 @@ options:
 ```
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
+
+### Your own notes as container labels
+
+Labels starting with `labdex.` end up in a "Documentation" block on the container page and in the Markdown export, so the description lives next to the service it describes:
+
+```yaml
+services:
+  immich-server:
+    labels:
+      labdex.description: "Photo library for the family"
+      labdex.url: "https://photos.example.lan"
+      labdex.owner: "homelab admin"
+      labdex.docs: "https://immich.app/docs"
+```
+
+Any key works (`labdex.backup`, `labdex.notes` …); values that look like links are clickable. Keys that look like secrets (`token`, `password` …) are masked. `labdex.ignore: "true"` hides a container from Labdex completely.
 
 ### Reverse proxies
 
@@ -146,6 +166,10 @@ Local DNS records and DHCP leases complete the picture of names and addresses. E
 The same note on plain HTTP applies: the password crosses the network unencrypted with an `http://` URL.
 
 Labdex has no login by default: run it on your LAN, behind your reverse proxy with authentication, or turn on the built-in login (see [Login](#login)).
+
+### Sources page
+
+Under **Sources** Labdex lists every source from `config.yaml` with the result of the last scan: OK, error, disabled or not scanned yet, when it was last read and how many items it delivered. **Test connection** runs one source right away without storing anything, and errors come with a hint (wrong token, refused connection, unknown host, changed SSH host key, …). Options from the config, such as tokens and passwords, are never shown.
 
 ### Scans and history
 

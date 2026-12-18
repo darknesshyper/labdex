@@ -44,6 +44,8 @@ class DockerCollector:
         images: dict[str, dict[str, Any] | None] = {}
         containers = []
         for c in client.containers.list(all=True):
+            if is_ignored(c.attrs):
+                continue
             image_id = c.attrs.get("Image", "")
             if image_id not in images:
                 images[image_id] = _image_attrs(client, image_id)
@@ -122,6 +124,8 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
         external_id=name,
         name=name,
         attributes={
+            # Only present when set, so existing containers don't all show up as changed.
+            **({"docs": docs} if (docs := docs_from_labels(labels)) else {}),
             "image": {
                 "reference": config.get("Image"),
                 "digest": ((image or {}).get("RepoDigests") or [None])[0],
@@ -170,6 +174,25 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
             },
         },
     )
+
+
+LABEL_PREFIX = "labdex."
+
+
+def docs_from_labels(labels: dict[str, str]) -> dict[str, str]:
+    """`labdex.description=...` etc. become a "docs" section (#88). Secret-looking keys are masked."""
+    docs = {
+        key[len(LABEL_PREFIX) :]: str(value).strip()
+        for key, value in labels.items()
+        if key.startswith(LABEL_PREFIX) and key != f"{LABEL_PREFIX}ignore" and str(value).strip()
+    }
+    return mask_env({k: v for k, v in docs.items() if k})
+
+
+def is_ignored(attrs: dict[str, Any]) -> bool:
+    """`labdex.ignore=true` hides a container from Labdex."""
+    labels = (attrs.get("Config") or {}).get("Labels") or {}
+    return str(labels.get(f"{LABEL_PREFIX}ignore", "")).strip().lower() in {"1", "true", "yes"}
 
 
 def parse_depends_on(label: str | None) -> list[str]:

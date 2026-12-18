@@ -24,6 +24,7 @@ First public release. Everything below is new.
 - Markdown and Mermaid export, optionally committed to a Git repository (#33); the last
   complete runbook is kept when a scan is incomplete (#51).
 - Rackula layout export of the physical hosts (#44).
+- Your own notes on a container from `labdex.*` labels (#94).
 - "If this goes down": what depends on each host, VM and container (#95).
 
 ### Changes and checks
@@ -35,6 +36,9 @@ First public release. Everything below is new.
 - English by default with a language switcher; German included (#23, #24).
 - Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).
 - Optional login: a password, or forward auth from a reverse proxy (#43).
+- Sources page with the status of every source and a connection test (#82).
+- First-run guide when `config.yaml` is missing, broken or lists no sources (#83).
+- Help page in the app (#85).
 
 ### Operations
 - Multi-arch image on GHCR for amd64 and arm64 (#28).

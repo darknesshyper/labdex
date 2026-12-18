@@ -19,6 +19,7 @@ entities:
   - kind: container
     id: immich-server
     attributes:
+      docs: {description: "Photo library for the family, replaces Google Photos.", url: "https://photos.example.lan", owner: "homelab admin", docs: "https://immich.app/docs"}
       image: {reference: "ghcr.io/immich-app/immich-server:v1.122.3", digest: "ghcr.io/immich-app/immich-server@sha256:9b1f7c2a", created: "2024-12-12T09:00:00Z"}
       runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:12Z", restart_policy: unless-stopped, restart_count: 2}
       network: {ports: ["0.0.0.0:2283->2283/tcp"], networks: [immich_default, proxy]}

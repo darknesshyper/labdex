@@ -95,9 +95,13 @@ def _table(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+_HEADINGS = {"docs": "Documentation"}
+
+
 def _section(name: str, value: Any) -> str:
     """One attribute section as Markdown: key/value table, list table or file blocks."""
-    title = f"## {name.replace('_', ' ').capitalize()}\n\n"
+    heading = _HEADINGS.get(name) or name.replace("_", " ").capitalize()
+    title = f"## {heading}\n\n"
     if isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
         if all("content" in v for v in value):  # Compose files, unit files
             blocks = []
