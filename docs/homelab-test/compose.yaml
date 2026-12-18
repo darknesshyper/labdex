@@ -1,0 +1,30 @@
+# Labdex for the real-homelab test (#56).
+# Run this on one Docker host in your homelab (for example a Debian VM):
+#   mkdir -p ~/labdex-test/data/ssh && cd ~/labdex-test
+#   copy compose.yaml and config.yaml from docs/homelab-test/ in here, config.yaml into data/
+#   docker compose pull && docker compose up -d
+# Then open http://<this-host>:8000
+services:
+  labdex:
+    image: ghcr.io/darknesshyper/labdex:main
+    pull_policy: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data                 # data/config.yaml, data/ssh/id_ed25519, database
+      - /srv:/hostfs/srv:ro          # folder with your Compose projects; adjust or remove
+    environment:
+      LABDEX_SCAN_INTERVAL_HOURS: "0"   # only manual scans while testing
+    restart: unless-stopped
+
+  # Read-only Docker API of this host. Labdex reaches it as tcp://socket-proxy:2375.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      INFO: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
