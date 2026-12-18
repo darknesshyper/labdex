@@ -316,5 +316,8 @@
       "dns": "DNS",
       "dhcp": "DHCP"
     }
+  },
+  "footer": {
+    "repo": "Labdex {version} auf GitHub"
   }
 }

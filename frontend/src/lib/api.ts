@@ -170,6 +170,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   me: () => request<AuthInfo>("/auth/me"),
+  health: () => request<{ status: string; version: string }>("/health"),
   login: (password: string) =>
     request("/auth/login", {
       method: "POST",
