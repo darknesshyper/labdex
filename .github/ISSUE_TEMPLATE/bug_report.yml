@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **remove secrets** (tokens, passwords, internal domains you do not want public) from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Labdex version
+      description: Shown in the footer of the UI and in `/api/health`.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: sources
+    attributes:
+      label: Sources involved
+      multiple: true
+      options:
+        - Proxmox VE
+        - Docker
+        - Linux host (SSH)
+        - Traefik
+        - Nginx Proxy Manager
+        - Caddy
+        - AdGuard Home
+        - Pi-hole
+        - Export (Markdown, Git, Rackula)
+        - UI only
+  - type: input
+    id: install
+    attributes:
+      label: How do you run Labdex?
+      placeholder: "Docker Compose on Debian 12, image ghcr.io/darknesshyper/labdex:0.1.0"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs labdex` (or `docker logs <container>`) around the problem, with secrets removed.
+      render: text
