@@ -138,6 +138,8 @@ Labdex has no login by default: run it on your LAN, behind your reverse proxy wi
 
 Labdex scans every 24 hours by default. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.
 
+Scans older than 180 days are deleted after each scan, together with their snapshots and changes (`LABDEX_KEEP_SCANS_DAYS`, 0 keeps everything). The newest 30 scans (`LABDEX_KEEP_SCANS_MIN`) always stay, and so does the last scan in which each item was seen, so removed items keep their last state. Items, notes and runbook tasks are never deleted. The **Changes** page shows how many scans are kept and how big the database is.
+
 ### Rebuild runbooks
 
 "If this server dies tomorrow, here is how to rebuild it." Labdex writes a runbook for every VM and LXC container (and every Docker or Linux host that does not run on one), under **Runbooks** in the UI and as `runbook/<host>.md` in the Markdown export:
