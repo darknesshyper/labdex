@@ -10,7 +10,8 @@
     "runbooks": "Runbooks",
     "security": "Security",
     "network": "Network",
-    "sources": "Sources"
+    "sources": "Sources",
+    "help": "Help"
   },
   "inventory": {
     "title": "Inventory",
@@ -366,5 +367,64 @@
     "empty": "The configuration at {path} has no sources yet. Add at least one source, then restart Labdex.",
     "ready": "{count} sources configured. Start a scan under \"Changes\" to fill the inventory.",
     "docs": "Setup guide in the README"
+  },
+  "help": {
+    "title": "Help",
+    "intro": "How Labdex works and how to get the most out of it.",
+    "toc": "On this page",
+    "more": "Every option is described in the README.",
+    "readme": "README on GitHub",
+    "issues": "Report a problem or suggest a feature",
+    "sections": {
+      "start": {
+        "title": "Getting started",
+        "items": {
+          "0": "Labdex reads your homelab from its sources and documents it. It never changes anything there.",
+          "1": "Copy config.example.yaml to data/config.yaml, add your sources and restart Labdex.",
+          "2": "Start a scan under \"Changes\" or wait for the scheduled scan. The inventory fills after the first scan.",
+          "3": "Just looking? Start Labdex with LABDEX_DEMO=1 to see it with demo data."
+        }
+      },
+      "pages": {
+        "title": "What each page shows",
+        "items": {
+          "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
+          "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom.",
+          "2": "Changes: what changed between scans, the scan history and the scan interval.",
+          "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off.",
+          "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
+          "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
+          "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails.",
+          "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts."
+        }
+      },
+      "sources": {
+        "title": "Supported sources",
+        "items": {
+          "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent.",
+          "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
+          "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
+          "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs.",
+          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases."
+        }
+      },
+      "secrets": {
+        "title": "Secrets and privacy",
+        "items": {
+          "0": "Labdex only needs read access. Use dedicated read-only tokens and users where the source allows it.",
+          "1": "Values whose names look like secrets (password, token, key, secret, …) are masked before they are stored, shown or exported. Other environment variables are kept as they are.",
+          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export."
+        }
+      },
+      "tips": {
+        "title": "Tips",
+        "items": {
+          "0": "Notes on an entry are kept across scans, also when the entry disappears for a while.",
+          "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
+          "2": "Language and light or dark mode are switched in the header and remembered in your browser."
+        }
+      }
+    },
+    "new_tab": "opens in a new tab"
   }
 }
