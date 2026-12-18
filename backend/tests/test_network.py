@@ -60,9 +60,29 @@ def test_port_conflicts_ignore_docker_proxy():
     net = build_network(entities, attrs, rels)
     assert [p["machine"]["name"] for p in net["ports"]] == ["docker-01"]
     clashes = [c for c in net["conflicts"] if c["type"] == "port"]
-    assert [c["port"] for c in clashes] == [
-        8080
-    ]  # nginx vs. the web container; 443 is docker-proxy
+    # nginx vs. the web container; 443 is docker-proxy
+    assert [c["port"] for c in clashes] == [8080]
+    rows = {(p["port"], p["by"].get("process")): p for p in net["ports"][0]["ports"]}
+    assert not rows[(443, "docker-proxy")]["conflict"]
+
+
+def test_port_conflict_lists_only_overlapping_owners():
+    entities = {1: ent(1, "linux_host", "web-01")}
+    attrs = {
+        1: {
+            "listening_ports": [
+                {"address": "10.0.0.1", "port": 8080, "process": "nginx"},
+                {"address": "10.0.0.1", "port": 8080, "process": "nginx"},
+                {"address": "10.0.0.1", "port": 8080, "process": "apache2"},
+                {"address": "10.0.0.2", "port": 8080, "process": "other"},
+            ]
+        }
+    }
+    net = build_network(entities, attrs, [])
+    (clash,) = [c for c in net["conflicts"] if c["type"] == "port"]
+    assert sorted(e["process"] for e in clash["entities"]) == ["apache2", "nginx"]
+    flagged = {p["by"]["process"] for p in net["ports"][0]["ports"] if p["conflict"]}
+    assert flagged == {"apache2", "nginx"}
 
 
 def test_api(client):

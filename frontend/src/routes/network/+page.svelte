@@ -51,8 +51,9 @@
 			{/if}
 		</section>
 
-		<section class="card overflow-x-auto" aria-labelledby="ips-title">
+		<section class="card" aria-labelledby="ips-title">
 			<h2 id="ips-title" class="card-title">{t('network.addresses')}</h2>
+			<div class="overflow-x-auto">
 			<table class="w-full text-left text-sm">
 				<thead class="text-xs text-subtle">
 					<tr>
@@ -70,8 +71,12 @@
 							</td>
 							<td class="py-1 pr-4">
 								{#each a.used_by as e, i (e.id)}
-									{#if i}{', '}{/if}<a href="/entity/?id={e.id}" class="hover:underline">{e.name}</a>
-									<span class="text-xs text-subtle">{kindLabel(e.kind)}</span>
+									{#if i}{', '}{/if}<a
+										href="/entity/?id={e.id}"
+										class="hover:underline"
+										aria-label="{e.name} ({kindLabel(e.kind)})">{e.name}</a
+									>
+									<span class="text-xs text-subtle" aria-hidden="true">{kindLabel(e.kind)}</span>
 								{/each}
 							</td>
 							<td class="py-1">
@@ -84,13 +89,15 @@
 					{/each}
 				</tbody>
 			</table>
+			</div>
 		</section>
 
 		{#each net.ports as m (m.machine.id)}
-			<section class="card overflow-x-auto" aria-labelledby="ports-{m.machine.id}">
+			<section class="card" aria-labelledby="ports-{m.machine.id}">
 				<h2 id="ports-{m.machine.id}" class="card-title">
 					{t('network.ports')} · <a href="/entity/?id={m.machine.id}" class="hover:underline">{m.machine.name}</a>
 				</h2>
+				<div class="overflow-x-auto">
 				<table class="w-full text-left text-sm">
 					<thead class="text-xs text-subtle">
 						<tr>
@@ -102,7 +109,10 @@
 					<tbody>
 						{#each m.ports as p, i (i)}
 							<tr class="border-t border-line {p.conflict ? bad : ''}">
-								<td class="py-1 pr-4 font-mono">{p.port}/{p.proto}</td>
+								<td class="py-1 pr-4 font-mono">
+									{p.port}/{p.proto}
+									{#if p.conflict}<span class="ml-1 text-xs">({t('network.conflict')})</span>{/if}
+								</td>
 								<td class="py-1 pr-4 font-mono">{p.address || '*'}</td>
 								<td class="py-1">
 									<a href="/entity/?id={p.by.id}" class="hover:underline">{p.by.name}</a>
@@ -112,6 +122,7 @@
 						{/each}
 					</tbody>
 				</table>
+				</div>
 			</section>
 		{/each}
 	</div>

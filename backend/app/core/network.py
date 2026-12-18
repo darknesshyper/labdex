@@ -51,6 +51,10 @@ def _published(port: str) -> tuple[str, int, str] | None:
         return None
 
 
+def _owner(row: dict[str, Any]) -> tuple[int, Any]:
+    return (row["by"]["id"], row["by"].get("process"))
+
+
 def build_network(
     entities: dict[int, Entity],
     attributes: dict[int, dict[str, Any]],
@@ -168,26 +172,31 @@ def build_network(
             groups[(r["port"], r["proto"])].append(r)
         for (number, proto), group in groups.items():
             real = [r for r in group if not r["forwarder"]]
-            owners_ = {(r["by"]["id"], r["by"].get("process")) for r in real}
-            overlap = any(
-                a["address"] in WILDCARD or b["address"] in WILDCARD or a["address"] == b["address"]
-                for i, a in enumerate(real)
-                for b in real[i + 1 :]
-                if (a["by"]["id"], a["by"].get("process"))
-                != (b["by"]["id"], b["by"].get("process"))
-            )
-            if len(owners_) > 1 and overlap:
+            clashing: list[dict[str, Any]] = []
+            for i, a in enumerate(real):
+                for b in real[i + 1 :]:
+                    if _owner(a) == _owner(b):
+                        continue
+                    if (
+                        a["address"] in WILDCARD
+                        or b["address"] in WILDCARD
+                        or a["address"] == b["address"]
+                    ):
+                        clashing += [r for r in (a, b) if r not in clashing]
+            if clashing:
+                seen: dict[tuple[int, Any], dict[str, Any]] = {}
+                for r in clashing:
+                    r["conflict"] = True
+                    seen.setdefault(_owner(r), r["by"])
                 conflicts.append(
                     {
                         "type": "port",
                         "port": number,
                         "proto": proto,
                         "machine": _ref(entities[mid]),
-                        "entities": [r["by"] for r in real],
+                        "entities": list(seen.values()),
                     }
                 )
-                for r in group:
-                    r["conflict"] = True
         ports.append(
             {
                 "machine": _ref(entities[mid]),
