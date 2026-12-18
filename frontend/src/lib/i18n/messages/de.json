@@ -304,5 +304,8 @@
     "empty": "Die Konfiguration unter {path} enthält noch keine Quellen. Trage mindestens eine ein und starte Labdex neu.",
     "ready": "{count} Quellen eingerichtet. Starte einen Scan unter „Änderungen“, um das Inventar zu füllen.",
     "docs": "Einrichtungsanleitung im README"
+  },
+  "footer": {
+    "repo": "Labdex {version} auf GitHub"
   }
 }

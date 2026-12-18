@@ -304,5 +304,8 @@
     "empty": "The configuration at {path} has no sources yet. Add at least one source, then restart Labdex.",
     "ready": "{count} sources configured. Start a scan under \"Changes\" to fill the inventory.",
     "docs": "Setup guide in the README"
+  },
+  "footer": {
+    "repo": "Labdex {version} on GitHub"
   }
 }

@@ -16,6 +16,7 @@ from app.core.export import export_after_scan
 from app.core.scan import run_scan
 from app.core.schedule import Schedule
 from app.db import get_engine, init_db
+from app.version import VERSION
 
 log = logging.getLogger("labdex")
 
@@ -48,7 +49,7 @@ async def lifespan(app: FastAPI):
     schedule.stop()
 
 
-app = FastAPI(title="Labdex", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Labdex", version=VERSION, lifespan=lifespan)
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
 app.include_router(router)
