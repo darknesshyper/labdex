@@ -13,22 +13,23 @@ from html import escape
 from typing import Any
 
 STYLE = """
-:root { color-scheme: light dark; --line: #d4d4d8; --muted: #52525b; --soft: #f4f4f5; }
+:root { color-scheme: light dark; --line: #d4d4d8; --muted: #52525b; --soft: #f4f4f5;
+  --accent: #b45309; }
 @media (prefers-color-scheme: dark) {
-  :root { --line: #3f3f46; --muted: #a1a1aa; --soft: #18181b; }
+  :root { --line: #3f3f46; --muted: #a1a1aa; --soft: #18181b; --accent: #f59e0b; }
   body { background: #09090b; color: #e4e4e7; }
 }
 * { box-sizing: border-box; }
 body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 auto;
   max-width: 60rem; padding: 1rem; }
 h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
-h2 { font-size: 1.35rem; margin: 2.5rem 0 .5rem; border-bottom: 2px solid #f59e0b;
+h2 { font-size: 1.35rem; margin: 2.5rem 0 .5rem; border-bottom: 2px solid var(--accent);
   padding-bottom: .25rem; }
 h3 { font-size: 1.05rem; margin: 1.5rem 0 .4rem; }
 h4 { font-size: .95rem; margin: 1rem 0 .3rem; }
 p, li { margin: .3rem 0; }
 .muted { color: var(--muted); font-size: .9rem; }
-.note { border-left: 4px solid #f59e0b; background: var(--soft); padding: .5rem .75rem;
+.note { border-left: 4px solid var(--accent); background: var(--soft); padding: .5rem .75rem;
   margin: .75rem 0; }
 table { border-collapse: collapse; width: 100%; margin: .5rem 0; font-size: .9rem; }
 th, td { border: 1px solid var(--line); padding: .25rem .5rem; text-align: left;
@@ -40,7 +41,10 @@ nav ol { columns: 2 16rem; padding-left: 1.25rem; }
 a { color: inherit; }
 ul.tasks { list-style: none; padding-left: 0; }
 @media print {
-  body { max-width: none; padding: 0; font-size: 11pt; }
+  /* Paper is white: print light even when the screen is dark. */
+  :root { color-scheme: light; --line: #a1a1aa; --muted: #3f3f46; --soft: #f4f4f5;
+    --accent: #b45309; }
+  body { max-width: none; padding: 0; font-size: 11pt; background: #fff; color: #000; }
   nav { break-after: page; }
   section.host { break-before: page; }
   pre { white-space: pre-wrap; }

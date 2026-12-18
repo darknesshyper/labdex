@@ -6,10 +6,13 @@ from sqlmodel import Session
 
 from app import db
 from app.core.export import build_export
+from app.core.runbook import export_runbooks
 
 
 def test_handbook_has_every_runbook_and_no_external_assets(client):
-    books = client.get("/api/runbooks").json()
+    # Same source as the export: kept runbooks included, covered hosts left out.
+    with Session(db.get_engine()) as session:
+        books = [b["host"] for b in export_runbooks(session)]
     assert books
 
     r = client.get("/api/export/handbook.html")
