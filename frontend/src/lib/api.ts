@@ -119,6 +119,12 @@ export type Runbook = {
   tasks: RunbookTask[];
 };
 
+export type SetupInfo = {
+  state: "demo" | "missing" | "invalid" | "empty" | "ok";
+  config_file: string;
+  error: string | null;
+  sources: number;
+};
 export type ScheduleInfo = { interval_hours: number; next_run: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -143,6 +149,34 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export type SourceStatus = {
+  name: string;
+  type: string;
+  enabled: boolean;
+  state: "ok" | "error" | "unknown" | "disabled";
+  last_success: string | null;
+  entities: number;
+  error: string | null;
+  hint: string | null;
+};
+
+export type SourceTest = {
+  ok: boolean;
+  seconds: number;
+  entities?: number;
+  relations?: number;
+  kinds?: Record<string, number>;
+  error?: string;
+  hint?: string | null;
+};
+
+export type StorageInfo = {
+  scans: number;
+  oldest_scan: string | null;
+  database_bytes: number | null;
+  keep_days: number;
+};
+
 export const api = {
   me: () => request<AuthInfo>("/auth/me"),
   health: () => request<{ status: string; version: string }>("/health"),
@@ -157,7 +191,9 @@ export const api = {
   topology: () => request<Topology>("/topology"),
   changes: (scanId?: number) =>
     request<Change[]>(scanId ? `/changes?scan_id=${scanId}` : "/changes"),
+  setup: () => request<SetupInfo>("/setup"),
   schedule: () => request<ScheduleInfo>("/schedule"),
+  storage: () => request<StorageInfo>("/storage"),
   saveSchedule: (interval_hours: number) =>
     request<ScheduleInfo>("/schedule", {
       method: "PUT",
@@ -166,6 +202,11 @@ export const api = {
   scans: (include?: number | null) =>
     request<Scan[]>(include ? `/scans?include=${include}` : "/scans"),
   security: () => request<Finding[]>("/security"),
+  sources: () => request<SourceStatus[]>("/sources"),
+  testSource: (name: string) =>
+    request<SourceTest>(`/sources/${encodeURIComponent(name)}/test`, {
+      method: "POST",
+    }),
   scan: () =>
     request<{ id: number; status: string }>("/scans", { method: "POST" }),
   runbooks: () => request<RunbookSummary[]>("/runbooks"),

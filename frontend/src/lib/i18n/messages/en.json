@@ -8,7 +8,9 @@
     "export_hint": "Download the documentation as Markdown (ZIP)",
     "main": "Main navigation",
     "runbooks": "Runbooks",
-    "security": "Security"
+    "security": "Security",
+    "help": "Help",
+    "sources": "Sources"
   },
   "inventory": {
     "title": "Inventory",
@@ -80,7 +82,8 @@
     "proxy": "Reverse proxy",
     "tls": "TLS",
     "dns": "DNS",
-    "dhcp": "DHCP"
+    "dhcp": "DHCP",
+    "docs": "Documentation"
   },
   "field": {
     "reference": "Image",
@@ -159,7 +162,9 @@
     "mac": "MAC address",
     "hostname": "Hostname",
     "static": "Static",
-    "expires": "Expires"
+    "expires": "Expires",
+    "owner": "Owner",
+    "docs": "Docs"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -289,12 +294,116 @@
     "next_run": "Next scan: {date}",
     "off": "Scheduled scans are off.",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "history": "Kept scans: {count}, since {date}. Database: {size} MB.",
+    "retention": "Scans older than {days} days are deleted unless still needed.",
+    "retention_off": "All scans are kept."
   },
   "diff": {
     "reordered": "same items, new order"
   },
+  "help": {
+    "title": "Help",
+    "intro": "How Labdex works and how to get the most out of it.",
+    "toc": "On this page",
+    "more": "Every option is described in the README.",
+    "readme": "README on GitHub",
+    "issues": "Report a problem or suggest a feature",
+    "sections": {
+      "start": {
+        "title": "Getting started",
+        "items": {
+          "0": "Labdex reads your homelab from its sources and documents it. It never changes anything there.",
+          "1": "Copy config.example.yaml to data/config.yaml, add your sources and restart Labdex.",
+          "2": "Start a scan under \"Changes\" or wait for the scheduled scan. The inventory fills after the first scan.",
+          "3": "Just looking? Start Labdex with LABDEX_DEMO=1 to see it with demo data."
+        }
+      },
+      "pages": {
+        "title": "What each page shows",
+        "items": {
+          "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
+          "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom.",
+          "2": "Changes: what changed between scans, the scan history and the scan interval.",
+          "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off.",
+          "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
+          "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
+          "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails."
+        }
+      },
+      "sources": {
+        "title": "Supported sources",
+        "items": {
+          "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent.",
+          "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
+          "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
+          "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs.",
+          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases."
+        }
+      },
+      "secrets": {
+        "title": "Secrets and privacy",
+        "items": {
+          "0": "Labdex only needs read access. Use dedicated read-only tokens and users where the source allows it.",
+          "1": "Values whose names look like secrets (password, token, key, secret, …) are masked before they are stored, shown or exported. Other environment variables are kept as they are.",
+          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export."
+        }
+      },
+      "tips": {
+        "title": "Tips",
+        "items": {
+          "0": "Notes on an entry are kept across scans, also when the entry disappears for a while.",
+          "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
+          "2": "Language and light or dark mode are switched in the header and remembered in your browser."
+        }
+      }
+    },
+    "new_tab": "opens in a new tab"
+  },
   "footer": {
     "repo": "Labdex {version} on GitHub"
+  },
+  "sources": {
+    "title": "Sources",
+    "intro": "Every source from config.yaml with the result of the last scan. Test a source to run it now without storing anything.",
+    "none": "No sources configured. Copy config.example.yaml to data/config.yaml and add your sources.",
+    "load_failed": "Could not load the sources: {error}",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "last_success": "Last read: {date}, {count} items",
+    "never": "Not read successfully yet.",
+    "test_ok": "Connected. {count} items in {seconds} s.",
+    "test_failed": "Failed:",
+    "state": {
+      "ok": "OK",
+      "error": "Error",
+      "unknown": "Not scanned yet",
+      "disabled": "Disabled"
+    },
+    "hint": {
+      "unknown_type": "This type is not supported. Check `type` against config.example.yaml.",
+      "missing_option": "A required option is missing in config.yaml. Compare with config.example.yaml.",
+      "ssh_host_key": "The host key differs from data/ssh/known_hosts. If the host was reinstalled, remove its line there.",
+      "ssh_auth": "SSH login failed. Check the user and that the public key is in its authorized_keys.",
+      "auth": "Access denied. Check the token or password and its permissions (Proxmox: PVEAuditor role).",
+      "tls": "The certificate could not be verified. Use a trusted certificate or set verify_ssl: false for this source.",
+      "dns": "The host name could not be resolved from inside the Labdex container. Try the IP address.",
+      "refused": "Nothing answers on that port. Check host, port and that the service listens on that address.",
+      "timeout": "No answer in time. Check firewall rules and that Labdex can reach that network.",
+      "not_found": "The address answers, but the path or file was not found. Check the URL or file path."
+    }
+  },
+  "setup": {
+    "title": "Welcome to Labdex",
+    "missing": "No configuration found yet. Labdex looks for it at {path}.",
+    "step_copy": "Copy config.example.yaml from the repository to that path.",
+    "step_sources": "Add your sources (Proxmox, Docker, Linux hosts, reverse proxies, DNS).",
+    "step_restart": "Restart Labdex, then start a scan under \"Changes\".",
+    "demo_hint": "Just looking? Start Labdex with demo data:",
+    "invalid": "The configuration at {path} could not be read:",
+    "invalid_fix": "Fix the file and reload this page. Secrets and option values are never shown here.",
+    "empty": "The configuration at {path} has no sources yet. Add at least one source, then restart Labdex.",
+    "ready": "{count} sources configured. Start a scan under \"Changes\" to fill the inventory.",
+    "docs": "Setup guide in the README"
   }
 }

@@ -14,7 +14,8 @@
 		{ href: '/topology/', key: 'nav.topology' },
 		{ href: '/changes/', key: 'nav.changes' },
 		{ href: '/runbooks/', key: 'nav.runbooks' },
-		{ href: '/security/', key: 'nav.security' }
+		{ href: '/security/', key: 'nav.security' },
+		{ href: '/sources/', key: 'nav.sources' }
 	];
 
 	// Which nav entry a page belongs to. Tolerates a missing trailing slash, and detail pages
@@ -91,6 +92,14 @@
 			{/if}
 			<div class="ml-auto flex items-center gap-2">
 				{#if !onLogin}
+					{@const helpActive = section(page.url.pathname) === '/help/'}
+					<a
+						href="/help/"
+						aria-current={helpActive ? 'page' : undefined}
+						class="rounded-md px-3 py-1.5 text-sm {helpActive
+							? 'bg-accent-soft font-medium text-link'
+							: 'text-muted hover:bg-surface-2 hover:text-fg'}">{t('nav.help')}</a
+					>
 					<a
 						href="/api/export.zip"
 						download

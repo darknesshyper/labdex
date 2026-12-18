@@ -4,9 +4,9 @@
 
 <p align="center"><b>Homelab documentation that writes itself.</b></p>
 
-Labdex reads your Proxmox cluster, Docker hosts, systemd services and reverse proxies, read-only, and turns them into always-current documentation: an inventory, a topology and a Markdown export for your docs repo. What runs and how it runs today; rebuild runbooks and DNS names are next.
+Labdex reads your Proxmox cluster, Docker hosts, systemd services and reverse proxies, read-only, and turns them into always-current documentation: an inventory, a topology, a rebuild runbook per host and a Markdown export for your docs repo.
 
-> Status: early development (v0.1 in progress). Not ready for production use yet.
+> Status: approaching the first release. Expect rough edges, and please [report them](https://github.com/darknesshyper/labdex/issues/new/choose).
 
 ```bash
 docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:main   # then open http://localhost:8000
@@ -20,9 +20,9 @@ Every homelab has documentation that is out of date the day after it was written
 
 | | What Labdex captures |
 | --- | --- |
-| **What runs** | Proxmox nodes, VMs, LXCs, Docker hosts, containers, domains |
+| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS records and DHCP leases |
 | **How it runs** | Images and tags, ports, volumes, networks, env vars (secrets masked), Compose project, VM resources, which domain routes where |
-| **How to rebuild it** *(planned)* | A generated runbook per host: VM config, packages, Compose and unit files, proxy routes, and which paths belong in your backup |
+| **How to rebuild it** | A generated runbook per host: VM config, packages, Compose and unit files, proxy routes, and which paths belong in your backup |
 
 Your own notes on every service survive every scan.
 
@@ -43,6 +43,23 @@ Open http://localhost:8000.
    VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 4. `docker compose -f compose.example.yaml up -d`
+
+Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. `GET /api/setup` returns the same state.
+
+### Settings
+
+Everything about the sources lives in `config.yaml`. Labdex itself is configured with environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LABDEX_DATA_DIR` | `/data` in the image | Database, SSH keys and `known_hosts`, session key |
+| `LABDEX_CONFIG_FILE` | `/data/config.yaml` in the image | The sources and the export |
+| `LABDEX_SCAN_INTERVAL_HOURS` | `24` | Time between scheduled scans; can also be changed in the UI |
+| `LABDEX_KEEP_SCANS_DAYS` | `180` | Scans older than this are deleted after each scan; `0` keeps everything |
+| `LABDEX_KEEP_SCANS_MIN` | `30` | The newest scans that are always kept |
+| `LABDEX_RUNBOOK_MAX_AGE_DAYS` | `14` | When a runbook kept from an older scan is marked as outdated |
+| `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
+| `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
 
 ### Linux hosts (SSH)
 
@@ -77,6 +94,22 @@ options:
 ```
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
+
+### Your own notes as container labels
+
+Labels starting with `labdex.` end up in a "Documentation" block on the container page and in the Markdown export, so the description lives next to the service it describes:
+
+```yaml
+services:
+  immich-server:
+    labels:
+      labdex.description: "Photo library for the family"
+      labdex.url: "https://photos.example.lan"
+      labdex.owner: "homelab admin"
+      labdex.docs: "https://immich.app/docs"
+```
+
+Any key works (`labdex.backup`, `labdex.notes` …); values that look like links are clickable. Keys that look like secrets (`token`, `password` …) are masked. `labdex.ignore: "true"` hides a container from Labdex completely.
 
 ### Reverse proxies
 
@@ -134,9 +167,15 @@ The same note on plain HTTP applies: the password crosses the network unencrypte
 
 Labdex has no login by default: run it on your LAN, behind your reverse proxy with authentication, or turn on the built-in login (see [Login](#login)).
 
+### Sources page
+
+Under **Sources** Labdex lists every source from `config.yaml` with the result of the last scan: OK, error, disabled or not scanned yet, when it was last read and how many items it delivered. **Test connection** runs one source right away without storing anything, and errors come with a hint (wrong token, refused connection, unknown host, changed SSH host key, …). Options from the config, such as tokens and passwords, are never shown.
+
 ### Scans and history
 
 Labdex scans every 24 hours by default. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.
+
+Scans older than 180 days are deleted after each scan, together with their snapshots and changes (`LABDEX_KEEP_SCANS_DAYS`, 0 keeps everything). The newest 30 scans (`LABDEX_KEEP_SCANS_MIN`) always stay, and so does the last scan in which each item was seen, so removed items keep their last state. Items, notes and runbook tasks are never deleted. The **Changes** page shows how many scans are kept and how big the database is.
 
 ### Rebuild runbooks
 
@@ -185,7 +224,17 @@ docker run --rm -it ghcr.io/darknesshyper/labdex:main python -m app.auth
 
 **Forward auth:** Labdex trusts the header named in `LABDEX_AUTH_PROXY_HEADER` (default `Remote-User`). Anyone who can reach Labdex directly could send that header too, so make Labdex reachable only through the proxy, or list the proxy's address in `LABDEX_AUTH_TRUSTED_PROXIES` (comma-separated IPs or CIDRs, e.g. `172.18.0.0/16`).
 
+## Upgrading
+
+1. Back up the data folder (`./data`, mounted as `/data`). It holds the database, your notes and runbook tasks, and the SSH keys.
+2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
+3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
+
+Pin a version tag (`:0.1`) instead of `:main` if you want to decide when to upgrade. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
+
 ## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 - Read-only everywhere: PVEAuditor role, socket proxy without POST, view-only proxy accounts, only GET requests.
 - Values of variables that look like secrets (`*PASSWORD*`, `*TOKEN*`, `*KEY*`, …) are masked before they are stored.
@@ -205,10 +254,7 @@ Ports 80 and 443 are not reported, since that is usually the proxy itself. Ports
 
 ## Roadmap
 
-- **v0.1 Core:** Proxmox and Docker collectors, matcher, SQLite, API, demo homelab
-- **v0.2 UI:** reverse-proxy and systemd (SSH) collectors, topology, page per service, notes
-- **v0.3 History:** scheduled scans, change view, Markdown and Mermaid export to a Git repo, rebuild runbooks
-- **v1.0:** polished release
+Next up after the first release: [Proxmox Backup Server](https://github.com/darknesshyper/labdex/issues/60), [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s), [notifications on changes](https://github.com/darknesshyper/labdex/issues/62), [read-only API tokens](https://github.com/darknesshyper/labdex/issues/63), [search](https://github.com/darknesshyper/labdex/issues/64) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
 
 ## Development
 
@@ -221,7 +267,7 @@ Tests: `cd backend && uv run pytest`
 
 Database changes go through Alembic migrations in `backend/migrations`. After changing a model, run `cd backend && LABDEX_DATA_DIR=/tmp/labdex-dev uv run alembic upgrade head && LABDEX_DATA_DIR=/tmp/labdex-dev uv run alembic revision --autogenerate -m "what changed"`, review the generated file, and commit it. Labdex applies pending migrations on startup; `tests/test_migrations.py` fails if the models and the migrations disagree.
 
-Pull requests that touch the UI or backend get a comment with screenshots of the main pages (demo data; dark, and light once the UI has a light theme), updated on every push. The images live on the `pr-screenshots` branch. To take them locally: start Labdex with `LABDEX_DEMO=1`, then `cd frontend && npm install --no-save playwright && npx playwright install chromium && node scripts/screenshots.mjs http://127.0.0.1:8000 screenshots`.
+Pull requests that touch the UI or backend get a comment with screenshots of the main pages (demo data, light and dark theme), updated on every push. The images live on the `pr-screenshots` branch. To take them locally: start Labdex with `LABDEX_DEMO=1`, then `cd frontend && npm install --no-save playwright && npx playwright install chromium && node scripts/screenshots.mjs http://127.0.0.1:8000 screenshots`.
 
 Code, comments, commits, issues, pull requests and docs are in English. English is also the default UI language and the fallback for translations. The UI can be switched to other languages in the header; see [docs/TRANSLATING.md](docs/TRANSLATING.md) to add or improve one.
 
