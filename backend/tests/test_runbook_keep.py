@@ -157,3 +157,17 @@ def test_host_on_a_missing_guest_is_not_doubled(session):
     files = build_export(session)
     assert sorted(p for p in files if p.startswith("runbook/")) == ["runbook/vm1.md"]
     assert "Kept from" in files["runbook/vm1.md"]
+
+
+def test_snapshot_without_members_still_exports(tmp_path, session):
+    # A snapshot row from an adopted database may have no members (NULL).
+    b = _source(tmp_path, "dockerb", ["app-b"])
+    run_scan(session, [b])
+    build_export(session)
+    for snap in session.exec(select(RunbookSnapshot)).all():
+        snap.members = None
+        session.add(snap)
+    session.commit()
+    run_scan(session, [_broken("dockerb")])
+    files = build_export(session)
+    assert "app-b" in files["runbook/dockerb.md"]

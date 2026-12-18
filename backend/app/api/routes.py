@@ -17,6 +17,7 @@ from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.db import get_session
 from app.models import Change, Entity, EntitySnapshot, Note, Relation, RunbookTask, Scan, now
+from app.version import VERSION
 
 router = APIRouter(prefix="/api")
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -30,7 +31,7 @@ def _latest_scan_id(session: Session) -> int | None:
 
 @router.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "version": VERSION}
 
 
 @router.get("/entities")

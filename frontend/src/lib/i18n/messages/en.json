@@ -50,8 +50,7 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Show all {count} lines",
     "show_less": "Show less",
-    "runbook": "Rebuild runbook",
-    "history_scan": "Scan {id} · {date}"
+    "runbook": "Rebuild runbook"
   },
   "topology": {
     "title": "Topology",
@@ -323,5 +322,8 @@
       "timeout": "No answer in time. Check firewall rules and that Labdex can reach that network.",
       "not_found": "The address answers, but the path or file was not found. Check the URL or file path."
     }
+  },
+  "footer": {
+    "repo": "Labdex {version} on GitHub"
   }
 }
