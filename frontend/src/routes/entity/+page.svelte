@@ -76,7 +76,33 @@
 		removed: 'text-red-700 dark:text-red-400',
 		modified: 'text-amber-700 dark:text-amber-400'
 	};
+
+	const impactChildren = $derived.by(() => {
+		const map = new Map<number, EntityDetail['impact']>();
+		for (const d of detail?.impact ?? []) {
+			const list = map.get(d.through) ?? [];
+			list.push(d);
+			map.set(d.through, list);
+		}
+		return map;
+	});
 </script>
+
+{#snippet impactTree(parent: number)}
+	{@const items = impactChildren.get(parent) ?? []}
+	{#if items.length}
+		<ul class="space-y-1 text-sm {parent === detail?.entity.id ? '' : 'mt-1 ml-3 border-l border-line pl-3'}">
+			{#each items as d (d.id)}
+				<li>
+					<a href="/entity/?id={d.entity.id}" class="hover:underline">{d.entity.name}</a>
+					<span class="text-xs text-subtle">{kindLabel(d.entity.kind)}</span>
+					{@render impactTree(d.id)}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/snippet}
+
 
 {#if detail}
 	<p class="flex items-center gap-1.5 text-sm text-muted">
@@ -206,14 +232,7 @@
 				<section class="card" aria-labelledby="impact-title">
 					<h2 class="card-title" id="impact-title">{t('entity.impact')}</h2>
 					<p class="mb-2 text-xs text-muted">{t('entity.impact_intro', { count: detail.impact.length })}</p>
-					<ul class="space-y-1 text-sm">
-						{#each detail.impact as d (d.id)}
-							<li style="padding-left: {(Math.min(d.depth, 4) - 1) * 0.75}rem">
-								<a href="/entity/?id={d.entity.id}" class="hover:underline">{d.entity.name}</a>
-								<span class="text-xs text-subtle">{kindLabel(d.entity.kind)}</span>
-							</li>
-						{/each}
-					</ul>
+					{@render impactTree(detail.entity.id)}
 				</section>
 			{/if}
 			<section class="card">

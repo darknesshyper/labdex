@@ -164,9 +164,9 @@
 				<section class={card}>
 					<h2 class={heading}>{t('runbook.impact')}</h2>
 					<p class="mb-2 text-sm text-muted">{t('runbook.impact_intro')}</p>
-					<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+					<ul class="space-y-1 text-sm">
 						{#each book.impact as d (d.id)}
-							<li>
+							<li class={d.depth > 1 ? 'text-muted' : ''} style="margin-left: {(Math.min(d.depth, 4) - 1) * 0.75}rem">
 								<a href="/entity/?id={d.id}" class="hover:underline">{d.name}</a>
 								<span class="text-xs text-subtle">{kindLabel(d.kind)}</span>
 							</li>
