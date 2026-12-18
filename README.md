@@ -78,6 +78,22 @@ options:
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
 
+### Your own notes as container labels
+
+Labels starting with `labdex.` end up in a "Documentation" block on the container page and in the Markdown export, so the description lives next to the service it describes:
+
+```yaml
+services:
+  immich-server:
+    labels:
+      labdex.description: "Photo library for the family"
+      labdex.url: "https://photos.example.lan"
+      labdex.owner: "homelab admin"
+      labdex.docs: "https://immich.app/docs"
+```
+
+Any key works (`labdex.backup`, `labdex.notes` …); values that look like links are clickable. Keys that look like secrets (`token`, `password` …) are masked. `labdex.ignore: "true"` hides a container from Labdex completely.
+
 ### Reverse proxies
 
 Labdex reads which domain goes where and links each upstream to the container, systemd service or VM that answers it. Upstreams it cannot place are shown as "not found" on the domain page.

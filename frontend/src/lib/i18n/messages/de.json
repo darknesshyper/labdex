@@ -49,8 +49,7 @@
     "history_scan": "Scan {id} · {date}",
     "show_more": "Alle {count} Zeilen anzeigen",
     "show_less": "Weniger anzeigen",
-    "runbook": "Neuaufbau-Runbook",
-    "history_scan": "Scan {id} · {date}"
+    "runbook": "Neuaufbau-Runbook"
   },
   "topology": {
     "title": "Topologie",
@@ -81,7 +80,8 @@
     "proxy": "Reverse Proxy",
     "tls": "TLS",
     "dns": "DNS",
-    "dhcp": "DHCP"
+    "dhcp": "DHCP",
+    "docs": "Dokumentation"
   },
   "field": {
     "reference": "Image",
@@ -160,7 +160,9 @@
     "mac": "MAC-Adresse",
     "hostname": "Hostname",
     "static": "Statisch",
-    "expires": "Läuft ab"
+    "expires": "Läuft ab",
+    "owner": "Verantwortlich",
+    "docs": "Doku"
   },
   "kind": {
     "node": "Proxmox-Nodes",

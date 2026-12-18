@@ -113,3 +113,25 @@ def test_compose_dependencies_link_services_in_same_project():
     )
     rels = compose_dependencies([(db, {}), (wp, {})])
     assert [(r.from_key, r.to_key, r.type) for r in rels] == [(wp.key, db.key, "depends_on")]
+
+
+def test_labdex_labels_become_docs_section():
+    from app.collectors.docker import docs_from_labels, is_ignored
+
+    attrs = inspect()
+    attrs["Config"]["Labels"].update(
+        {
+            "labdex.description": " Blog database ",
+            "labdex.url": "https://blog.lan",
+            "labdex.api_token": "s3cret",
+            "labdex.empty": "  ",
+            "labdex.ignore": "false",
+        }
+    )
+    docs = container_entity(attrs, IMAGE).attributes["docs"]
+    assert docs == {"api_token": MASK, "description": "Blog database", "url": "https://blog.lan"}
+    assert "docs" not in container_entity(inspect(), IMAGE).attributes
+    assert docs_from_labels({"labdex.": "x"}) == {}
+    assert not is_ignored(attrs)
+    attrs["Config"]["Labels"]["labdex.ignore"] = "True"
+    assert is_ignored(attrs)
