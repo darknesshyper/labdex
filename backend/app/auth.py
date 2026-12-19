@@ -164,7 +164,14 @@ def _load_revoked() -> dict[str, float]:
         data = json.loads(_revoked_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return {k: float(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    # A broken entry is skipped; the others stay revoked.
+    return {
+        k: float(v)
+        for k, v in data.items()
+        if isinstance(v, (int, float)) and not isinstance(v, bool)
+    }
 
 
 def _token_id(token: str) -> str:

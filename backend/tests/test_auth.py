@@ -157,3 +157,10 @@ def test_failure_table_forgets_old_entries(monkeypatch):
     auth._failures["198.51.100.1"] = [time.monotonic() - auth.WINDOW - 1]
     auth._blocked("198.51.100.2")
     assert "198.51.100.1" not in auth._failures
+
+
+def test_broken_revocation_file_does_not_break_sessions(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    (tmp_path / "revoked_sessions.json").write_text('{"x": "not-a-number", "y": 1.5}')
+    assert auth._load_revoked() == {"y": 1.5}
+    assert auth._is_revoked("some-token") is False
