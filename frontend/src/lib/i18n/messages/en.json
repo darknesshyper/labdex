@@ -485,7 +485,7 @@
     "secret_keep": "Stored, leave empty to keep it",
     "secret_set": "A value is stored. It is never shown again.",
     "secret_env": "Read from the environment variable {ref}. Typing a value here replaces the reference.",
-    "secret_hint": "Stored in config.yaml. To keep it out of the file, write ${VARIABLE} and set that variable in the container.",
+    "secret_hint": "Stored in config.yaml. To keep it out of the file, write ${LABDEX_SECRET_NAME} and set that variable in the container.",
     "secret_remove": "Remove the stored value",
     "extras": "Also kept as written in config.yaml: {keys}",
     "map_from": "Folder on the host",

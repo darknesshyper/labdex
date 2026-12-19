@@ -136,11 +136,14 @@
 	$effect(() => {
 		if (type === 'linux' && !key) api.sshKey().then((k) => (key = k)).catch(() => {});
 	});
-	// A new Linux source, or one changed to Linux, starts with the key Labdex keeps in its data
-	// folder, once; the field stays editable afterwards.
+	// A Linux source whose key field is empty or still the default gets the key Labdex keeps in
+	// its data folder, once per type change; a path typed by hand is never replaced.
 	let keyFilled = false;
 	$effect(() => {
-		if (start?.type !== 'linux' && !keyFilled && type === 'linux' && key) {
+		const spec = fields.find((f) => f.key === 'key_file');
+		const current = values.key_file;
+		const untouched = current === undefined || current === '' || current === spec?.default;
+		if (!keyFilled && type === 'linux' && key && untouched) {
 			keyFilled = true;
 			values.key_file = key.path;
 		}

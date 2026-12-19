@@ -27,6 +27,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from app.config import (
+    SECRET_ENV_PREFIX,
     SECRET_OPTION,
     ConfigError,
     ExportConfig,
@@ -263,7 +264,17 @@ class ConfigFile:
                         raise EditError(
                             f"options.{key}: not a known option; add it to config.yaml by hand"
                         )
+                    if moved:
+                        dropped.append(key)  # not sent along to a new address either
+                        continue
                     new = old_opts[key]
+                ref = _ENV_REF.match(new) if isinstance(new, str) else None
+                if ref and new != old_opts.get(key) and not new[2:].startswith(SECRET_ENV_PREFIX):
+                    # The UI picks only variables set for this purpose, not any variable
+                    # of the container; other names can still be written in config.yaml.
+                    raise EditError(
+                        f"options.{key}: from here only ${{{SECRET_ENV_PREFIX}...}} variables"
+                    )
                 options[key] = new
             elif key in old_opts and not moved:
                 options[key] = old_opts[key]

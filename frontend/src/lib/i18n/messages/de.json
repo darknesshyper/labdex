@@ -485,7 +485,7 @@
     "secret_keep": "Gespeichert, leer lassen zum Behalten",
     "secret_set": "Ein Wert ist gespeichert. Er wird nie wieder angezeigt.",
     "secret_env": "Wird aus der Umgebungsvariable {ref} gelesen. Ein Wert hier ersetzt den Verweis.",
-    "secret_hint": "Wird in config.yaml gespeichert. Damit er nicht in der Datei steht, ${VARIABLE} eintragen und die Variable im Container setzen.",
+    "secret_hint": "Steht in config.yaml. Damit es nicht in der Datei steht, ${LABDEX_SECRET_NAME} eintragen und die Variable im Container setzen.",
     "secret_remove": "Gespeicherten Wert entfernen",
     "extras": "Außerdem unverändert aus config.yaml übernommen: {keys}",
     "map_from": "Ordner auf dem Host",

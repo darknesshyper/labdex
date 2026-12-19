@@ -57,9 +57,8 @@
 		loadConfig();
 	});
 
-	async function saved(view: ConfigView) {
+	async function saved(view: ConfigView, changed: string | null = null) {
 		// A test result describes the source as it was: drop it for the changed source.
-		const changed = editing && editing !== '_new' ? editing : confirmDelete;
 		if (changed) {
 			delete results[changed];
 			generation[changed] = (generation[changed] ?? 0) + 1;
@@ -73,7 +72,7 @@
 		if (!config) return;
 		deleteError = '';
 		try {
-			await saved(await api.deleteSource(name, config.version));
+			await saved(await api.deleteSource(name, config.version), name);
 			confirmDelete = null;
 		} catch (e) {
 			deleteError = (e as Error).message;
@@ -169,7 +168,7 @@
 			{schema}
 			source={null}
 			version={config.version}
-			onsaved={saved}
+			onsaved={(v) => saved(v)}
 			oncancel={() => (editing = null)}
 		/>
 	</section>
@@ -255,7 +254,7 @@
 							{schema}
 							source={configSource(s.name)}
 							version={config.version}
-							onsaved={saved}
+							onsaved={(v) => saved(v, s.name)}
 							oncancel={() => (editing = null)}
 						/>
 					</div>

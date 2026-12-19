@@ -22,6 +22,8 @@ def _fields(exc: ValidationError) -> str:
 
 
 _ENV_REF = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
+# Variables meant for sources. The web UI may only reference these (#119).
+SECRET_ENV_PREFIX = "LABDEX_SECRET_"
 
 
 # Option names that hold a secret, whatever the source type (also in hand-written entries).
@@ -33,7 +35,7 @@ def expand_env(options: dict[str, Any], where: str) -> dict[str, Any]:
 
     Only secret options are expanded: a variable in a plain option would end up in the
     database and the UI. Labdex's own LABDEX_* variables (the login password among them) are
-    never handed to a source."""
+    never handed to a source, except LABDEX_SECRET_*, which exist for this."""
     out = {}
     for key, value in options.items():
         m = _ENV_REF.match(value) if isinstance(value, str) else None
@@ -43,9 +45,10 @@ def expand_env(options: dict[str, Any], where: str) -> dict[str, Any]:
                 raise ConfigError(
                     f"{where}: options.{key}: ${{...}} is only allowed in password and token options"
                 )
-            if var.upper().startswith("LABDEX_"):
+            if var.upper().startswith("LABDEX_") and not var.startswith(SECRET_ENV_PREFIX):
                 raise ConfigError(
                     f"{where}: options.{key}: LABDEX_* variables cannot be used in a source"
+                    f" (except {SECRET_ENV_PREFIX}*)"
                 )
             if var not in os.environ:
                 raise ConfigError(f"{where}: options.{key}: environment variable {var} is not set")

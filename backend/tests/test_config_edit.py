@@ -438,3 +438,37 @@ def test_draft_linux_test_keeps_known_hosts_untouched(client, cfg, monkeypatch):
     r = client.post("/api/config/test", json=body)
     assert r.status_code == 200, r.text
     assert seen["file"] != str(known) and known.read_text() == "old\n"
+
+
+def test_unknown_secret_is_not_carried_to_a_new_host(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace(
+            "      verify_ssl: false\n",
+            "      verify_ssl: false\n      custom_api_key: old-value\n",
+            1,
+        )
+    )
+    data = _get(client)
+    body = {"version": data["version"], "name": "pve", "type": "proxmox"}
+    body["options"] = {**data["sources"][0]["options"], "host": "10.0.10.6"}
+    body["secrets"] = {"token_value": "new-token", "custom_api_key": "anything"}
+    r = client.put("/api/config/sources/pve", json=body)
+    assert r.status_code == 422 and "custom_api_key" in r.json()["detail"]
+    body["secrets"]["custom_api_key"] = None
+    assert client.put("/api/config/sources/pve", json=body).status_code == 200
+    assert "custom_api_key" not in settings.load_sources()[0].options
+
+
+def test_ui_env_refs_only_labdex_secret_vars(client, cfg, monkeypatch):
+    from app.config import expand_env
+
+    monkeypatch.setenv("OTHER_DB_PASSWORD", "not-for-labdex")
+    monkeypatch.setenv("LABDEX_SECRET_PVE", "pve-token")
+    r = _put_pve(client, cfg, secrets={"token_value": "${OTHER_DB_PASSWORD}"})
+    assert r.status_code == 422 and "LABDEX_SECRET_" in r.json()["detail"]
+    r = _put_pve(client, cfg, secrets={"token_value": "${LABDEX_SECRET_PVE}"})
+    assert r.status_code == 200, r.text
+    assert expand_env(settings.load_sources()[0].options, "s")["token_value"] == "pve-token"
+    # A reference written by hand stays usable and is kept on edit.
+    assert _put_pve(client, cfg).status_code == 200
+    assert "${NPM_PASSWORD}" in cfg.read_text()
