@@ -16,6 +16,7 @@ from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import prune_scans, storage_info
 from app.core.runbook import Inventory, build_runbook, stored_tasks
 from app.core.scan import run_scan
+from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.db import get_session
@@ -59,6 +60,12 @@ def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[
         for d in found
         if (e := names.get(d["id"]))
     ]
+
+
+@router.get("/search")
+def search_entities(session: SessionDep, q: str = "", limit: int = 50) -> list[dict[str, Any]]:
+    """Every entity of the latest scan whose name, attributes or note contain all words of q."""
+    return search(session, _latest_scan_id(session), q, max(1, min(limit, 200)))
 
 
 @router.get("/entities/{entity_id}")

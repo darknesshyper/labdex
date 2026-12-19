@@ -11,7 +11,9 @@
     "security": "Sicherheit",
     "help": "Hilfe",
     "sources": "Quellen",
-    "network": "Netzwerk"
+    "network": "Netzwerk",
+    "search": "Suche",
+    "search_landmark": "Schnellsuche"
   },
   "inventory": {
     "title": "Inventar",
@@ -357,7 +359,8 @@
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
-          "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte."
+          "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
+          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin."
         }
       },
       "sources": {
@@ -549,5 +552,17 @@
       "pihole": "Pi-hole v6: Unter Settings → Web interface / API ein App-Passwort anlegen und als Passwort eintragen."
     },
     "copy_failed": "Kopieren ging nicht, Text markieren"
+  },
+  "search": {
+    "title": "Suche",
+    "placeholder": "Suchen…",
+    "label": "Alles durchsuchen",
+    "hint": "Durchsucht Namen, alle Details (Images, Ports, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien) und deine Notizen im letzten Scan. Alle Wörter müssen vorkommen. Mit / springst du von überall hierher.",
+    "results": "{count} Treffer für „{q}“",
+    "none": "Nichts gefunden für „{q}“.",
+    "empty": "Gib einen Port, ein Image, einen Pfad, den Namen einer Umgebungsvariable oder ein Wort aus einer Notiz ein.",
+    "more": "und {count} weitere Treffer",
+    "load_failed": "Suche fehlgeschlagen: {error}",
+    "field_note": "Notiz"
   }
 }

@@ -291,6 +291,13 @@ export type StorageInfo = {
   keep_days: number;
 };
 
+export type SearchHit = {
+  entity: { id: number; kind: string; name: string };
+  score: number;
+  matches: { field: string; text: string }[];
+  more: number;
+};
+
 export const api = {
   me: () => request<AuthInfo>("/auth/me"),
   health: () => request<{ status: string; version: string }>("/health"),
@@ -346,6 +353,8 @@ export const api = {
   sshKey: () => request<SshKey>("/config/ssh-key"),
   createSshKey: () => request<SshKey>("/config/ssh-key", { method: "POST" }),
   network: () => request<NetworkInfo>("/network"),
+  search: (q: string) =>
+    request<SearchHit[]>(`/search?q=${encodeURIComponent(q)}`),
   scan: () =>
     request<{ id: number; status: string }>("/scans", { method: "POST" }),
   runbooks: () => request<RunbookSummary[]>("/runbooks"),

@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Search across everything in the last scan (names, ports, images, IPs, env var names, paths, Compose and unit files, notes), from a box in the header or with the `/` key (#64).
 - Add, edit and delete sources and set the export and rack height on the sources page; changes are written back to `config.yaml` with comments kept, a backup and a check for edits by hand. Needs a login or `LABDEX_CONFIG_EDIT=true` (#119).
 - Option values written as `${VARIABLE}` in `config.yaml` are read from the environment (#119).
 - Labdex can create its own SSH key for Linux sources and shows the setup commands per source type (#119).
