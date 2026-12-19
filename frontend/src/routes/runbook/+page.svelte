@@ -78,7 +78,8 @@
 	{/if}
 
 	<div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
-		<div class="space-y-4">
+		<!-- min-w-0: long code lines scroll inside their box instead of widening the page -->
+		<div class="min-w-0 space-y-4">
 			<section class={card}>
 				<h2 class={heading}>{t('runbook.machine')}</h2>
 				<dl class="grid grid-cols-[11rem_1fr] gap-x-4 gap-y-2 text-sm">
@@ -94,7 +95,7 @@
 				{/if}
 				{#if book.packages.length}
 					<h3 class="mt-4 mb-2 text-xs text-muted">{t('runbook.packages')}</h3>
-					<pre class={code}>apt install {book.packages.join(' ')}</pre>
+					<pre class="{code} whitespace-pre-wrap">apt install {book.packages.join(' ')}</pre>
 				{/if}
 			</section>
 

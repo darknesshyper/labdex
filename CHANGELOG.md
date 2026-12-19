@@ -35,6 +35,8 @@ First public release. Everything below is new.
 - Network overview of IP addresses and ports, with conflicts (#96).
 
 ### Interface
+- Long lines (package lists, unit files) no longer widen the runbook, entity and
+  changes pages.
 - Inventory cards stack in columns, without large gaps between rows.
 - English by default with a language switcher; German included (#23, #24).
 - Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).

@@ -85,7 +85,7 @@
 </div>
 
 <div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
-	<div>
+	<div class="min-w-0">
 		{#if scans.length}
 			<label class="mb-4 flex items-center gap-3 text-sm">
 				<span class="text-muted">{t('changes.scan_label')}</span>
