@@ -35,6 +35,7 @@ First public release. Everything below is new.
 - Network overview of IP addresses and ports, with conflicts (#96).
 
 ### Interface
+- Inventory cards stack in columns, without large gaps between rows.
 - English by default with a language switcher; German included (#23, #24).
 - Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).
 - Optional login: a password, or forward auth from a reverse proxy (#43).
