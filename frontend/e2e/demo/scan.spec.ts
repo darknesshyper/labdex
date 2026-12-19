@@ -21,6 +21,8 @@ test.describe('sources, scans and changes', () => {
 	test('"Scan now" adds a scan without changes and keeps the old one selectable', async ({ page }) => {
 		await page.goto('/changes/');
 		const picker = page.getByRole('combobox', { name: 'Scan' });
+		// The picker appears once the scans are loaded; count only then.
+		await expect(picker).toBeVisible();
 		const before = await picker.locator('option').count();
 
 		await page.getByRole('button', { name: 'Scan now' }).click();

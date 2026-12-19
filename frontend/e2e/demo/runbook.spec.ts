@@ -30,6 +30,13 @@ test.describe('rebuild runbooks', () => {
 		await page.goto('/runbook/?id=3');
 		const tasks = page.locator('section', { has: page.getByRole('heading', { name: 'Open tasks' }) });
 		const first = tasks.getByRole('checkbox').first();
+		await expect(first).toBeVisible();
+		// A retry after a failed attempt finds the task already ticked: start from unticked.
+		if (await first.isChecked()) {
+			const reset = page.waitForResponse((r) => r.url().includes('/tasks') && r.request().method() === 'PUT');
+			await first.uncheck();
+			await reset;
+		}
 		await expect(first).not.toBeChecked();
 		const saved = page.waitForResponse((r) => r.url().includes('/tasks') && r.request().method() === 'PUT');
 		await first.check();
@@ -45,6 +52,15 @@ test.describe('rebuild runbooks', () => {
 	test('a custom task can be added and deleted again', async ({ page }) => {
 		await page.goto('/runbook/?id=4');
 		const tasks = page.locator('section', { has: page.getByRole('heading', { name: 'Open tasks' }) });
+		await expect(tasks.getByRole('checkbox').first()).toBeVisible();
+		// A retry after a failed attempt may find the task from last time: remove it first.
+		while ((await tasks.getByRole('button', { name: 'Delete' }).count()) > 0) {
+			const removed = page.waitForResponse((r) => r.url().includes('/tasks') && r.request().method() === 'DELETE');
+			await tasks.getByRole('button', { name: 'Delete' }).first().click();
+			await removed;
+			await page.reload();
+			await expect(tasks.getByRole('checkbox').first()).toBeVisible();
+		}
 		await tasks.getByRole('textbox', { name: 'Add task' }).fill('Flash the UPS firmware');
 		await tasks.getByRole('button', { name: 'Add task' }).click();
 		await expect(tasks.getByLabel('Flash the UPS firmware')).toBeVisible();
