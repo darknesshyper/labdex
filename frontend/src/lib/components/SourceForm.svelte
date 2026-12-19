@@ -59,10 +59,13 @@
 		}
 	});
 
+	let typeChanged = false;
 	function changeType(next: string) {
 		if (next === type) return;
 		type = next;
+		typeChanged = true;
 		keyFilled = false;
+		keyTyped = false;
 		result = null;
 		error = '';
 		values = {};
@@ -136,14 +139,13 @@
 	$effect(() => {
 		if (type === 'linux' && !key) api.sshKey().then((k) => (key = k)).catch(() => {});
 	});
-	// A Linux source whose key field is empty or still the default gets the key Labdex keeps in
-	// its data folder, once per type change; a path typed by hand is never replaced.
+	// A new Linux source, or one switched to Linux, gets the key Labdex keeps in its data folder,
+	// once per type change. A stored Linux source keeps its path, and a typed path is never replaced.
 	let keyFilled = false;
+	let keyTyped = false;
 	$effect(() => {
-		const spec = fields.find((f) => f.key === 'key_file');
-		const current = values.key_file;
-		const untouched = current === undefined || current === '' || current === spec?.default;
-		if (!keyFilled && type === 'linux' && key && untouched) {
+		const fresh = start?.type !== 'linux' || type !== start.type || typeChanged;
+		if (fresh && !keyFilled && !keyTyped && type === 'linux' && key) {
 			keyFilled = true;
 			values.key_file = key.path;
 		}
@@ -246,11 +248,13 @@
 						class="input w-full {f.key.includes('file') ? 'font-mono' : ''}"
 						type={f.kind === 'int' ? 'number' : 'text'}
 						value={values[f.key] ?? ''}
-						oninput={(e) =>
-							(values[f.key] =
+						oninput={(e) => {
+							if (f.key === 'key_file') keyTyped = true;
+							values[f.key] =
 								f.kind === 'int' && e.currentTarget.value !== ''
 									? Number(e.currentTarget.value)
-									: e.currentTarget.value)}
+									: e.currentTarget.value;
+						}}
 						placeholder={f.placeholder}
 						required={f.required}
 					/>
