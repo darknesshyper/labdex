@@ -7,6 +7,9 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Search across everything in the last scan (names, ports, images, IPs, env var names, paths, Compose and unit files, notes), from a box in the header or with the `/` key (#64).
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

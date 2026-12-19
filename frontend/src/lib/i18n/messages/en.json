@@ -11,7 +11,8 @@
     "security": "Security",
     "help": "Help",
     "sources": "Sources",
-    "network": "Network"
+    "network": "Network",
+    "search": "Search"
   },
   "inventory": {
     "title": "Inventory",
@@ -357,7 +358,8 @@
           "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: the state of every source from the last scan, with a button to test the connection and a hint when something fails.",
-          "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts."
+          "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
+          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it."
         }
       },
       "sources": {
@@ -463,5 +465,17 @@
       "dns": "DNS",
       "dhcp": "DHCP"
     }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search…",
+    "label": "Search everything",
+    "hint": "Searches names, every detail (images, ports, env var names, paths, Compose and unit files) and your notes in the latest scan. All words must match. Press / anywhere to jump here.",
+    "results": "{count} results for “{q}”",
+    "none": "Nothing found for “{q}”.",
+    "empty": "Type a port, an image, a path, an env var name or a word from a note.",
+    "more": "and {count} more matches",
+    "load_failed": "Search failed: {error}",
+    "field_note": "Note"
   }
 }

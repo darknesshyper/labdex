@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 	import { api, type AuthInfo } from '#lib/api.js';
@@ -28,6 +29,25 @@
 	}
 
 	onMount(initTheme);
+
+	// Header search: submits to /search/; "/" focuses the search field from anywhere.
+	let headerQuery = $state('');
+	function headerSearch(e: SubmitEvent) {
+		e.preventDefault();
+		const value = headerQuery.trim();
+		headerQuery = '';
+		goto(value ? `/search/?q=${encodeURIComponent(value)}` : '/search/');
+	}
+	function onKey(e: KeyboardEvent) {
+		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+		const el = e.target as HTMLElement | null;
+		if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+		const field = document.querySelector<HTMLInputElement>('main [data-search-input]') ??
+			document.querySelector<HTMLInputElement>('[data-search-input]');
+		if (!field) return;
+		e.preventDefault();
+		field.focus();
+	}
 
 	const themeIcon = {
 		system: 'M3 4h18v12H3zM8 20h8M12 16v4',
@@ -66,6 +86,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 <svelte:head>
 	<title>Labdex</title>
 </svelte:head>
@@ -93,6 +115,17 @@
 			{/if}
 			<div class="ml-auto flex items-center gap-2">
 				{#if !onLogin}
+					<form role="search" onsubmit={headerSearch}>
+						<input
+							type="search"
+							bind:value={headerQuery}
+							aria-label={t('nav.search')}
+							placeholder={t('nav.search')}
+							title={t('search.hint')}
+							class="input w-36 py-1 text-sm sm:w-44"
+							data-search-input
+						/>
+					</form>
 					{@const helpActive = section(page.url.pathname) === '/help/'}
 					<a
 						href="/help/"
