@@ -6,7 +6,7 @@ import yaml
 from sqlmodel import select
 
 from app.config import SourceConfig
-from app.core.export import build_export
+from app.core.export import build_export, handbook_file
 from app.core.runbook import refresh_runbook_snapshots
 from app.core.scan import run_scan
 from app.models import RunbookSnapshot
@@ -192,8 +192,10 @@ def test_export_does_not_write_to_the_database(tmp_path, session):
     event.listen(engine, "before_cursor_execute", record)
     try:
         files = build_export(session)
+        handbook = handbook_file(session)
     finally:
         event.remove(engine, "before_cursor_execute", record)
     assert "Kept from" in files["runbook/dockerb.md"]
     assert "Kept from" not in files["runbook/dockera.md"]
+    assert handbook == files["handbook.html"]
     assert writes == []

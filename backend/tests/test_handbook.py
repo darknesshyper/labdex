@@ -54,5 +54,6 @@ def test_handbook_download_matches_the_export(client):
     from app.core.export import handbook_file
 
     with Session(db.get_engine()) as session:
-        assert handbook_file(session) == build_export(session)["handbook.html"]
-    assert client.get("/api/export/handbook.html").text.startswith("<!DOCTYPE html>")
+        expected = build_export(session)["handbook.html"]
+        assert handbook_file(session) == expected
+    assert client.get("/api/export/handbook.html").text == expected

@@ -1,3 +1,13 @@
+/** An error answer from the API; `status` is the HTTP status code. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export type Entity = {
   id: number;
   source: string;
@@ -215,7 +225,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
           )
           .join(", ")
       : body?.detail;
-    throw new Error(detail ?? `${res.status} ${res.statusText}`);
+    throw new ApiError(res.status, detail ?? `${res.status} ${res.statusText}`);
   }
   return res.json();
 }
