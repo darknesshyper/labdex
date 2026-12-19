@@ -13,7 +13,8 @@ First public release. Everything below is new.
 - Proxmox VE: nodes, VMs and LXCs with their IP addresses (#20).
 - Docker: containers with ports, volumes, networks, labels and Compose metadata;
   Compose files shown with secrets masked (#1, #2, #16).
-- Linux hosts over SSH: systemd services and their unit files (#18).
+- Linux hosts over SSH: systemd services and their unit files (#18). Optional
+  `sudo_ss` links ports to services that run as root.
 - Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, with each route linked to
   the service it reaches (#25).
 - AdGuard Home and Pi-hole: DNS records and DHCP leases linked to their hosts (#39).
@@ -27,6 +28,8 @@ First public release. Everything below is new.
 - Your own notes on a container from `labdex.*` labels (#94).
 - "If this goes down": what depends on each host, VM and container (#95).
 - Offline emergency handbook: every runbook in one HTML file (#104).
+- Runbooks for Proxmox VMs and LXCs: settings, disks and bind mounts, network,
+  passthrough devices, backup jobs, snapshots and a `qm create` / `pct create` command.
 
 ### Changes and checks
 - Change view: compare any scan with the one before it; scan schedule set in the UI (#35).

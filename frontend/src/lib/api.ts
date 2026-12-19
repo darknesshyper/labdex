@@ -93,6 +93,34 @@ export type RunbookSummary = Pick<Entity, "id" | "kind" | "name"> & {
   steps: number;
 };
 
+export type RunbookGuest = {
+  vmid: string;
+  command: string;
+  settings: Record<string, string>;
+  disks: {
+    key: string;
+    storage: string | null;
+    size_gb: number | null;
+    mount: string | null;
+    bind: boolean;
+    value: string;
+  }[];
+  network: Record<string, string>;
+  passthrough: Record<string, string>;
+  cloud_init: Record<string, string>;
+  notes: string | null;
+  backup_jobs: {
+    id: string;
+    schedule: string | null;
+    storage: string | null;
+    mode: string | null;
+    enabled: boolean;
+    pool: string | null;
+    certain: boolean;
+  }[] | null;
+  snapshots: { name: string; time: number | null; description: string | null }[];
+};
+
 export type Runbook = {
   host: Pick<Entity, "id" | "kind" | "name">;
   impact?: (Pick<Entity, "id" | "kind" | "name"> & { depth: number })[];
@@ -100,6 +128,8 @@ export type Runbook = {
   incomplete: boolean;
   scan_errors: string[];
   machine: Record<string, unknown>;
+  /** Proxmox VM or LXC settings for recreating it; null for other hosts. */
+  guest: RunbookGuest | null;
   packages: string[];
   steps: {
     type: "compose" | "service";

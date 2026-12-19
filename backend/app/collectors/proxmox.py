@@ -9,6 +9,8 @@ from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.config import SourceConfig
+from app.core.guest import backup_jobs_for, guest_details
+from app.core.masking import mask_text
 
 log = logging.getLogger(__name__)
 
@@ -113,9 +115,31 @@ class ProxmoxCollector:
             result["ips_error"] = error
         return result
 
+    @staticmethod
+    def _snapshots(guest_api) -> list[dict]:
+        try:
+            snaps = guest_api.snapshot.get()
+        except Exception as exc:  # noqa: BLE001 - no permission or old PVE: not essential
+            log.warning("Snapshots unavailable: %s", exc)
+            return []
+        return [
+            {
+                "name": s.get("name"),
+                "time": s.get("snaptime"),
+                "description": mask_text(s.get("description") or "") or None,
+            }
+            for s in snaps or []
+            if s.get("name") != "current"
+        ]
+
     def collect(self, source: SourceConfig) -> CollectResult:
         api = self._api(source)
         result = CollectResult()
+        try:
+            backup_jobs = api.cluster.backup.get() or []
+        except Exception as exc:  # noqa: BLE001 - needs Sys.Audit; PVEAuditor has it
+            log.warning("Backup jobs unavailable: %s", exc)
+            backup_jobs = None  # unknown, not "none"
         for node in api.nodes.get():
             n = CollectedEntity(
                 kind="node",
@@ -133,6 +157,7 @@ class ProxmoxCollector:
                     vmid = str(guest["vmid"])
                     guest_api = getattr(api.nodes(node["node"]), endpoint)(vmid)
                     config = guest_api.config.get()
+                    details = guest_details(kind, config)
                     g = CollectedEntity(
                         kind=kind,
                         external_id=vmid,
@@ -146,11 +171,12 @@ class ProxmoxCollector:
                             "onboot": config.get("onboot"),
                             **self._guest_ips(guest_api, kind, guest.get("status"), config),
                             "net": {k: v for k, v in config.items() if k.startswith("net")},
-                            "disks": {
-                                k: v
-                                for k, v in config.items()
-                                if k.startswith(("scsi", "virtio", "sata", "ide", "rootfs", "mp"))
-                            },
+                            "disks": {d["key"]: d["value"] for d in details["disks"]},
+                            "guest": details,
+                            "backup_jobs": None
+                            if backup_jobs is None
+                            else backup_jobs_for(vmid, backup_jobs, node["node"]),
+                            "snapshots": self._snapshots(guest_api),
                         },
                     )
                     result.entities.append(g)

@@ -28,6 +28,19 @@ FACTS_SCRIPT = (
     "ss -tlnH 2>/dev/null; echo @@LABDEX@@; ss -tlnpH 2>/dev/null; echo @@LABDEX@@; "
     "apt-mark showmanual 2>/dev/null"
 )
+# With `sudo_ss: true`, `ss -p` runs through sudo so ports of root services get their process.
+# `sudo -n` never prompts; without a matching sudoers rule it falls back to the plain call.
+SUDO_SS_PART = "ss -tlnpH 2>/dev/null;"
+
+
+def facts_script(sudo_ss: bool = False) -> str:
+    if not sudo_ss:
+        return FACTS_SCRIPT
+    return FACTS_SCRIPT.replace(
+        SUDO_SS_PART, "{ sudo -n /usr/bin/ss -tlnpH 2>/dev/null || ss -tlnpH 2>/dev/null; };"
+    )
+
+
 # Units under these directories come from packages; the rest was written by someone.
 PACKAGE_DIRS = ("/lib/systemd/", "/usr/lib/systemd/", "/run/systemd/")
 
@@ -40,7 +53,7 @@ class LinuxCollector:
 
     def collect(self, source: SourceConfig) -> CollectResult:
         run = self._runner_factory(source)
-        facts = parse_facts(run(FACTS_SCRIPT))
+        facts = parse_facts(run(facts_script(bool(source.options.get("sudo_ss", False)))))
         units = facts["units"]
         details = (
             parse_show(run(f"systemctl show -p {SHOW_PROPS} -- " + _quote(units))) if units else {}

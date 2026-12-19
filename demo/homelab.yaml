@@ -1,8 +1,51 @@
 # A fictional homelab for screenshots, the public demo and UI development.
 entities:
   - {kind: node, id: pve1, attributes: {status: online, cpus: 8, memory_bytes: 34359738368}}
-  - {kind: vm, id: "101", name: docker-01, attributes: {status: running, cores: 4, memory_mb: 8192, ips: [10.0.10.21], ips_source: guest_agent}}
-  - {kind: lxc, id: "102", name: adguard, attributes: {status: running, cores: 1, memory_mb: 512, ips: [10.0.10.2], ips_source: lxc_interfaces}}
+  - kind: vm
+    id: "101"
+    name: docker-01
+    attributes:
+      status: running
+      cores: 4
+      memory_mb: 8192
+      ips: [10.0.10.21]
+      ips_source: guest_agent
+      vmid: 101
+      guest:
+        settings: {name: docker-01, ostype: l26, machine: q35, bios: ovmf, cpu: host, cores: "4", memory: "8192", scsihw: virtio-scsi-single, agent: "1", onboot: "1", startup: "order=2,up=30", tags: docker;prod}
+        disks:
+          - {key: efidisk0, storage: local-lvm, volume: "local-lvm:vm-101-disk-1", size_gb: 0.0, mount: null, bind: false, value: "local-lvm:vm-101-disk-1,efitype=4m,pre-enrolled-keys=1,size=4M"}
+          - {key: scsi0, storage: local-lvm, volume: "local-lvm:vm-101-disk-0", size_gb: 64.0, mount: null, bind: false, value: "local-lvm:vm-101-disk-0,iothread=1,size=64G"}
+          - {key: scsi1, storage: tank, volume: "tank:vm-101-disk-0", size_gb: 500.0, mount: null, bind: false, value: "tank:vm-101-disk-0,backup=0,size=500G"}
+        network: {net0: "virtio=BC:24:11:3A:10:21,bridge=vmbr0,tag=10,firewall=1"}
+        passthrough: {usb0: "host=10c4:ea60"}
+        cloud_init: {}
+        notes: "Main Docker host. Zigbee stick on usb0."
+      backup_jobs:
+        - {id: nightly, schedule: "02:00", storage: pbs, mode: snapshot, enabled: true, pool: null, certain: true}
+      snapshots:
+        - {name: before-docker-27, time: 1765000000, description: "Before upgrading Docker"}
+  - kind: lxc
+    id: "102"
+    name: adguard
+    attributes:
+      status: running
+      cores: 1
+      memory_mb: 512
+      ips: [10.0.10.2]
+      ips_source: lxc_interfaces
+      vmid: 102
+      guest:
+        settings: {hostname: adguard, ostype: debian, arch: amd64, unprivileged: "1", features: "nesting=1", cores: "1", memory: "512", swap: "512", onboot: "1", startup: "order=1"}
+        disks:
+          - {key: rootfs, storage: local-lvm, volume: "local-lvm:subvol-102-disk-0", size_gb: 8.0, mount: /, bind: false, value: "local-lvm:subvol-102-disk-0,size=8G"}
+          - {key: mp0, storage: null, volume: /tank/backup/adguard, size_gb: null, mount: /backup, bind: true, value: "/tank/backup/adguard,mp=/backup"}
+        network: {net0: "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:3A:10:02,ip=10.0.10.2/24,gw=10.0.10.1,type=veth"}
+        passthrough: {}
+        cloud_init: {}
+        notes: null
+      backup_jobs: []
+      snapshots: []
   - {kind: vm, id: "103", name: nas-backup, attributes: {status: stopped, cores: 2, memory_mb: 4096}}
   - {kind: docker_host, id: docker-01, attributes: {address: 10.0.10.21, docker_version: "27.4.0"}}
   - kind: container
