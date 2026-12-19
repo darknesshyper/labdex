@@ -36,6 +36,7 @@ frontend/                SvelteKit (static adapter), Svelte 5, Tailwind 4, TypeS
   src/routes/            one folder per page
   src/lib/api.ts         API types and calls
   src/lib/i18n/messages/ en.json, de.json
+  e2e/                   Playwright end-to-end tests against the demo backend
 demo/homelab.yaml        demo data used with LABDEX_DEMO=1
 docs/                    releasing, translating, homelab test setup, images
 config.example.yaml      every source type with its options
@@ -60,7 +61,14 @@ npm run dev          # UI on :5173, proxies /api to :8000
 npm run check        # svelte-check / TypeScript
 npm run i18n:check   # en.json and de.json have the same keys
 npm run build
+npm run e2e          # Playwright against the built UI and the demo backend (needs the build)
 ```
+
+End-to-end tests live in `frontend/e2e/`: `demo/` (demo homelab), `auth/` (password login)
+and `setup/` (first start without a config), each against its own backend started by
+`e2e/serve.mjs` with an empty data directory. Once: `npx playwright install chromium`.
+A change to a main flow (inventory, runbook, scan, login, export) gets or updates a spec
+there. Select elements by role and visible English text, not by CSS class.
 
 CI (`.github/workflows/ci.yml`) runs exactly these checks. Run the ones for the side you
 touched before you push. For a single failing test, run only that test while you fix it.

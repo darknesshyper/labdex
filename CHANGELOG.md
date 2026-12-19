@@ -7,6 +7,9 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Changes page no longer scrolls sideways on a phone when a scan has a long label.
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

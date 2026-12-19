@@ -1,0 +1,35 @@
+import { expect, test } from '../fixtures';
+
+test.describe('sources, scans and changes', () => {
+	test('the sources page shows the last scan and tests a connection', async ({ page }) => {
+		await page.goto('/sources/');
+		const source = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'demo' }) });
+		await expect(source.getByText('OK', { exact: true })).toBeVisible();
+		await expect(source.getByText(/Last read: .*, 24 items/)).toBeVisible();
+
+		await source.getByRole('button', { name: 'Test connection' }).click();
+		await expect(source.getByRole('status')).toContainText(/Connected\. 24 items in [\d.]+ s\./);
+	});
+
+	test('the first scan lists everything as added', async ({ page }) => {
+		await page.goto('/changes/');
+		await expect(page.getByRole('heading', { name: 'Changes', level: 1 })).toBeVisible();
+		await expect(page.getByRole('combobox', { name: 'Scan' })).toContainText(/Scan 1 · .* · 24 changes/);
+		await expect(page.getByRole('link', { name: 'pve1' })).toBeVisible();
+	});
+
+	test('"Scan now" adds a scan without changes and keeps the old one selectable', async ({ page }) => {
+		await page.goto('/changes/');
+		const picker = page.getByRole('combobox', { name: 'Scan' });
+		const before = await picker.locator('option').count();
+
+		await page.getByRole('button', { name: 'Scan now' }).click();
+		await expect(picker.locator('option')).toHaveCount(before + 1);
+		await expect(picker.locator('option').first()).toContainText('0 changes (latest)');
+		await expect(page.getByText('No changes.')).toBeVisible();
+
+		await picker.selectOption({ label: await picker.locator('option').last().innerText() });
+		await expect(page).toHaveURL(/\?scan=1$/);
+		await expect(page.getByRole('link', { name: 'pve1' })).toBeVisible();
+	});
+});

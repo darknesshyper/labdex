@@ -37,6 +37,15 @@ cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check
 cd frontend && npm run check && npm run i18n:check && npm run build
 ```
 
+End-to-end tests (Playwright, in `frontend/e2e/`) click through the main flows in a real
+browser: inventory, runbooks, scans, exports, login and the first start. They start their
+own backend with the demo homelab and need the built UI:
+
+```bash
+cd frontend && npx playwright install chromium   # once
+npm run build && npm run e2e
+```
+
 Pull requests that touch the UI get a comment with screenshots of the main pages.
 
 ## Database changes

@@ -1,0 +1,19 @@
+import { expect, test } from '../fixtures';
+
+test.describe('first start without a configuration', () => {
+	test('the inventory explains how to set Labdex up', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Welcome to Labdex' })).toBeVisible();
+		await expect(page.getByText(/No configuration found yet\. Labdex looks for it at .*config\.yaml/)).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Setup guide in the README' })).toBeVisible();
+	});
+
+	test('the other pages stay usable while empty', async ({ page }) => {
+		await page.goto('/sources/');
+		await expect(page.getByText(/^No sources configured\./)).toBeVisible();
+		await page.goto('/runbooks/');
+		await expect(page.getByText('No hosts yet. Start a scan under "Changes".')).toBeVisible();
+		await page.goto('/changes/');
+		await expect(page.getByRole('button', { name: 'Scan now' })).toBeVisible();
+	});
+});
