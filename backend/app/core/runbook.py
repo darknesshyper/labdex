@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.guest import create_command
 from app.core.impact import dependents
 from app.core.masking import MASK, mask_text
 from app.models import Entity, EntitySnapshot, Relation, RunbookSnapshot, RunbookTask, Scan
@@ -301,6 +302,44 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     container=c.name,
                 )
 
+    # Proxmox guest: how to recreate the VM or LXC itself (#56 feedback).
+    guest: dict[str, Any] | None = None
+    if host.kind in GUEST_KINDS:
+        a = inv.attrs(host.id)
+        details = a.get("guest")
+        vmid = str(a.get("vmid") or host.external_id)
+        if details:
+            guest = {
+                **details,
+                "vmid": vmid,
+                "command": create_command(host.kind, vmid, details),
+                "backup_jobs": a.get("backup_jobs") or [],
+                "snapshots": a.get("snapshots") or [],
+            }
+            if host.kind == "lxc":
+                task(
+                    "lxc_template",
+                    "lxc_template",
+                    "Note which template this LXC was created from (for example "
+                    "debian-12-standard); Proxmox does not keep it.",
+                )
+            for key, value in details.get("passthrough", {}).items():
+                task(
+                    f"passthrough:{key}:{value}",
+                    "passthrough",
+                    f"Check that the device passed through as {key} ({value}) exists on the "
+                    "node you rebuild on.",
+                    device=key,
+                    value=value,
+                )
+            if not guest["backup_jobs"]:
+                task(
+                    "proxmox_backup",
+                    "proxmox_backup",
+                    "No scheduled Proxmox backup job includes this guest. Add one, or note "
+                    "how it is backed up.",
+                )
+
     routes = []
     for d in inv.entities.values():
         if d.kind != "domain":
@@ -357,6 +396,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "incomplete": bool(inv.scan and inv.scan.status != "ok"),
         "scan_errors": list(inv.scan.errors or []) if inv.scan else [],
         "machine": machine,
+        "guest": guest,
         "packages": packages,
         "steps": steps,
         "backup": backup,

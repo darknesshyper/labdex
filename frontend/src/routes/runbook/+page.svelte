@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { api, type Runbook, type RunbookTask } from '#lib/api.js';
 	import { composeError, fieldLabel, formatValue, kindLabel } from '#lib/format.js';
-	import { has, t } from '#lib/i18n/index.svelte.js';
+	import { has, i18n, t } from '#lib/i18n/index.svelte.js';
 
 	const id = $derived(Number(page.url.searchParams.get('id')));
 	let book = $state<Runbook | null>(null);
@@ -57,6 +57,8 @@
 
 	const card = 'card';
 	const heading = 'card-title';
+	const sub = 'mt-4 mb-2 text-xs text-muted';
+	const th = 'pr-4 pb-1 font-normal';
 	const code =
 		'overflow-x-auto rounded-md border border-line bg-surface-2 p-3 font-mono text-xs leading-relaxed';
 </script>
@@ -97,6 +99,101 @@
 					<pre class={code}>apt install {book.packages.join(' ')}</pre>
 				{/if}
 			</section>
+
+			{#if book.guest}
+				{@const g = book.guest}
+				<section class={card}>
+					<h2 class={heading}>
+						{book.host.kind === 'vm' ? t('runbook.guest_vm') : t('runbook.guest_lxc')}
+					</h2>
+					{#if g.notes}
+						<blockquote class="mb-3 border-l-2 border-line-strong pl-3 text-sm whitespace-pre-line text-muted">
+							{g.notes}
+						</blockquote>
+					{/if}
+					<p class="mb-2 text-sm">{t('runbook.guest_intro')}</p>
+					<pre class={code}>{g.command}</pre>
+
+					{#if Object.keys(g.settings).length}
+						<h3 class={sub}>{t('runbook.guest_settings')}</h3>
+						<dl class="grid grid-cols-[11rem_1fr] gap-x-4 gap-y-1 font-mono text-xs">
+							{#each Object.entries(g.settings) as [k, v] (k)}
+								<dt class="text-muted">{k}</dt>
+								<dd class="break-all">{v}</dd>
+							{/each}
+						</dl>
+					{/if}
+
+					{#if g.disks.length}
+						<h3 class={sub}>{t('runbook.guest_disks')}</h3>
+						<div class="overflow-x-auto">
+							<table class="w-full text-left font-mono text-xs">
+								<thead class="text-subtle">
+									<tr>
+										<th class={th}>{t('runbook.col_key')}</th>
+										<th class={th}>{t('runbook.col_storage')}</th>
+										<th class={th}>{t('runbook.col_size')}</th>
+										<th class={th}>{t('runbook.col_mount')}</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each g.disks as d (d.key)}
+										<tr title={d.value}>
+											<td class="pr-4">{d.key}</td>
+											<td class="pr-4 break-all"
+												>{d.bind ? `${d.value.split(',')[0]} (${t('runbook.guest_bind')})` : d.storage}</td
+											>
+											<td class="pr-4">{d.size_gb ? `${d.size_gb} GB` : '–'}</td>
+											<td class="pr-4">{d.mount ?? '–'}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+
+					{#each [['runbook.guest_network', g.network], ['runbook.guest_passthrough', g.passthrough], ['runbook.guest_cloud_init', g.cloud_init]] as [label, rows] (label)}
+						{#if Object.keys(rows).length}
+							<h3 class={sub}>{t(label as string)}</h3>
+							<dl class="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-1 font-mono text-xs">
+								{#each Object.entries(rows) as [k, v] (k)}
+									<dt class="text-muted">{k}</dt>
+									<dd class="break-all">{v}</dd>
+								{/each}
+							</dl>
+						{/if}
+					{/each}
+
+					<h3 class={sub}>{t('runbook.guest_backups')}</h3>
+					{#if g.backup_jobs.length}
+						<ul class="space-y-1 text-sm">
+							{#each g.backup_jobs as j (j.id)}
+								<li>
+									<span class="font-mono">{j.id}</span> · {j.schedule ?? '–'} → {j.storage ?? '–'}
+									{#if j.mode}<span class="text-muted">({j.mode})</span>{/if}
+									{#if !j.enabled}<span class="text-amber-700 dark:text-amber-400"> · {t('runbook.guest_disabled')}</span>{/if}
+									{#if !j.certain}<span class="text-muted"> · {t('runbook.guest_pool', { pool: j.pool ?? '' })}</span>{/if}
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="text-sm text-amber-700 dark:text-amber-400">{t('runbook.guest_no_backups')}</p>
+					{/if}
+
+					{#if g.snapshots.length}
+						<h3 class={sub}>{t('runbook.guest_snapshots')}</h3>
+						<ul class="space-y-1 text-sm">
+							{#each g.snapshots as snap (snap.name)}
+								<li>
+									<span class="font-mono">{snap.name}</span>
+									{#if snap.time}<span class="text-muted"> · {new Date(snap.time * 1000).toLocaleString(i18n.locale)}</span>{/if}
+									{#if snap.description}<span class="text-muted"> · {snap.description}</span>{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+			{/if}
 
 			{#if book.backup.length}
 				<section class={card}>

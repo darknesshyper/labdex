@@ -27,6 +27,8 @@ First public release. Everything below is new.
 - Your own notes on a container from `labdex.*` labels (#94).
 - "If this goes down": what depends on each host, VM and container (#95).
 - Offline emergency handbook: every runbook in one HTML file (#104).
+- Runbooks for Proxmox VMs and LXCs: settings, disks and bind mounts, network,
+  passthrough devices, backup jobs, snapshots and a `qm create` / `pct create` command.
 
 ### Changes and checks
 - Change view: compare any scan with the one before it; scan schedule set in the UI (#35).

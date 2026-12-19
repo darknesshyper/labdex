@@ -163,3 +163,29 @@ def test_matcher_compares_ipv6_in_canonical_form():
         ),
     ]
     assert match(entities) == [(("h", "linux_host", "h"), ("pve", "vm", "1"), "runs_on")]
+
+
+def test_collect_reads_guest_details_backup_jobs_and_snapshots():
+    routes = {
+        "nodes": [{"node": "pve", "status": "online"}],
+        "cluster/backup": [{"id": "nightly", "vmid": "101", "storage": "pbs", "schedule": "02:00"}],
+        "nodes/pve/qemu": [{"vmid": 101, "name": "docker-01", "status": "stopped"}],
+        "nodes/pve/qemu/101/config": {
+            "scsi0": "local-lvm:vm-101-disk-0,size=32G",
+            "net0": "virtio=AA:BB:CC:00:00:01,bridge=vmbr0",
+            "cipassword": "secret-hash",
+        },
+        "nodes/pve/qemu/101/snapshot": [
+            {"name": "before-upgrade", "snaptime": 1760000000},
+            {"name": "current"},
+        ],
+        "nodes/pve/lxc": [],
+    }
+    collector = ProxmoxCollector()
+    collector._api = lambda source: _Endpoint(routes)
+    vm = collector.collect(SourceConfig(name="pve", type="proxmox", options={})).entities[1]
+    a = vm.attributes
+    assert a["guest"]["disks"][0]["size_gb"] == 32
+    assert a["backup_jobs"][0]["storage"] == "pbs"
+    assert [s["name"] for s in a["snapshots"]] == ["before-upgrade"]
+    assert "secret-hash" not in str(a)

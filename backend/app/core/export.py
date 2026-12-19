@@ -24,6 +24,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import ExportConfig, settings
+from app.core.guest import RECREATE_NOTE, guest_tables
 from app.core.handbook import build_handbook
 from app.core.impact import dependents
 from app.core.network import network_overview
@@ -301,6 +302,19 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         "|---|---|",
         *(f"| {k} | {_cell(v)} |" for k, v in book["machine"].items()),
     ]
+    if book.get("guest"):
+        g = book["guest"]
+        kind = "VM" if book["host"]["kind"] == "vm" else "LXC"
+        lines += ["", f"## Recreate the {kind} in Proxmox", ""]
+        if g.get("notes"):
+            lines += [f"> {line}" for line in str(g["notes"]).splitlines()] + [""]
+        lines += [
+            RECREATE_NOTE,
+            "",
+            _fence(g["command"], "sh"),
+        ]
+        for title, rows in guest_tables(g):
+            lines += ["", f"### {title}", "", _table(rows)]
     if book.get("impact"):
         lines += ["", "## Down while rebuilding", ""]
         lines += [f"- {d['name']} ({d['kind'].replace('_', ' ')})" for d in book["impact"]]
