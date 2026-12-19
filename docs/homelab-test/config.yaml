@@ -71,3 +71,7 @@ sources:
 # Optional: write Markdown docs after every scan into data/docs.
 # export:
 #   dir: /data/docs
+
+# Height of your rack in U, for the Rackula export (default 42).
+# rack:
+#   height: 12

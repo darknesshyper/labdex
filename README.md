@@ -217,7 +217,7 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 
 ### Rack layout for Rackula
 
-"Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes, OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports.
+"Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes, OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
 
 
 ## Login

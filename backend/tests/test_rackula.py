@@ -63,3 +63,25 @@ def test_host_on_a_proxmox_node_is_not_a_second_machine():
     ]
     kept = [e.name for e, _ in distinct_hosts(hosts, runs_on={5})]
     assert kept == ["pve1", "nas"]
+
+
+def test_rack_height_from_config(client, tmp_path, monkeypatch):
+    from app.config import settings
+
+    def height():
+        r = client.get("/api/export/rackula.zip")
+        with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
+            return yaml.safe_load(zf.read("homelab/homelab.yaml"))["racks"][0]["height"]
+
+    cfg = tmp_path / "config.yaml"
+    monkeypatch.setattr(settings, "config_file", cfg)
+    assert height() == 42  # no config file
+    cfg.write_text("rack:\n  height: 12\n")
+    assert height() == 12
+    # ?height= still wins
+    r = client.get("/api/export/rackula.zip", params={"height": 18})
+    with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
+        assert yaml.safe_load(zf.read("homelab/homelab.yaml"))["racks"][0]["height"] == 18
+    cfg.write_text("rack:\n  height: 0\n")
+    r = client.get("/api/export/rackula.zip")
+    assert r.status_code == 422 and "rack: height" in r.json()["detail"]

@@ -60,3 +60,7 @@ sources:
 #     commit: true
 #     push: true                  # uses the working copy's remote and SSH key
 #     message: Update homelab documentation
+
+# Height of your rack in U, for the Rackula export (default 42).
+# rack:
+#   height: 12

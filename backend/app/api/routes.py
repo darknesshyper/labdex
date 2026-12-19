@@ -250,8 +250,16 @@ def storage(session: SessionDep) -> dict[str, Any]:
 
 
 @router.get("/export/rackula.zip")
-def download_rackula(session: SessionDep, height: int = 42) -> Response:
-    """Physical hosts as a Rackula layout to open there (issue #15)."""
+def download_rackula(session: SessionDep, height: int | None = None) -> Response:
+    """Physical hosts as a Rackula layout to open there (issue #15).
+
+    The rack height comes from `?height=`, else `rack.height` in config.yaml, else 42.
+    """
+    if height is None:
+        try:
+            height = settings.load_rack().height
+        except ConfigError as exc:
+            raise HTTPException(422, str(exc)) from None
     if not 1 <= height <= 100:
         raise HTTPException(422, "height must be between 1 and 100")
     hosts = physical_hosts(session)

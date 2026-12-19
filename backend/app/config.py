@@ -41,6 +41,12 @@ class ExportConfig(BaseModel):
     git: ExportGit = Field(default_factory=ExportGit)
 
 
+class RackConfig(BaseModel):
+    """Your rack, for the Rackula export (issue #15)."""
+
+    height: int = Field(42, ge=1, le=100)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LABDEX_")
 
@@ -124,6 +130,15 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: 'export' must be a mapping") from None
         except ValidationError as exc:
             raise ConfigError(f"{self.config_file}: export: {_fields(exc)}") from None
+
+    def load_rack(self) -> RackConfig:
+        raw = self._raw_config().get("rack")
+        try:
+            return RackConfig(**raw) if raw else RackConfig()
+        except TypeError:
+            raise ConfigError(f"{self.config_file}: 'rack' must be a mapping") from None
+        except ValidationError as exc:
+            raise ConfigError(f"{self.config_file}: rack: {_fields(exc)}") from None
 
     def config_status(self) -> dict[str, Any]:
         """What the first-run screen needs to know (issue #74). No option values."""
