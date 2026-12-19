@@ -9,7 +9,7 @@ from sqlmodel import Session, func, select
 
 from app.config import ConfigError, settings
 from app.core.compose import service_blocks
-from app.core.export import build_export, export_after_scan, export_zip
+from app.core.export import build_export, export_after_scan, export_zip, handbook_file
 from app.core.impact import dependents
 from app.core.network import network_overview
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
@@ -275,11 +275,11 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
 @router.get("/export/handbook.html")
 def download_handbook(session: SessionDep) -> Response:
     """Every rebuild runbook in one self-contained HTML file for offline use (issue #97)."""
-    files = build_export(session)
-    if "handbook.html" not in files:
+    html = handbook_file(session)
+    if html is None:
         raise HTTPException(404, "No runbooks yet")
     return Response(
-        files["handbook.html"],
+        html,
         media_type="text/html; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="labdex-handbook.html"'},
     )

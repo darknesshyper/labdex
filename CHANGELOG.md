@@ -7,6 +7,10 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The last complete runbook of each host is kept after every scan, not only when the
+  export runs or is downloaded; downloads no longer change it (#129).
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

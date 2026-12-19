@@ -471,9 +471,21 @@ def _aware(value: datetime) -> datetime:
 
 def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, Any]]:
     """Runbooks for the export. A host whose sources were all read in the latest scan gets a
-    fresh runbook, which is also kept as its snapshot. A host that depends on a source the
-    scan missed gets its kept runbook instead, marked with `kept_from` (and `stale` once it is
-    older than `max_age_days`); without a kept one it gets the fresh one with its warning."""
+    fresh runbook. A host that depends on a source the scan missed gets its kept runbook
+    instead, marked with `kept_from` (and `stale` once it is older than `max_age_days`);
+    without a kept one it gets the fresh one with its warning.
+
+    Only reads: the kept runbooks are updated once per scan by `refresh_runbook_snapshots`."""
+    return _runbooks(session, max_age_days, write=False)
+
+
+def refresh_runbook_snapshots(session: Session) -> None:
+    """After a scan: keep the runbook of every host whose sources were all read as the one to
+    fall back to, and drop those of hosts a complete scan no longer saw (#48, #129)."""
+    _runbooks(session, write=True)
+
+
+def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[dict[str, Any]]:
     inv = Inventory(session)
     if inv.scan is None:
         return []
@@ -522,15 +534,16 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
             # Every source of this host was read: the runbook is complete, whatever happened
             # to other hosts' sources, and becomes the one to fall back to.
             book["incomplete"] = False
-            row = snap or RunbookSnapshot(
-                host_id=host.id, scan_id=inv.scan.id, scan_started_at=inv.scan.started_at
-            )
-            row.scan_id = inv.scan.id
-            row.scan_started_at = inv.scan.started_at
-            row.sources = sources
-            row.members = sorted(e.id for e in inv.subtree(host.id))
-            row.book = book
-            session.add(row)
+            if write:
+                row = snap or RunbookSnapshot(
+                    host_id=host.id, scan_id=inv.scan.id, scan_started_at=inv.scan.started_at
+                )
+                row.scan_id = inv.scan.id
+                row.scan_started_at = inv.scan.started_at
+                row.sources = sources
+                row.members = sorted(e.id for e in inv.subtree(host.id))
+                row.book = book
+                session.add(row)
         books.append(book)
 
     for host_id, snap in kept.items():
@@ -539,7 +552,8 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
         if failed & set(snap.sources):
             # The host is missing because its source could not be read, not because it is gone.
             use_kept(snap)
-        elif inv.scan.status == "ok":
+        elif inv.scan.status == "ok" and write:
             session.delete(snap)  # gone in a complete scan: it was removed
-    session.commit()
+    if write:
+        session.commit()
     return sorted(books, key=lambda b: (b["host"]["name"].lower(), b["host"]["kind"]))

@@ -258,6 +258,18 @@ def build_export(session: Session) -> dict[str, str]:
     return files
 
 
+def handbook_file(session: Session) -> str | None:
+    """Only the offline handbook (#97), without rendering the Markdown pages (#129)."""
+    scan = session.exec(
+        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
+    ).first()
+    books = export_runbooks(session, settings.runbook_max_age_days) if scan else []
+    if not books:
+        return None
+    stamp = (scan.finished_at or scan.started_at).replace(microsecond=0)
+    return build_handbook(books, scan.id, stamp)
+
+
 def _kept_note(kept: dict[str, Any]) -> list[str]:
     """Why this runbook is older than the rest of the export."""
     date = kept["started_at"][:10]

@@ -7,6 +7,7 @@ from sqlmodel import select
 
 from app.config import SourceConfig
 from app.core.export import build_export
+from app.core.runbook import refresh_runbook_snapshots
 from app.core.scan import run_scan
 from app.models import RunbookSnapshot
 
@@ -145,6 +146,7 @@ def _scan(session, status, errors, entities, relations):
     for a, b in relations:
         session.add(Relation(scan_id=scan.id, from_id=ids[a], to_id=ids[b], type="runs_on"))
     session.commit()
+    refresh_runbook_snapshots(session)  # as run_scan does at its end
 
 
 def test_host_on_a_missing_guest_is_not_doubled(session):
@@ -171,3 +173,27 @@ def test_snapshot_without_members_still_exports(tmp_path, session):
     run_scan(session, [_broken("dockerb")])
     files = build_export(session)
     assert "app-b" in files["runbook/dockerb.md"]
+
+
+def test_export_does_not_write_to_the_database(tmp_path, session):
+    """#129: downloading the export or the handbook only reads."""
+    from sqlalchemy import event
+
+    a = _source(tmp_path, "dockera", ["app-a"])
+    run_scan(session, [a, _source(tmp_path, "dockerb", ["app-b"])])
+    run_scan(session, [a, _broken("dockerb")])
+    writes = []
+
+    def record(_conn, _cursor, statement, *_args):
+        if not statement.lstrip().upper().startswith(("SELECT", "PRAGMA")):
+            writes.append(statement)
+
+    engine = session.get_bind()
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        files = build_export(session)
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert "Kept from" in files["runbook/dockerb.md"]
+    assert "Kept from" not in files["runbook/dockera.md"]
+    assert writes == []
