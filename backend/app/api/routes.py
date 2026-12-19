@@ -3,8 +3,8 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from pydantic import BaseModel, Field
 from sqlmodel import Session, func, select
 
 from app.config import ConfigError, settings
@@ -25,6 +25,10 @@ from app.version import VERSION
 
 router = APIRouter(prefix="/api")
 SessionDep = Annotated[Session, Depends(get_session)]
+# SQLite integers are 64-bit; larger numbers would end as a 500 instead of a 404.
+MAX_ID = 2**63 - 1
+EntityId = Annotated[int, Path(ge=1, le=MAX_ID)]
+OptionalScanId = Annotated[int | None, Query(ge=1, le=MAX_ID)]
 
 
 def _latest_scan_id(session: Session) -> int | None:
@@ -69,7 +73,7 @@ def search_entities(session: SessionDep, q: str = "", limit: int = 50) -> list[d
 
 
 @router.get("/entities/{entity_id}")
-def get_entity(entity_id: int, session: SessionDep) -> dict[str, Any]:
+def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
     entity = session.get(Entity, entity_id)
     if not entity:
         raise HTTPException(404, "Entity not found")
@@ -165,10 +169,12 @@ def topology(session: SessionDep) -> dict[str, Any]:
 
 @router.get("/scans")
 def list_scans(
-    session: SessionDep, limit: int = 50, include: int | None = None
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    include: OptionalScanId = None,
 ) -> list[dict[str, Any]]:
     """Newest scans first. ``include`` adds an older scan (e.g. from a ?scan= link) at the end."""
-    scans = list(session.exec(select(Scan).order_by(Scan.id.desc()).limit(min(limit, 500))))
+    scans = list(session.exec(select(Scan).order_by(Scan.id.desc()).limit(limit)))
     if include is not None and all(s.id != include for s in scans):
         extra = session.get(Scan, include)
         if extra is not None:
@@ -306,7 +312,7 @@ def download_export(session: SessionDep) -> Response:
 
 
 @router.get("/changes")
-def list_changes(session: SessionDep, scan_id: int | None = None):
+def list_changes(session: SessionDep, scan_id: OptionalScanId = None):
     scan_id = scan_id or _latest_scan_id(session)
     rows = session.exec(select(Change, Entity).join(Entity).where(Change.scan_id == scan_id)).all()
     return [
@@ -316,11 +322,11 @@ def list_changes(session: SessionDep, scan_id: int | None = None):
 
 
 class NoteIn(BaseModel):
-    markdown: str
+    markdown: str = Field(max_length=100_000)
 
 
 @router.put("/entities/{entity_id}/note")
-def save_note(entity_id: int, body: NoteIn, session: SessionDep) -> Note:
+def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
     if not session.get(Entity, entity_id):
         raise HTTPException(404, "Entity not found")
     note = session.get(Note, entity_id) or Note(entity_id=entity_id)
@@ -357,18 +363,18 @@ def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
 
 
 @router.get("/runbooks/{host_id}")
-def get_runbook(host_id: int, session: SessionDep) -> dict[str, Any]:
+def get_runbook(host_id: EntityId, session: SessionDep) -> dict[str, Any]:
     return _runbook(session, host_id)
 
 
 class TaskIn(BaseModel):
-    key: str | None = None
-    text: str | None = None
+    key: str | None = Field(None, max_length=500)
+    text: str | None = Field(None, max_length=2000)
     done: bool = False
 
 
 @router.put("/runbooks/{host_id}/tasks")
-def save_task(host_id: int, body: TaskIn, session: SessionDep) -> dict[str, Any]:
+def save_task(host_id: EntityId, body: TaskIn, session: SessionDep) -> dict[str, Any]:
     """Tick a task, or add one of your own (no key, with text)."""
     book = _runbook(session, host_id)
     if body.key is None:
@@ -396,7 +402,9 @@ def save_task(host_id: int, body: TaskIn, session: SessionDep) -> dict[str, Any]
 
 
 @router.delete("/runbooks/{host_id}/tasks")
-def delete_task(host_id: int, key: str, session: SessionDep) -> dict[str, Any]:
+def delete_task(
+    host_id: EntityId, key: Annotated[str, Query(max_length=500)], session: SessionDep
+) -> dict[str, Any]:
     """Only tasks you added can be deleted; generated ones disappear with their cause."""
     row = session.exec(
         select(RunbookTask).where(RunbookTask.host_id == host_id, RunbookTask.key == key)

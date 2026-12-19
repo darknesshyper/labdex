@@ -18,6 +18,7 @@ import getpass
 import hashlib
 import hmac
 import ipaddress
+import json
 import logging
 import os
 import secrets
@@ -37,7 +38,7 @@ log = logging.getLogger(__name__)
 
 COOKIE = "labdex_session"
 CSRF_HEADER = "X-Labdex-CSRF"
-SESSION_DAYS = 30
+SESSION_DAYS = 14
 PUBLIC_PATHS = {"/api/health", "/api/auth/me", "/api/auth/login", "/api/auth/logout"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -117,9 +118,16 @@ def _sign(payload: str) -> str:
     return _b64(hmac.new(_secret(), payload.encode(), hashlib.sha256).digest())
 
 
+def _password_mark() -> str:
+    """Changes when the password changes, so older sessions stop working. Keyed with the
+    session secret: the cookie shows it, and it must not help to guess the password."""
+    source = settings.password_hash or settings.password or ""
+    return _b64(hmac.new(_secret(), source.encode(), hashlib.sha256).digest()[:12])
+
+
 def make_session(user: str = "admin") -> str:
     expires = int(time.time()) + SESSION_DAYS * 86400
-    payload = f"{user}|{expires}"
+    payload = f"{user}|{expires}|{_password_mark()}"
     return f"{_b64(payload.encode())}.{_sign(payload)}"
 
 
@@ -129,13 +137,59 @@ def read_session(token: str | None) -> str | None:
     raw, sig = token.rsplit(".", 1)
     try:
         payload = _unb64(raw).decode()
-        user, expires = payload.rsplit("|", 1)
+        user, expires, mark = payload.rsplit("|", 2)
         valid_until = int(expires)
     except (ValueError, UnicodeDecodeError):
         return None
     if not hmac.compare_digest(sig, _sign(payload)) or valid_until < time.time():
         return None
+    if not hmac.compare_digest(mark, _password_mark()) or _is_revoked(token):
+        return None
     return user
+
+
+# --- Logged-out sessions ---------------------------------------------------------------------
+# Session cookies are not stored on the server, so logging out records the cookie as revoked
+# until it would have expired anyway. Only a hash is kept.
+
+_revoked_lock = threading.Lock()
+
+
+def _revoked_path():
+    return settings.data_dir / "revoked_sessions.json"
+
+
+def _load_revoked() -> dict[str, float]:
+    try:
+        data = json.loads(_revoked_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {k: float(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
+def _token_id(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _is_revoked(token: str) -> bool:
+    with _revoked_lock:
+        return _token_id(token) in _load_revoked()
+
+
+def revoke_session(token: str | None) -> None:
+    if not token or read_session(token) is None:
+        return
+    expires = float(_unb64(token.rsplit(".", 1)[0]).decode().rsplit("|", 2)[1])
+    now = time.time()
+    with _revoked_lock:
+        revoked = {k: v for k, v in _load_revoked().items() if v > now}
+        revoked[_token_id(token)] = expires
+        path = _revoked_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(revoked), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
 
 
 # --- Brute-force protection: after 5 failures from one address, wait a minute. ---------------
@@ -148,14 +202,33 @@ MAX_FAILURES, WINDOW = 5, 60.0
 def _blocked(client: str) -> bool:
     now = time.monotonic()
     with _failures_lock:
-        recent = [t for t in _failures.get(client, []) if now - t < WINDOW]
-        _failures[client] = recent
-        return len(recent) >= MAX_FAILURES
+        # Forget addresses whose failures are all older than the window.
+        for key in [k for k, ts in _failures.items() if not ts or now - ts[-1] >= WINDOW]:
+            del _failures[key]
+        return len(_failures.get(client, [])) >= MAX_FAILURES and all(
+            now - t < WINDOW for t in _failures[client][-MAX_FAILURES:]
+        )
 
 
 def _record_failure(client: str) -> None:
     with _failures_lock:
-        _failures.setdefault(client, []).append(time.monotonic())
+        times = _failures.setdefault(client, [])
+        times.append(time.monotonic())
+        del times[:-MAX_FAILURES]
+
+
+def login_client(request: Request) -> str:
+    """The address a login comes from. Behind a proxy listed in LABDEX_AUTH_TRUSTED_PROXIES
+    that is the last address in X-Forwarded-For the proxy added, so one person's typos do not
+    lock everyone out. The header is ignored from anyone else: it is easy to fake."""
+    host = request.client.host if request.client else "?"
+    if not settings.auth_trusted_proxies.strip() or not _is_trusted(host):
+        return host
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    for hop in reversed(hops):
+        if not _is_trusted(hop):
+            return hop
+    return host
 
 
 # --- Proxy mode -----------------------------------------------------------------------------
@@ -174,17 +247,20 @@ def trusted_networks(raw: str) -> list[ipaddress.IPv4Network | ipaddress.IPv6Net
     return networks
 
 
-def _from_trusted_proxy(request: Request) -> bool:
-    if not settings.auth_trusted_proxies.strip():
-        return True
+def _is_trusted(host: str) -> bool:
     # Fail closed: if every entry is invalid, no address is trusted.
     networks = trusted_networks(settings.auth_trusted_proxies)
-    host = request.client.host if request.client else ""
     try:
         address = ipaddress.ip_address(host)
     except ValueError:
         return False
     return any(address in net for net in networks)
+
+
+def _from_trusted_proxy(request: Request) -> bool:
+    if not settings.auth_trusted_proxies.strip():
+        return True
+    return _is_trusted(request.client.host if request.client else "")
 
 
 def current_user(request: Request) -> str | None:
@@ -240,7 +316,7 @@ def login(body: LoginIn, request: Request, response: Response) -> dict[str, str]
     stored = _password_hash()
     if stored is None:
         raise HTTPException(500, "Set LABDEX_PASSWORD_HASH (or LABDEX_PASSWORD)")
-    client = request.client.host if request.client else "?"
+    client = login_client(request)
     if _blocked(client):
         raise HTTPException(429, "Too many failed logins, try again in a minute")
     if not verify_password(body.password, stored):
@@ -262,6 +338,7 @@ def login(body: LoginIn, request: Request, response: Response) -> dict[str, str]
 def logout(request: Request, response: Response) -> dict[str, bool]:
     if request.headers.get(CSRF_HEADER) != "1":
         raise HTTPException(403, "Missing CSRF header")
+    revoke_session(request.cookies.get(COOKIE))
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
 

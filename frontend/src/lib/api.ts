@@ -208,7 +208,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const next = location.pathname + location.search;
       location.href = `/login/?next=${encodeURIComponent(next)}`;
     }
-    throw new Error(body?.detail ?? `${res.status} ${res.statusText}`);
+    // FastAPI reports invalid input as a list of {loc, msg}.
+    const detail = Array.isArray(body?.detail)
+      ? body.detail.map((d: { msg?: string }) => d.msg).join("; ")
+      : body?.detail;
+    throw new Error(detail ?? `${res.status} ${res.statusText}`);
   }
   return res.json();
 }

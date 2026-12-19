@@ -104,3 +104,54 @@ def test_password_mode_needs_a_password(engine, monkeypatch):
     monkeypatch.setattr(settings, "password", None)
     with pytest.raises(RuntimeError), TestClient(app):
         pass
+
+
+# --- Sessions and login lockout (security review, S9, S10) ----------------------------------
+
+
+def test_logout_revokes_the_cookie(password_client):
+    c = password_client
+    c.post("/api/auth/login", json={"password": "pw"}, headers=CSRF)
+    token = c.cookies.get(auth.COOKIE)
+    assert c.get("/api/entities").status_code == 200
+    c.post("/api/auth/logout", headers=CSRF)
+    c.cookies.set(auth.COOKIE, token)  # a copied cookie
+    assert c.get("/api/entities").status_code == 401
+
+
+def test_new_password_ends_old_sessions(password_client, monkeypatch):
+    c = password_client
+    c.post("/api/auth/login", json={"password": "pw"}, headers=CSRF)
+    assert c.get("/api/entities").status_code == 200
+    monkeypatch.setattr(settings, "password_hash", auth.hash_password("new"))
+    assert c.get("/api/entities").status_code == 401
+
+
+def test_lockout_ignores_forwarded_for_without_trusted_proxies(password_client):
+    c = password_client
+    bad = {**CSRF, "X-Forwarded-For": "192.0.2.10"}
+    good = {**CSRF, "X-Forwarded-For": "192.0.2.20"}
+    for _ in range(5):
+        c.post("/api/auth/login", json={"password": "x"}, headers=bad)
+    assert c.post("/api/auth/login", json={"password": "pw"}, headers=good).status_code == 429
+
+
+def test_login_client_uses_forwarded_for_only_from_trusted_proxies(monkeypatch):
+    from starlette.requests import Request
+
+    def request(client: str, xff: str) -> Request:
+        headers = [(b"x-forwarded-for", xff.encode())]
+        return Request({"type": "http", "headers": headers, "client": (client, 1)})
+
+    monkeypatch.setattr(settings, "auth_trusted_proxies", "172.18.0.0/16")
+    assert auth.login_client(request("172.18.0.2", "198.51.100.1, 192.0.2.7")) == "192.0.2.7"
+    assert auth.login_client(request("192.0.2.99", "192.0.2.7")) == "192.0.2.99"
+    monkeypatch.setattr(settings, "auth_trusted_proxies", "")
+    assert auth.login_client(request("172.18.0.2", "192.0.2.7")) == "172.18.0.2"
+
+
+def test_failure_table_forgets_old_entries(monkeypatch):
+    auth._failures.clear()
+    auth._failures["198.51.100.1"] = [0.0]
+    auth._blocked("198.51.100.2")
+    assert "198.51.100.1" not in auth._failures

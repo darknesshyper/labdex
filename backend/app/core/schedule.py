@@ -14,6 +14,7 @@ from app.models import Setting
 INTERVAL_KEY = "scan_interval_hours"
 JOB_ID = "scan"
 MAX_HOURS = 24 * 30
+MIN_HOURS = 5 / 60  # every scan reads every source; more often only adds load
 
 
 class Schedule:
@@ -35,8 +36,10 @@ class Schedule:
             self.scheduler.shutdown(wait=False)
 
     def set_interval(self, session: Session, hours: float) -> None:
-        if not 0 <= hours <= MAX_HOURS:
-            raise ValueError(f"The interval must be between 0 and {MAX_HOURS} hours")
+        if not (hours == 0 or MIN_HOURS <= hours <= MAX_HOURS):
+            raise ValueError(
+                f"The interval must be 0 (off) or between 5 minutes and {MAX_HOURS} hours"
+            )
         row = session.get(Setting, INTERVAL_KEY) or Setting(key=INTERVAL_KEY, value="")
         row.value = str(hours)
         session.add(row)

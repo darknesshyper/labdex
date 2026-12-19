@@ -7,6 +7,14 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Logging out ends the session on the server side too, a new password ends all sessions, and
+  sessions last 14 days instead of 30. Everyone logs in once more after the update.
+- Behind a proxy listed in `LABDEX_AUTH_TRUSTED_PROXIES`, the login pause after five wrong
+  passwords applies per forwarded address instead of to everyone.
+- Scheduled scans run at most every 5 minutes; list limits, ids, notes (100,000 characters)
+  and runbook tasks (2,000) are checked, so bad input gets a 422 instead of a server error.
+
 ### Added
 - Search across everything in the last scan (names, ports, images, IPs, env var names, paths, Compose and unit files, notes), from a box in the header or with the `/` key (#64).
 
