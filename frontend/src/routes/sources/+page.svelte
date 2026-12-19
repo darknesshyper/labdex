@@ -8,7 +8,7 @@
 	let results = $state<Record<string, SourceTest | { failed: string }>>({});
 
 	let scanning = $state(false);
-	let scanDone = $state<number | null>(null);
+	let scanDone = $state<{ id: number; status: string } | null>(null);
 	let scanError = $state('');
 
 	function load() {
@@ -30,7 +30,7 @@
 			const result = await api.scan();
 			await load();
 			results = {};
-			scanDone = result.id;
+			scanDone = result;
 		} catch (e) {
 			scanError = (e as Error).message;
 		} finally {
@@ -72,8 +72,18 @@
 		<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{scanError}</p>
 	{/if}
 	{#if scanDone}
-		<p class="mb-4 text-sm text-emerald-700 dark:text-emerald-400" role="status">
-			{t('sources.scan_done', { id: scanDone })}
+		{@const ok = scanDone.status === 'ok'}
+		<p
+			class="mb-4 text-sm {ok
+				? 'text-emerald-700 dark:text-emerald-400'
+				: 'text-red-700 dark:text-red-400'}"
+			role="status"
+		>
+			{ok
+				? t('sources.scan_done', { id: scanDone.id })
+				: t(scanDone.status === 'failed' ? 'changes.scan_failed' : 'changes.scan_partial', {
+						id: scanDone.id
+					})}
 		</p>
 	{/if}
 	<ul class="space-y-4">
