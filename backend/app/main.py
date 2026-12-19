@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
 from app.api.routes import router
-from app.auth import AuthMiddleware
+from app.auth import AuthMiddleware, startup_warnings
 from app.auth import router as auth_router
 from app.config import ConfigError, settings
 from app.core.export import export_after_scan
@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI):
     if settings.auth == "password" and not (settings.password_hash or settings.password):
         # Fail closed: a login mode without a password must not start unprotected.
         raise RuntimeError("LABDEX_AUTH=password needs LABDEX_PASSWORD_HASH or LABDEX_PASSWORD")
+    startup_warnings()
     try:
         init_db()
     except DataDirError as e:
@@ -55,7 +56,15 @@ async def lifespan(app: FastAPI):
     schedule.stop()
 
 
-app = FastAPI(title="Labdex", version=VERSION, lifespan=lifespan)
+# API docs live under /api/ so the login covers them.
+app = FastAPI(
+    title="Labdex",
+    version=VERSION,
+    lifespan=lifespan,
+    docs_url="/api/docs",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
+)
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
 app.include_router(router)
