@@ -12,7 +12,8 @@
     "help": "Help",
     "sources": "Sources",
     "network": "Network",
-    "search": "Search"
+    "search": "Search",
+    "search_landmark": "Quick search"
   },
   "inventory": {
     "title": "Inventory",

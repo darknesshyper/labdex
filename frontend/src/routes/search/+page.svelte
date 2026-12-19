@@ -22,7 +22,9 @@
 			.then((h) => {
 				if (asked === q) hits = h;
 			})
-			.catch((e: Error) => (error = e.message));
+			.catch((e: Error) => {
+				if (asked === q) error = e.message;
+			});
 	});
 
 	function submit(e: SubmitEvent) {
@@ -39,7 +41,7 @@
 <h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('search.title')}</h1>
 <p class="mb-4 text-sm text-muted">{t('search.hint')}</p>
 
-<form class="mb-6 flex gap-2" role="search" onsubmit={submit}>
+<form class="mb-6 flex gap-2" role="search" aria-label={t('search.title')} onsubmit={submit}>
 	<input
 		type="search"
 		bind:value={input}
@@ -54,7 +56,7 @@
 {#if !q}
 	<p class="text-sm text-muted">{t('search.empty')}</p>
 {:else if error}
-	<p class="text-sm text-red-700 dark:text-red-400">{t('search.load_failed', { error })}</p>
+	<p class="text-sm text-red-700 dark:text-red-400" role="alert">{t('search.load_failed', { error })}</p>
 {:else if hits}
 	<p class="mb-3 text-sm text-muted" aria-live="polite">
 		{hits.length ? t('search.results', { count: hits.length, q }) : t('search.none', { q })}
@@ -71,7 +73,7 @@
 					<dl class="mt-2 space-y-1 text-sm">
 						{#each hit.matches as m, i (i)}
 							<div class="flex min-w-0 flex-col gap-x-3 sm:flex-row">
-								<dt class="shrink-0 font-mono text-xs text-muted sm:w-56 sm:truncate" title={m.field}>
+								<dt class="shrink-0 font-mono text-xs break-all text-muted sm:w-56 sm:truncate sm:break-normal" title={m.field}>
 									{fieldLabel(m.field)}
 								</dt>
 								<dd class="min-w-0 font-mono text-xs break-words">{m.text}</dd>

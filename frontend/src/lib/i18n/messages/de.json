@@ -12,7 +12,8 @@
     "help": "Hilfe",
     "sources": "Quellen",
     "network": "Netzwerk",
-    "search": "Suche"
+    "search": "Suche",
+    "search_landmark": "Schnellsuche"
   },
   "inventory": {
     "title": "Inventar",

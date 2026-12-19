@@ -113,16 +113,16 @@
 					{/each}
 				</nav>
 			{/if}
-			<div class="ml-auto flex items-center gap-2">
+			<div class="ml-auto flex min-w-0 flex-wrap items-center gap-2">
 				{#if !onLogin}
-					<form role="search" onsubmit={headerSearch}>
+					<form role="search" aria-label={t('nav.search_landmark')} class="min-w-0" onsubmit={headerSearch}>
 						<input
 							type="search"
 							bind:value={headerQuery}
 							aria-label={t('nav.search')}
 							placeholder={t('nav.search')}
 							title={t('search.hint')}
-							class="input w-36 py-1 text-sm sm:w-44"
+							class="input w-28 min-w-0 py-1 text-sm sm:w-44"
 							data-search-input
 						/>
 					</form>

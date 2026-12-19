@@ -46,3 +46,22 @@ def test_env_var_name_finds_container_even_when_value_masked(client):
     assert any(h["entity"]["name"] == "immich-server" for h in hits)
     m = next(m for h in hits for m in h["matches"] if m["field"].endswith("DB_HOSTNAME"))
     assert m["text"] == "immich-postgres"
+
+
+def test_unmasked_legacy_snapshot_is_masked_in_results(client, session):
+    from sqlmodel import select
+
+    from app.models import EntitySnapshot
+
+    client.post("/api/scans")
+    snap = session.exec(select(EntitySnapshot).order_by(EntitySnapshot.scan_id.desc())).first()
+    snap.attributes = {
+        **(snap.attributes or {}),
+        "legacy": {"env": {"OLD_PASSWORD": "hunter2plain"}, "cmd": "app --token=zz9secretzz"},
+    }
+    session.add(snap)
+    session.commit()
+    assert _search(client, "hunter2plain") == []
+    assert _search(client, "zz9secretzz") == []
+    hits = _search(client, "OLD_PASSWORD")
+    assert hits and "hunter2plain" not in str(hits)

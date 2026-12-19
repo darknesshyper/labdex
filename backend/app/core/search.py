@@ -3,7 +3,8 @@ notes (issue #64).
 
 A homelab has hundreds of entities, not millions, so this walks the latest snapshots in
 memory instead of keeping a full-text index in step with every scan. Secret values are masked
-before they are stored, so they cannot be found.
+before they are stored; scans from before masking existed are masked again here, so a secret
+can neither be found nor shown.
 """
 
 from __future__ import annotations
@@ -13,9 +14,19 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.masking import MASK, SECRET_PATTERN, mask_text
 from app.models import Entity, EntitySnapshot, Note
 
 SNIPPET = 60  # characters of context on each side of a match
+MAX_TERMS = 20
+MAX_TERM = 100
+
+
+def _masked(path: str, text: str) -> str:
+    key = path.rsplit(".", 1)[-1].split("[", 1)[0]
+    if SECRET_PATTERN.search(key) and not key.upper().endswith(("FILE", "PATH", "DIR")):
+        return MASK
+    return mask_text(text)
 
 
 def _fields(value: Any, path: str = "") -> Iterator[tuple[str, str]]:
@@ -39,7 +50,8 @@ def _snippet(text: str, term: str) -> str:
 
 def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -> list[dict]:
     """Entities whose name, attributes or note contain every word of the query."""
-    terms = [t for t in query.lower().split() if t]
+    # Whole words only: cutting a long query by characters would drop or shorten words.
+    terms = [t for t in query.lower().split() if t and len(t) <= MAX_TERM][:MAX_TERMS]
     if not terms or scan_id is None:
         return []
     rows = session.exec(
@@ -51,7 +63,8 @@ def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -
 
     hits = []
     for entity, attributes in rows:
-        fields = [("name", entity.name), *_fields(attributes or {})]
+        fields = [("name", entity.name)]
+        fields += [(p, _masked(p, text)) for p, text in _fields(attributes or {})]
         if note := notes.get(entity.id):
             fields.append(("note", note))
         # Keys count too, so an env var name finds its container even when the value is masked.

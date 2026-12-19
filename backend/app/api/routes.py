@@ -65,7 +65,7 @@ def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[
 @router.get("/search")
 def search_entities(session: SessionDep, q: str = "", limit: int = 50) -> list[dict[str, Any]]:
     """Every entity of the latest scan whose name, attributes or note contain all words of q."""
-    return search(session, _latest_scan_id(session), q[:200], max(1, min(limit, 200)))
+    return search(session, _latest_scan_id(session), q, max(1, min(limit, 200)))
 
 
 @router.get("/entities/{entity_id}")
