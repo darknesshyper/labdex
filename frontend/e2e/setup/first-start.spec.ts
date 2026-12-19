@@ -11,6 +11,9 @@ test.describe('first start without a configuration', () => {
 	test('the other pages stay usable while empty', async ({ page }) => {
 		await page.goto('/sources/');
 		await expect(page.getByText(/^No sources configured\./)).toBeVisible();
+		// Without a login or LABDEX_CONFIG_EDIT the config cannot be edited from the browser.
+		await expect(page.getByRole('button', { name: 'Add source' })).toHaveCount(0);
+		await expect(page.getByText(/^Sources can be added and edited here once a login is set up/)).toBeVisible();
 		await page.goto('/runbooks/');
 		await expect(page.getByText('No hosts yet. Start a scan under "Changes".')).toBeVisible();
 		await page.goto('/changes/');

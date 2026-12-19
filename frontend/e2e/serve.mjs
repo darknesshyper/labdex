@@ -1,7 +1,7 @@
 // Starts one Labdex backend for the end-to-end tests: the real app serving the built UI,
 // with its own empty data directory so every run starts from the same state.
 //
-//   node e2e/serve.mjs <name> <port>     name: demo | auth | setup
+//   node e2e/serve.mjs <name> <port>     name: demo | auth | setup | config
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,10 +14,11 @@ const [name, port] = process.argv.slice(2);
 const variants = {
 	demo: { LABDEX_DEMO: '1' },
 	auth: { LABDEX_DEMO: '1', LABDEX_AUTH: 'password', LABDEX_PASSWORD: 'e2e-demo-password' },
-	setup: {} // no demo data and no config.yaml: the first-start screen
+	setup: {}, // no demo data and no config.yaml: the first-start screen
+	config: { LABDEX_CONFIG_EDIT: 'true' } // like setup, but config.yaml can be edited in the UI
 };
 if (!(name in variants) || !port) {
-	console.error('usage: node e2e/serve.mjs <demo|auth|setup> <port>');
+	console.error('usage: node e2e/serve.mjs <demo|auth|setup|config> <port>');
 	process.exit(2);
 }
 

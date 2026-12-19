@@ -38,8 +38,8 @@ cd frontend && npm run check && npm run i18n:check && npm run build
 ```
 
 End-to-end tests (Playwright, in `frontend/e2e/`) click through the main flows in a real
-browser: inventory, runbooks, scans, exports, login and the first start. They start their
-own backend with the demo homelab and need the built UI:
+browser: inventory, search, runbooks, scans, the config editor, exports, login and the
+first start. They start their own backend with the demo homelab and need the built UI:
 
 ```bash
 cd frontend && npx playwright install chromium   # once

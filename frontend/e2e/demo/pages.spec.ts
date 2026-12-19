@@ -31,7 +31,7 @@ test.describe('every page', () => {
 
 	test('fits a phone screen without sideways scrolling', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
-		for (const path of ['/', '/entity/?id=7', '/runbook/?id=2', ...pages.map((p) => p.path)]) {
+		for (const path of ['/', '/entity/?id=7', '/runbook/?id=2', '/search/?q=immich', ...pages.map((p) => p.path)]) {
 			await page.goto(path);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 			await page.waitForLoadState('networkidle');
