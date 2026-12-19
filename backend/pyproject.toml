@@ -16,6 +16,7 @@ dependencies = [
     "apscheduler>=3.10,<4",
     "paramiko>=5.1.0",
     "alembic>=1.14",
+    "ruamel-yaml>=0.18",
 ]
 
 [dependency-groups]
