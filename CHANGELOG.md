@@ -30,6 +30,7 @@ First public release. Everything below is new.
 - Offline emergency handbook: every runbook in one HTML file (#104).
 - Runbooks for Proxmox VMs and LXCs: settings, disks and bind mounts, network,
   passthrough devices, backup jobs, snapshots and a `qm create` / `pct create` command.
+- Proxmox notes are shown as plain text; the HTML banner of the community scripts is left out.
 
 ### Changes and checks
 - Change view: compare any scan with the one before it; scan schedule set in the UI (#35).

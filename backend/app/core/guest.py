@@ -7,6 +7,7 @@ existing volume (`local-lvm:vm-100-disk-0,size=32G`), creating one needs `local-
 
 from __future__ import annotations
 
+import html
 import re
 import shlex
 from typing import Any
@@ -96,6 +97,30 @@ def disk_for_create(value: str) -> str | None:
     return ",".join([f"{storage}:{amount}", *rest])
 
 
+# The Proxmox community scripts put an HTML banner (logo, ko-fi, GitHub links) into the notes.
+_BANNER = re.compile(
+    r"<div[^>]*>(?:(?!</div>).)*?(?:community-scripts|helper-scripts)(?:(?!<div).)*?</div>",
+    re.IGNORECASE | re.DOTALL,
+)
+_TAG = re.compile(r"<[^>]+>")
+
+
+def clean_notes(text: str | None) -> str | None:
+    """Proxmox notes as plain text: no script banner, no HTML tags, None if nothing is left."""
+    if not text:
+        return None
+    text = _BANNER.sub("", text)
+    text = _TAG.sub("", text)
+    text = html.unescape(text)
+    lines = [line.rstrip() for line in text.splitlines()]
+    out: list[str] = []
+    for line in lines:
+        if line.strip() or (out and out[-1]):
+            out.append(line.strip() if not line.strip() else line)
+    text = "\n".join(out).strip()
+    return text or None
+
+
 def guest_details(kind: str, config: dict[str, Any]) -> dict[str, Any]:
     """The parts of a guest config a rebuild needs, grouped, secrets masked."""
     disk_re = VM_DISK if kind == "vm" else LXC_DISK
@@ -128,7 +153,7 @@ def guest_details(kind: str, config: dict[str, Any]) -> dict[str, Any]:
         "network": {k: clean[k] for k in _sorted_keys(clean, NET)},
         "passthrough": {k: clean[k] for k in _sorted_keys(clean, PASSTHROUGH)},
         "cloud_init": {k: clean[k] for k in _sorted_keys(clean, CLOUD_INIT)},
-        "notes": clean.get("description"),
+        "notes": clean_notes(clean.get("description")),
     }
 
 

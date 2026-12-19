@@ -131,3 +131,43 @@ def test_backup_job_on_another_node_does_not_count():
     jobs = [{"id": "a", "all": 1, "node": "pve-a"}, {"id": "b", "all": 1}]
     assert [j["id"] for j in backup_jobs_for("101", jobs, "pve-b")] == ["b"]
     assert [j["id"] for j in backup_jobs_for("101", jobs, "pve-a")] == ["a", "b"]
+
+
+BANNER = """<div align='center'>
+  <a href='https://Helper-Scripts.com' target='_blank' rel='noopener noreferrer'>
+    <img src='https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/images/logo-81x112.png' alt='Logo' style='width:81px;height:112px;'/>
+  </a>
+
+  <h2 style='font-size: 24px; margin: 20px 0;'>Docker LXC</h2>
+
+  <p style='margin: 16px 0;'>
+    <a href='https://ko-fi.com/community_scripts' target='_blank' rel='noopener noreferrer'>
+      <img src='https://img.shields.io/badge/&#x2615;-Buy us a coffee-blue' alt='spend Coffee' />
+    </a>
+  </p>
+
+  <span style='margin: 0 10px;'>
+    <i class="fa fa-github fa-fw" style="color: #f5f5f5;"></i>
+    <a href='https://github.com/community-scripts/ProxmoxVE' target='_blank' rel='noopener noreferrer' style='text-decoration: none; color: #00617f;'>GitHub</a>
+  </span>
+</div>
+"""
+
+
+def test_notes_drop_community_scripts_banner():
+    from app.core.guest import clean_notes
+
+    assert clean_notes(BANNER) is None
+    assert (
+        clean_notes(BANNER + "\nUSB stick for Zigbee on port 2") == "USB stick for Zigbee on port 2"
+    )
+
+
+def test_notes_strip_html_but_keep_text():
+    from app.core.guest import clean_notes
+
+    assert (
+        clean_notes("<b>Backup</b> &amp; restore\n\n\n\nsee wiki") == "Backup & restore\n\nsee wiki"
+    )
+    assert clean_notes("") is None
+    assert clean_notes("plain markdown **stays**") == "plain markdown **stays**"
