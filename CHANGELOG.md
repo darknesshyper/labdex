@@ -7,6 +7,14 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Masking now also covers credentials in URLs inside any value, secret options in container
+  commands, Compose files and unit files, and names with `PWD` or `DSN`. Scans stored before
+  this version keep what they recorded; the next scan stores masked values and lists them
+  once as changed.
+- Compose file paths from container labels are only read inside the mounted folder, and only
+  files that are a YAML mapping are stored. Non-UTF-8 files no longer fail the Docker source.
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

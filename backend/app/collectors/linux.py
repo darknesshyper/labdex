@@ -14,7 +14,7 @@ from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.config import SourceConfig, settings
-from app.core.masking import MASK, SECRET_PATTERN
+from app.core.masking import MASK, is_secret_name, mask_text
 
 Runner = Callable[[str], str]
 
@@ -206,14 +206,21 @@ def parse_cat(output: str) -> dict[str, list[dict[str, str]]]:
 
 
 def mask_unit_line(line: str) -> str:
-    """Mask `Environment=KEY=value` assignments whose key looks like a secret."""
+    """Mask secrets in one line of a unit file: `Environment=` values of secret-looking names,
+    and secret options and URL credentials in every line (`ExecStart=... --db-password=x`)."""
     if not line.startswith("Environment="):
-        return line
-    assignments = shlex.split(line[len("Environment=") :], posix=True)
+        return mask_text(line)
+    try:
+        assignments = shlex.split(line[len("Environment=") :], posix=True)
+    except ValueError:  # unbalanced quotes: mask what we can as text
+        return mask_text(line)
     masked = []
     for a in assignments:
         key, sep, value = a.partition("=")
-        masked.append(f"{key}={MASK}" if sep and value and SECRET_PATTERN.search(key) else a)
+        if sep and value:
+            masked.append(f"{key}={MASK}" if is_secret_name(key) else f"{key}={mask_text(value)}")
+        else:
+            masked.append(a)
     return "Environment=" + " ".join(f'"{m}"' if re.search(r"\s", m) else m for m in masked)
 
 
@@ -277,7 +284,7 @@ def build_result(
                     "started_at": d.get("ActiveEnterTimestamp") or None,
                 },
                 "runtime": {
-                    "exec_start": _exec_start(d.get("ExecStart", "")),
+                    "exec_start": mask_text(_exec_start(d.get("ExecStart", "")) or "") or None,
                     "user": d.get("User") or "root",
                     "group": d.get("Group") or None,
                     "working_dir": d.get("WorkingDirectory") or None,

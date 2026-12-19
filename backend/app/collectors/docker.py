@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.config import SourceConfig
 from app.core.compose import read_compose_file
-from app.core.masking import mask_env
+from app.core.masking import mask_argv, mask_env
 
 log = logging.getLogger(__name__)
 
@@ -139,8 +139,10 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
                 "restart_count": attrs.get("RestartCount"),
                 "user": config.get("User") or None,
                 # Only when overridden; the image default is not interesting.
-                "command": cmd if cmd != image_config.get("Cmd") else None,
-                "entrypoint": entrypoint if entrypoint != image_config.get("Entrypoint") else None,
+                "command": mask_argv(cmd) if cmd != image_config.get("Cmd") else None,
+                "entrypoint": (
+                    mask_argv(entrypoint) if entrypoint != image_config.get("Entrypoint") else None
+                ),
                 "privileged": host_config.get("Privileged", False),
                 "memory_limit_bytes": host_config.get("Memory") or None,
                 "cpu_limit": nano_cpus / 1e9 if nano_cpus else None,

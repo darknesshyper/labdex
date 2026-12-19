@@ -8,12 +8,12 @@ container paths, e.g. {"C:\\Users\\david": "/hostfs/david"} or {"/srv": "/hostfs
 from __future__ import annotations
 
 import re
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 import yaml
 
-from app.core.masking import MASK, SECRET_PATTERN, mask_env
+from app.core.masking import MASK, is_secret_name, mask_argv, mask_assignment, mask_env, mask_text
 
 MAX_BYTES = 256 * 1024
 
@@ -25,43 +25,64 @@ def _normalize(path: str) -> str:
 
 
 def map_path(host_path: str, path_map: dict[str, str]) -> Path | None:
-    """Translate a host path to where it is mounted inside this container. Longest prefix wins."""
+    """Translate a host path to where it is mounted inside this container. Longest prefix wins.
+
+    Returns None if no entry matches. Raises OutsideMount if the path leaves the mounted folder
+    (`..` or a symlink): the path comes from a container label, which anyone who can start a
+    container on that host can set."""
     host = _normalize(host_path)
     original = re.sub(r"/+", "/", host_path.replace("\\", "/"))
     for prefix in sorted(path_map, key=len, reverse=True):
         p = _normalize(prefix)
         if host == p or host.startswith(p + "/"):
             rest = original[len(p) :].lstrip("/")
-            return Path(PurePosixPath(path_map[prefix]) / rest)
+            root = Path(path_map[prefix]).resolve()
+            target = (root / rest).resolve()
+            if not target.is_relative_to(root):
+                raise OutsideMount(host_path)
+            return target
     return None
 
 
+class OutsideMount(ValueError):
+    """A mapped path that points outside its mounted folder."""
+
+
+# Keys whose list items are NAME=value assignments.
+_ASSIGNMENT_KEYS = ("environment", "args", "labels")
+
+
 def _mask(node: Any, key: str = "") -> Any:
+    """Mask a parsed Compose file: values under secret-looking keys, assignments in
+    environment/args/labels, secret options in commands and credentials in URLs anywhere."""
     if isinstance(node, dict):
         out = {}
         for k, v in node.items():
-            if k in ("environment", "args") and isinstance(v, dict):
+            if k in _ASSIGNMENT_KEYS and isinstance(v, dict):
                 out[k] = mask_env({str(a): "" if b is None else str(b) for a, b in v.items()})
-            elif k in ("environment", "args") and isinstance(v, list):
-                out[k] = [_mask_assignment(str(item)) for item in v]
+            elif k in _ASSIGNMENT_KEYS and isinstance(v, list):
+                out[k] = [mask_assignment(str(item)) for item in v]
             else:
                 out[k] = _mask(v, str(k))
         return out
     if isinstance(node, list):
+        if node and all(isinstance(v, str) for v in node):
+            return mask_argv(node)  # command, entrypoint, healthcheck test
         return [_mask(v, key) for v in node]
-    if SECRET_PATTERN.search(key) and node not in (None, ""):
+    if node in (None, ""):
+        return node
+    if is_secret_name(key):
         return MASK
-    return node
-
-
-def _mask_assignment(item: str) -> str:
-    name, sep, value = item.partition("=")
-    return f"{name}={MASK}" if sep and value and SECRET_PATTERN.search(name) else item
+    return mask_text(node) if isinstance(node, str) else node
 
 
 def mask_compose(text: str) -> str:
     """Parse, mask every secret-looking value, dump again. Comments are lost; secrets are too."""
     data = yaml.safe_load(text)
+    if not isinstance(data, dict):
+        # A Compose file is a mapping. Anything else (a key file is a valid YAML string) is
+        # not stored: it cannot be masked by key.
+        raise yaml.YAMLError("not a mapping")
     return yaml.safe_dump(_mask(data), sort_keys=False, allow_unicode=True)
 
 
@@ -70,7 +91,11 @@ def read_compose_file(host_path: str, path_map: dict[str, str]) -> dict[str, Any
     if not path_map:
         entry["error"] = "no_path_map"
         return entry
-    local = map_path(host_path, path_map)
+    try:
+        local = map_path(host_path, path_map)
+    except OutsideMount:
+        entry["error"] = "outside_mount"
+        return entry
     if local is None:
         entry["error"] = "not_mounted"
         return entry
@@ -81,6 +106,8 @@ def read_compose_file(host_path: str, path_map: dict[str, str]) -> dict[str, Any
         entry["content"] = mask_compose(local.read_text(encoding="utf-8"))
     except FileNotFoundError:
         entry["error"] = "not_found"
+    except UnicodeDecodeError:
+        entry["error"] = "not_utf8"
     except yaml.YAMLError:
         # Never store unparsed text: we could not mask secrets in it.
         entry["error"] = "invalid_yaml"

@@ -4,12 +4,32 @@ from __future__ import annotations
 
 import re
 
-SECRET_PATTERN = re.compile(r"(PASS|SECRET|TOKEN|KEY|CREDENTIAL|PRIVATE|AUTH|SALT)", re.IGNORECASE)
+_SECRET_WORDS = "PASS|PWD|SECRET|TOKEN|KEY|CREDENTIAL|PRIVATE|AUTH|SALT|DSN"
+SECRET_PATTERN = re.compile(rf"({_SECRET_WORDS})", re.IGNORECASE)
 MASK = "********"
+# Shell variables that match the pattern but only hold a folder.
+_NOT_SECRET = {"PWD", "OLDPWD"}
+
+
+def is_secret_name(name: str) -> bool:
+    """Whether a variable, option or key name suggests that its value is a secret."""
+    return name.upper() not in _NOT_SECRET and SECRET_PATTERN.search(name) is not None
 
 
 def mask_env(env: dict[str, str]) -> dict[str, str]:
-    return {k: (MASK if SECRET_PATTERN.search(k) and v else v) for k, v in sorted(env.items())}
+    """Values of secret-looking names are masked; other values still lose credentials in URLs
+    and secret options inside them (`DATABASE_URL=postgres://app:pw@db/app`)."""
+    return {
+        k: (MASK if is_secret_name(k) else mask_text(v)) if v else v for k, v in sorted(env.items())
+    }
+
+
+def mask_assignment(item: str) -> str:
+    """`NAME=value` as in an env list or a label list."""
+    name, sep, value = item.partition("=")
+    if not (sep and value):
+        return item
+    return f"{name}={MASK}" if is_secret_name(name) else f"{name}={mask_text(value)}"
 
 
 _URL_USERINFO = re.compile(r"([a-z][a-z0-9+.-]*://)[^/@\s]+@", re.IGNORECASE)
@@ -22,7 +42,7 @@ def mask_url_credentials(text: str) -> str:
 
 # `--password=x`, `--api-token x`, `DB_PASS: x`, `secret=x` in command lines and config text.
 _SECRET_ARG = re.compile(
-    r"(?P<name>(?:--?)?[A-Za-z0-9_.-]*(?:PASS|SECRET|TOKEN|KEY|CREDENTIAL|PRIVATE|AUTH|SALT)"
+    rf"(?P<name>(?:--?)?[A-Za-z0-9_.-]*(?:{_SECRET_WORDS})"
     r"[A-Za-z0-9_.-]*)(?P<sep>=|:[ \t]*|(?<=[A-Za-z0-9_.-])[ \t]+(?=[^-\s]))"
     r"""(?P<value>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"']+)""",
     re.IGNORECASE,
@@ -55,3 +75,23 @@ def mask_text(text: str) -> str:
         return f"{name}{sep}{quote}{MASK}{quote}"
 
     return mask_url_credentials(_SECRET_ARG.sub(repl, text))
+
+
+def mask_argv(args: list[str] | str | None) -> list[str] | str | None:
+    """A command as a list of arguments (`["redis-server", "--requirepass", "pw"]`): each
+    argument is masked as text, and the argument after a secret-looking option is masked too."""
+    if args is None:
+        return None
+    if isinstance(args, str):
+        return mask_text(args)
+    out: list[str] = []
+    hide_next = False
+    for arg in args:
+        text = str(arg)
+        if hide_next and not text.startswith("-"):
+            out.append(MASK)
+            hide_next = False
+            continue
+        hide_next = text.startswith("-") and "=" not in text and is_secret_name(text)
+        out.append(mask_text(text))
+    return out

@@ -215,7 +215,9 @@
     "not_mounted": "Kein Eintrag in path_map passt zu diesem Pfad. Prüfe den Pfad links im path_map und den Mount in compose.example.yaml.",
     "not_found": "Die Datei existiert unter dem gemounteten Pfad nicht.",
     "too_large": "Die Datei ist größer als 256 KB.",
-    "invalid_yaml": "Die Datei ist kein gültiges YAML. Sie wird nicht gespeichert, weil Secrets darin nicht maskiert werden könnten."
+    "invalid_yaml": "Die Datei ist kein gültiges YAML. Sie wird nicht gespeichert, weil Secrets darin nicht maskiert werden könnten.",
+    "outside_mount": "Der Pfad zeigt aus dem eingebundenen Ordner heraus, deshalb liest Labdex ihn nicht.",
+    "not_utf8": "Die Datei ist kein UTF-8-Text."
   },
   "proxy": {
     "unmatched": "nicht gefunden",
