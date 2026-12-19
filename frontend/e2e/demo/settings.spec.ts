@@ -11,14 +11,6 @@ test.describe('language and theme', () => {
 		await expect(page.getByRole('heading', { name: 'Inventar', level: 1 })).toBeVisible();
 	});
 
-	test('a browser set to German starts in German', async ({ browser, baseURL }) => {
-		const context = await browser.newContext({ locale: 'de-DE', baseURL });
-		const page = await context.newPage();
-		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'Inventar', level: 1 })).toBeVisible();
-		await context.close();
-	});
-
 	test('the theme button cycles system, light and dark and remembers the choice', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'light' });
 		await page.goto('/');
@@ -38,5 +30,14 @@ test.describe('language and theme', () => {
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveClass(/dark/);
+	});
+});
+
+test.describe('a browser set to German', () => {
+	test.use({ locale: 'de-DE' });
+
+	test('starts in German', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Inventar', level: 1 })).toBeVisible();
 	});
 });
