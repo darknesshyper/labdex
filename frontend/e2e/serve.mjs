@@ -31,6 +31,11 @@ const dataDir = join(here, '.data', name);
 rmSync(dataDir, { recursive: true, force: true });
 mkdirSync(dataDir, { recursive: true });
 
+// A LABDEX_* variable from the developer's shell must not change what a server is.
+const inherited = Object.fromEntries(
+	Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('LABDEX_'))
+);
+
 const child = spawn(
 	'uv',
 	['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', port],
@@ -39,7 +44,7 @@ const child = spawn(
 		stdio: 'inherit',
 		shell: process.platform === 'win32',
 		env: {
-			...process.env,
+			...inherited,
 			LABDEX_DATA_DIR: dataDir,
 			LABDEX_CONFIG_FILE: join(dataDir, 'config.yaml'),
 			LABDEX_STATIC_DIR: build,
