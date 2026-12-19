@@ -246,6 +246,7 @@ class ConfigFile:
             for k in ENDPOINT_KEYS
             if k in specs and str(options.get(k) or "") != str(old_opts.get(k) or "")
         ]
+        dropped = []  # stored secrets that are not sent along to a changed host or URL
         for key in sorted({*old_opts, *data.secrets}):
             if not is_secret(data.type, key):
                 continue
@@ -253,14 +254,24 @@ class ConfigFile:
                 new = data.secrets[key]
                 if new is None or new == "":
                     continue  # removed
+                if key not in specs and key not in old_opts:
+                    # Like other extras, an unknown secret option is only kept or removed here.
+                    raise EditError(
+                        f"options.{key}: not a known option; add it to config.yaml by hand"
+                    )
                 options[key] = new
             elif key in old_opts and not moved:
                 options[key] = old_opts[key]
+            elif key in old_opts:
+                dropped.append(key)
         missing = [k for k, s in specs.items() if s.required and options.get(k) in (None, "")]
-        if missing and moved and found:
+        again = sorted({*dropped, *(missing if moved and found else [])})
+        if again:
+            # Optional passwords too: saving without them would silently change the source.
             raise EditError(
                 ", ".join(
-                    f"options.{k}: enter it again, {' and '.join(moved)} changed" for k in missing
+                    f"options.{k}: enter it again or remove it, {' and '.join(moved)} changed"
+                    for k in again
                 )
             )
         if missing:

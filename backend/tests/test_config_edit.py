@@ -86,7 +86,7 @@ def test_changed_host_or_url_needs_the_secret_again(client, cfg):
         payload = {**moved, "original": "pve"} if path.endswith("test") else moved
         r = (client.post if path.endswith("test") else client.put)(path, json=payload)
         assert r.status_code == 422
-        assert "token_value: enter it again, host changed" in r.json()["detail"]
+        assert "token_value: enter it again or remove it, host changed" in r.json()["detail"]
     assert "203.0.113.9" not in cfg.read_text()
 
     npm = data["sources"][1]
@@ -300,3 +300,37 @@ def test_masked_url_sent_back_keeps_the_stored_one(client, cfg):
     r = client.put("/api/config/sources/npm", json={**body, "options": npm["options"]})
     assert r.status_code == 200, r.text
     assert "admin:pw123@" in cfg.read_text()
+
+
+def test_changed_url_needs_optional_password_again(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace(
+            "# Height of my rack",
+            "  - name: dns\n    type: pihole\n    options:\n"
+            "      url: http://10.0.10.3\n      password: made-up-pw\n\n# Height of my rack",
+        )
+    )
+    data = _get(client)
+    dns = next(s for s in data["sources"] if s["name"] == "dns")
+    body = {"version": data["version"], "name": "dns", "type": "pihole"}
+    body["options"] = {**dns["options"], "url": "http://203.0.113.9"}
+    r = client.put("/api/config/sources/dns", json=body)
+    assert r.status_code == 422
+    assert "password: enter it again or remove it, url changed" in r.json()["detail"]
+    assert "203.0.113.9" not in cfg.read_text()
+
+    r = client.put("/api/config/sources/dns", json={**body, "secrets": {"password": None}})
+    assert r.status_code == 200, r.text
+    assert "made-up-pw" not in cfg.read_text()
+
+
+def test_unknown_secret_option_cannot_be_added(client, cfg):
+    data = _get(client)
+    pve = data["sources"][0]
+    body = {"version": data["version"], "name": "pve", "type": "proxmox"}
+    body["options"] = pve["options"]
+    body["secrets"] = {"custom_api_key": "made-up"}
+    r = client.put("/api/config/sources/pve", json=body)
+    assert r.status_code == 422
+    assert "custom_api_key: not a known option" in r.json()["detail"]
+    assert "custom_api_key" not in cfg.read_text()
