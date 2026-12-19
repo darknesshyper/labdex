@@ -17,6 +17,7 @@ import io
 import os
 import re
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Literal
 
@@ -182,7 +183,7 @@ class ConfigFile:
                 {
                     "name": entry.get("name"),
                     "type": stype,
-                    "enabled": entry.get("enabled", True) is not False,
+                    "enabled": not _is_off(entry.get("enabled", True)),
                     "options": options,
                     "secrets": secrets,
                 }
@@ -254,11 +255,13 @@ class ConfigFile:
                 new = data.secrets[key]
                 if new is None or new == "":
                     continue  # removed
-                if key not in specs and key not in old_opts:
+                if key not in specs:
                     # Like other extras, an unknown secret option is only kept or removed here.
-                    raise EditError(
-                        f"options.{key}: not a known option; add it to config.yaml by hand"
-                    )
+                    if key not in old_opts:
+                        raise EditError(
+                            f"options.{key}: not a known option; add it to config.yaml by hand"
+                        )
+                    new = old_opts[key]
                 options[key] = new
             elif key in old_opts and not moved:
                 options[key] = old_opts[key]
@@ -286,7 +289,13 @@ class ConfigFile:
                 entry.pop("enabled", None)
             else:
                 entry["enabled"] = False
-            if "options" in entry and isinstance(entry["options"], CommentedMap):
+            shared = any(
+                other is not entry
+                and isinstance(other, dict)
+                and other.get("options") is entry.get("options")
+                for other in self.sources()
+            )
+            if not shared and isinstance(entry.get("options"), CommentedMap):
                 _replace_keys(entry["options"], options)
             else:
                 entry["options"] = options
@@ -361,6 +370,11 @@ class ConfigFile:
         return SourceConfig(**yaml.safe_load(_dump({"x": found[1]}))["x"])
 
     def save(self, version: str) -> str:
+        # One save at a time: the version check and the write must not interleave.
+        with _SAVE_LOCK:
+            return self._save(version)
+
+    def _save(self, version: str) -> str:
         current = self.path.read_text(encoding="utf-8") if self.path.exists() else ""
         if hashlib.sha256(current.encode()).hexdigest()[:16] != version:
             raise Conflict()
@@ -374,6 +388,16 @@ class ConfigFile:
 
 
 # -- helpers ---------------------------------------------------------------------------
+_SAVE_LOCK = threading.Lock()
+
+
+def _is_off(value: Any) -> bool:
+    """False as the scan's YAML loader reads it: ruamel keeps YAML 1.1 "no"/"off" as text."""
+    if isinstance(value, str):
+        return value.strip().lower() in {"false", "no", "off", "n"}
+    return value is False
+
+
 def _dump(doc: Any) -> str:
     buf = io.StringIO()
     _yaml().dump(doc, buf)
@@ -418,7 +442,12 @@ def _put_tail_comment(node: Any, text: str) -> None:
         from ruamel.yaml.error import CommentMark
         from ruamel.yaml.tokens import CommentToken
 
-        mapping.ca.items[key] = [None, None, CommentToken("\n" + text, CommentMark(0), None), None]
+        item = mapping.ca.items.get(key)
+        kept = item[2] if item and len(item) > 2 and item[2] is not None else None
+        # Keep the end-of-line comment of the last key that _take_tail_comment left in place.
+        head = kept.value if kept is not None and kept.value.strip() else "\n"
+        token = CommentToken(head + text, CommentMark(0), None)
+        mapping.ca.items[key] = [None, None, token, None]
 
 
 def _plain(value: Any) -> Any:
@@ -519,10 +548,13 @@ def _atomic_write(path: Path, text: str, backup: str | None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
     if backup is not None:
-        bak = path.with_name(path.name + ".bak")
-        bak.write_text(backup, encoding="utf-8")
-        os.chmod(bak, mode)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".config-", suffix=".yaml")
+        # Via a temp file (created 0600): the old backup stays whole if this write fails.
+        _replace_with(path.with_name(path.name + ".bak"), backup, mode, ".config-bak-")
+    _replace_with(path, text, mode, ".config-")
+
+
+def _replace_with(path: Path, text: str, mode: int, prefix: str) -> None:
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=prefix, suffix=".yaml")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
@@ -555,10 +587,32 @@ def ssh_key(data_dir: Path, create: bool) -> dict[str, Any]:
         private.parent.mkdir(parents=True, exist_ok=True)
         os.chmod(private.parent, 0o700)
         fd = os.open(private, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(pem)
-        public.write_text(pub.decode() + " labdex\n", encoding="utf-8")
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(pem)
+            public.write_text(pub.decode() + " labdex\n", encoding="utf-8")
+        except BaseException:
+            # A half-written pair would block the next try: start over then.
+            private.unlink(missing_ok=True)
+            public.unlink(missing_ok=True)
+            raise
     if not private.exists():
         return {"exists": False, "path": str(private), "public_key": None}
+    if not public.exists() and create:
+        _write_public_half(private, public)
     pub_text = public.read_text(encoding="utf-8").strip() if public.exists() else None
     return {"exists": True, "path": str(private), "public_key": pub_text}
+
+
+def _write_public_half(private: Path, public: Path) -> None:
+    """Recreate id_ed25519.pub from the private key, for a pair that lost its public half."""
+    from cryptography.hazmat.primitives import serialization
+
+    try:
+        key = serialization.load_ssh_private_key(private.read_bytes(), password=None)
+    except (ValueError, TypeError, OSError):
+        return  # not a key Labdex can read; the UI then shows no public key
+    pub = key.public_key().public_bytes(
+        serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH
+    )
+    public.write_text(pub.decode() + " labdex\n", encoding="utf-8")

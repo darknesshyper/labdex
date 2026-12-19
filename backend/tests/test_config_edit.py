@@ -334,3 +334,76 @@ def test_unknown_secret_option_cannot_be_added(client, cfg):
     assert r.status_code == 422
     assert "custom_api_key: not a known option" in r.json()["detail"]
     assert "custom_api_key" not in cfg.read_text()
+
+
+def _put_pve(client, cfg, **extra):
+    data = _get(client)
+    body = {"version": data["version"], "name": "pve", "type": "proxmox"}
+    body["options"] = data["sources"][0]["options"]
+    body.update(extra)
+    return client.put("/api/config/sources/pve", json=body)
+
+
+def test_existing_unknown_secret_is_kept_not_changed(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace(
+            "      verify_ssl: false\n",
+            "      verify_ssl: false\n      custom_api_key: old-value\n",
+            1,
+        )
+    )
+    r = _put_pve(client, cfg, secrets={"custom_api_key": "changed"})
+    assert r.status_code == 200, r.text
+    assert settings.load_sources()[0].options["custom_api_key"] == "old-value"
+
+
+def test_disabled_as_yaml11_no_stays_disabled(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace("    type: proxmox\n", "    type: proxmox\n    enabled: no\n", 1)
+    )
+    data = _get(client)
+    assert data["sources"][0]["enabled"] is False
+    body = {"version": data["version"], "name": "pve", "type": "proxmox", "enabled": False}
+    body["options"] = data["sources"][0]["options"]
+    assert client.put("/api/config/sources/pve", json=body).status_code == 200
+    assert settings.load_sources()[0].enabled is False
+
+
+def test_edit_of_aliased_options_leaves_the_sibling_alone(client, cfg):
+    cfg.write_text(
+        "sources:\n"
+        "  - name: a\n    type: linux\n    options: &opts\n      host: h1\n      user: u\n"
+        "  - name: b\n    type: linux\n    options: *opts\n"
+    )
+    data = _get(client)
+    body = {"version": data["version"], "name": "a", "type": "linux"}
+    body["options"] = {**data["sources"][0]["options"], "user": "other"}
+    r = client.put("/api/config/sources/a", json=body)
+    assert r.status_code == 200, r.text
+    a, b = settings.load_sources()
+    assert a.options["user"] == "other" and b.options["user"] == "u"
+
+
+def test_inline_comment_of_last_key_survives_an_edit(client, cfg):
+    cfg.write_text(ORIGINAL.replace('${NPM_PASSWORD}"', '${NPM_PASSWORD}"  # keep this note', 1))
+    data = _get(client)
+    npm = data["sources"][1]
+    body = {"version": data["version"], "name": "npm", "type": "nginx_proxy_manager"}
+    body["options"] = {**npm["options"], "email": "docs@example.com"}
+    assert client.put("/api/config/sources/npm", json=body).status_code == 200
+    text = cfg.read_text()
+    assert "# keep this note" in text and "# Height of my rack" in text
+
+
+def test_backup_is_private_and_replaced_whole(client, cfg):
+    cfg.chmod(0o600)
+    assert _put_pve(client, cfg).status_code == 200
+    bak = cfg.parent / "config.yaml.bak"
+    assert bak.read_text() == ORIGINAL and bak.stat().st_mode & 0o777 == 0o600
+    assert not list(cfg.parent.glob(".config-*"))
+
+
+def test_ssh_key_lost_public_half_is_recreated(client, cfg):
+    key = client.post("/api/config/ssh-key").json()["public_key"]
+    (cfg.parent / "ssh" / "id_ed25519.pub").unlink()
+    assert client.post("/api/config/ssh-key").json()["public_key"] == key

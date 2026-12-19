@@ -109,27 +109,38 @@
 
 	let testing = $state(false);
 	let result = $state<SourceTest | { failed: string } | null>(null);
+	// The result belongs to the draft that was tested: an edit afterwards hides it, and a test
+	// still running for an older draft does not show its answer.
+	let tested = '';
 	async function test() {
 		testing = true;
 		result = null;
+		const d = draft();
+		const sig = JSON.stringify(d);
+		tested = sig;
+		let r: SourceTest | { failed: string };
 		try {
-			result = await api.testDraft(source?.name ?? null, draft());
+			r = await api.testDraft(source?.name ?? null, d);
 		} catch (err) {
-			result = { failed: (err as Error).message };
-		} finally {
-			testing = false;
+			r = { failed: (err as Error).message };
 		}
+		if (tested === sig && JSON.stringify(draft()) === sig) result = r;
+		testing = false;
 	}
+	$effect(() => {
+		const sig = JSON.stringify(draft());
+		if (sig !== tested) result = null;
+	});
 
 	let key = $state<SshKey | null>(null);
 	$effect(() => {
 		if (type === 'linux' && !key) api.sshKey().then((k) => (key = k)).catch(() => {});
 	});
-	// A new Linux source starts with the key Labdex keeps in its data folder, once; the field
-	// stays editable afterwards.
+	// A new Linux source, or one changed to Linux, starts with the key Labdex keeps in its data
+	// folder, once; the field stays editable afterwards.
 	let keyFilled = false;
 	$effect(() => {
-		if (!start && !keyFilled && type === 'linux' && key) {
+		if (start?.type !== 'linux' && !keyFilled && type === 'linux' && key) {
 			keyFilled = true;
 			values.key_file = key.path;
 		}

@@ -22,8 +22,14 @@
 	function load() {
 		return api
 			.sources()
-			.then((s) => (sources = s))
-			.catch((e: Error) => (error = e.message));
+			.then((s) => {
+				sources = s;
+				error = '';
+			})
+			.catch((e: Error) => {
+				sources = null;
+				error = e.message;
+			});
 	}
 
 	$effect(() => {
@@ -52,9 +58,14 @@
 	});
 
 	async function saved(view: ConfigView) {
+		// A test result describes the source as it was: drop it for the changed source.
+		const changed = editing && editing !== '_new' ? editing : confirmDelete;
+		if (changed) {
+			delete results[changed];
+			generation[changed] = (generation[changed] ?? 0) + 1;
+		}
 		config = { ...config, ...view };
 		editing = null;
-		error = '';
 		await load();
 	}
 
@@ -70,6 +81,25 @@
 	}
 
 	const configSource = (name: string) => config?.sources.find((c) => c.name === name) ?? null;
+
+	// When the status list cannot load (for example a ${VAR} that is not set), the sources from
+	// config.yaml still get their cards, so they can be fixed or removed here.
+	const cards = $derived<SourceStatus[] | null>(
+		sources ??
+			(error && config?.editable
+				? config.sources.map((c) => ({
+						name: c.name,
+						type: c.type,
+						enabled: c.enabled,
+						state: c.enabled ? 'unknown' : 'disabled',
+						last_success: null,
+						entities: 0,
+						error: null,
+						error_scan: null,
+						hint: null
+					}))
+				: null)
+	);
 
 	async function scan() {
 		scanning = true;
@@ -97,15 +127,19 @@
 		disabled: 'border-line-strong bg-surface-2 text-muted'
 	};
 
+	// Counts saves per source, so a test that was still running before a save is ignored.
+	const generation: Record<string, number> = {};
 	async function test(name: string) {
 		testing[name] = true;
+		const gen = generation[name] ?? 0;
+		let r: SourceTest | { failed: string };
 		try {
-			results[name] = await api.testSource(name);
+			r = await api.testSource(name);
 		} catch (e) {
-			results[name] = { failed: (e as Error).message };
-		} finally {
-			testing[name] = false;
+			r = { failed: (e as Error).message };
 		}
+		if ((generation[name] ?? 0) === gen) results[name] = r;
+		testing[name] = false;
 	}
 </script>
 
@@ -142,14 +176,17 @@
 {/if}
 
 {#if error}
-	<p class="text-sm text-red-700 dark:text-red-400" role="alert">{t('sources.load_failed', { error })}</p>
-{:else if sources && !sources.length}
+	<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">
+		{t('sources.load_failed', { error })}
+	</p>
+{/if}
+{#if cards && !cards.length}
 	<section class="card">
 		<p class="text-sm text-muted">
 			{config?.editable ? t('config.none_editable') : t('sources.none')}
 		</p>
 	</section>
-{:else if sources}
+{:else if cards}
 	{#if scanError}
 		<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{scanError}</p>
 	{/if}
@@ -169,7 +206,7 @@
 		</p>
 	{/if}
 	<ul class="space-y-4">
-		{#each sources as s (s.name)}
+		{#each cards as s (s.name)}
 			{@const r = results[s.name]}
 			<li class="card">
 				<div class="flex flex-wrap items-center gap-3">

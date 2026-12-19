@@ -172,3 +172,14 @@ def test_git_publish_retries_an_undelivered_push(tmp_path):
     touched = write_export({"README.md": "v2"}, work / "docs")
     assert git_publish(work / "docs", touched, "Update docs", push=True) == "unchanged"
     assert _git("log", "--format=%s", cwd=remote).count("Update docs") == 2
+
+
+def test_url_credentials_with_at_sign_in_password_are_masked_whole():
+    from app.core.masking import mask_url_credentials
+
+    out = mask_url_credentials("http://user@example.invalid:pa@ss@host.invalid:81/api x@y")
+    assert out == "http://********@host.invalid:81/api x@y"
+    assert (
+        mask_url_credentials("see https://host.invalid/a?b=c@d")
+        == "see https://host.invalid/a?b=c@d"
+    )
