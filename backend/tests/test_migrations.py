@@ -125,7 +125,7 @@ def test_scan_source_backfill(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     with engine.begin() as conn:
         command.upgrade(db.alembic_config(conn), "0001")
-        errors = json.dumps(["nas: timed out", "pve: KeyError: 'host'"])
+        errors = json.dumps(["nas: timed out", "pve: KeyError: 'host'", "lab: east: refused"])
         conn.execute(
             text(
                 "INSERT INTO scan (id, started_at, status, errors) VALUES "
@@ -137,6 +137,7 @@ def test_scan_source_backfill(tmp_path):
             text(
                 "INSERT INTO setting (key, value) VALUES "
                 "('source_last_ok:nas', '1'), ('source_last_ok:docker', '2'), "
+                "('source_last_ok:lab: east', '1'), "
                 "('source_last_ok:gone', '99'), ('scan_interval_hours', '6')"
             )
         )
@@ -146,8 +147,10 @@ def test_scan_source_backfill(tmp_path):
         ).all()
         settings = [r[0] for r in conn.execute(text("SELECT key FROM setting"))]
     assert rows == [
+        (1, "lab: east", "ok", None),
         (1, "nas", "ok", None),
         (2, "docker", "ok", None),
+        (2, "lab: east", "failed", "refused"),
         (2, "nas", "failed", "timed out"),
         (2, "pve", "failed", "KeyError: 'host'"),
     ]

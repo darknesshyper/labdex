@@ -41,12 +41,20 @@ def upgrade() -> None:
         batch_op.create_index(batch_op.f("ix_scansource_source"), ["source"], unique=False)
 
     conn = op.get_bind()
+    # Source names may contain ": " themselves, so match the longest name Labdex has seen.
+    known = {r[0] for r in conn.execute(sa.text("SELECT DISTINCT source FROM entity"))}
+    known |= {
+        r[0][len(LAST_OK_PREFIX) :]
+        for r in conn.execute(
+            sa.text("SELECT key FROM setting WHERE key LIKE :p"), {"p": LAST_OK_PREFIX + "%"}
+        )
+    }
     rows: dict[tuple[int, str], dict] = {}
     for scan_id, status, errors in conn.execute(
         sa.text("SELECT id, status, errors FROM scan WHERE status != 'running'")
     ):
         for text in _json_list(errors):
-            name, _, message = str(text).partition(": ")
+            name, message = _split_error(str(text), known)
             rows[(scan_id, name)] = {
                 "scan_id": scan_id,
                 "source": name,
@@ -68,6 +76,15 @@ def upgrade() -> None:
     if rows:
         op.bulk_insert(table, list(rows.values()))
     conn.execute(sa.text("DELETE FROM setting WHERE key LIKE :p"), {"p": LAST_OK_PREFIX + "%"})
+
+
+def _split_error(text: str, known: set[str]) -> tuple[str, str]:
+    """'<source>: <message>' -> (source, message), preferring the longest known source name."""
+    for name in sorted(known, key=len, reverse=True):
+        if text.startswith(name + ": "):
+            return name, text[len(name) + 2 :]
+    name, _, message = text.partition(": ")
+    return name, message
 
 
 def _json_list(value) -> list:

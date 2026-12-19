@@ -48,7 +48,7 @@ class Relation(SQLModel, table=True):
     scan_id: int = Field(foreign_key="scan.id", index=True)
     from_id: int = Field(foreign_key="entity.id")
     to_id: int = Field(foreign_key="entity.id")
-    type: str  # runs_on | routes_to | depends_on | member_of | resolves_to
+    type: str  # runs_on | routes_to | depends_on | member_of | resolves_to | mounts
 
 
 class Change(SQLModel, table=True):
