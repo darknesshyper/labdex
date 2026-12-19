@@ -9,25 +9,30 @@
 
 	let scanning = $state(false);
 	let scanDone = $state<number | null>(null);
+	let scanError = $state('');
 
 	function load() {
-		api
+		return api
 			.sources()
 			.then((s) => (sources = s))
 			.catch((e: Error) => (error = e.message));
 	}
 
-	$effect(load);
+	$effect(() => {
+		load();
+	});
 
 	async function scan() {
 		scanning = true;
+		scanDone = null;
+		scanError = '';
 		try {
 			const result = await api.scan();
-			scanDone = result.id;
+			await load();
 			results = {};
-			load();
+			scanDone = result.id;
 		} catch (e) {
-			error = (e as Error).message;
+			scanError = (e as Error).message;
 		} finally {
 			scanning = false;
 		}
@@ -63,6 +68,9 @@
 {:else if sources && !sources.length}
 	<section class="card"><p class="text-sm text-muted">{t('sources.none')}</p></section>
 {:else if sources}
+	{#if scanError}
+		<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{scanError}</p>
+	{/if}
 	{#if scanDone}
 		<p class="mb-4 text-sm text-emerald-700 dark:text-emerald-400" role="status">
 			{t('sources.scan_done', { id: scanDone })}
