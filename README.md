@@ -82,7 +82,7 @@ Without root, `ss` cannot see which process owns a port of another user, so some
 
 ### Compose files
 
-Docker only tells Labdex *where* a Compose file is, not what is in it. To show the file:
+Docker only tells Labdex *where* a Compose file is, not what is in it. Labdex can only read the files on the host it runs on; for other Docker hosts it documents containers, ports and images, but not the file content. To show the files on Labdex's own host:
 
 1. Mount the folder that holds your Compose projects read-only into Labdex (see the commented lines in `compose.example.yaml`).
 2. Tell Labdex how host paths map to that mount, per Docker source in `config.yaml`:

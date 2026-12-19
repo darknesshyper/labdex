@@ -211,7 +211,7 @@
   "compose_error": {
     "service_not_found": "This service is not defined in any of the Compose files that were read.",
     "no_file": "No Compose file is known for this project.",
-    "no_path_map": "This Docker source has no path_map in config.yaml. See the README, section \"Compose files\".",
+    "no_path_map": "Labdex can only read Compose files from the host it runs on, through a mounted folder and a path_map in config.yaml (README, section \"Compose files\"). If this project runs on another host, containers, ports and images are still documented, only the file content is missing.",
     "not_mounted": "No path_map entry matches this path. Check the host path on the left of path_map and the mount in compose.example.yaml.",
     "not_found": "The file does not exist at the mounted path.",
     "too_large": "The file is larger than 256 KB.",
