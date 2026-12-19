@@ -80,4 +80,7 @@ and relations; it must not write anything back. A good new source comes with:
 - Pull requests are squash-merged, so the history on `main` stays one commit per change.
 - Add a line to `CHANGELOG.md` under `[Unreleased]` for anything users will notice.
 
+Using an AI coding agent? Point it at [AGENTS.md](AGENTS.md); the same rules apply, and you
+are responsible for what you submit.
+
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
