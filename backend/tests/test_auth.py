@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app import auth
@@ -152,6 +154,6 @@ def test_login_client_uses_forwarded_for_only_from_trusted_proxies(monkeypatch):
 
 def test_failure_table_forgets_old_entries(monkeypatch):
     auth._failures.clear()
-    auth._failures["198.51.100.1"] = [0.0]
+    auth._failures["198.51.100.1"] = [time.monotonic() - auth.WINDOW - 1]
     auth._blocked("198.51.100.2")
     assert "198.51.100.1" not in auth._failures
