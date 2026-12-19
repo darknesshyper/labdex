@@ -241,6 +241,8 @@ class ConfigFile:
                 value = old  # the form sent back the masked URL it was shown
             if key == "key_file" and str(value) != str(old_opts.get(key)):
                 self._check_key_file(str(value))
+            if key == "path_map":
+                _check_path_map(value, old_opts.get(key))
             options[key] = _keep_style(old_opts.get(key), value)
         moved = [
             k
@@ -526,6 +528,24 @@ def _clean(spec: FieldSpec | None, key: str, value: Any) -> Any:
     return value
 
 
+# Where the folders with Compose files are mounted into Labdex (see "Compose files" in the README).
+HOSTFS = Path("/hostfs")
+
+
+def _check_path_map(value: Any, old: Any) -> None:
+    """A folder pair set from the UI must point under /hostfs, the read-only host mounts.
+
+    Labdex reads the Compose files Docker names through this map, so a pair like "/: /data"
+    would let it read config.yaml or the SSH key. Pairs already in config.yaml stay as they are.
+    """
+    kept = {str(k): str(v) for k, v in old.items()} if isinstance(old, dict) else {}
+    for src, dst in value.items():
+        if kept.get(str(src)) == str(dst):
+            continue
+        if not Path(os.path.normpath(str(dst))).is_relative_to(HOSTFS):
+            raise EditError(f"options.path_map: '{dst}' must be inside {HOSTFS}")
+
+
 def _fields(prefix: str, exc: ValidationError) -> str:
     return ", ".join(f"{prefix}.{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
 
@@ -615,4 +635,5 @@ def _write_public_half(private: Path, public: Path) -> None:
     pub = key.public_key().public_bytes(
         serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH
     )
-    public.write_text(pub.decode() + " labdex\n", encoding="utf-8")
+    # Atomic, so a failed write leaves no empty .pub that a retry would hand out.
+    _replace_with(public, pub.decode() + " labdex\n", 0o644, ".pub-")

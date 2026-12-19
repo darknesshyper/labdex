@@ -536,7 +536,7 @@
     },
     "help": {
       "address": "Lets Labdex link this host to its Proxmox VM or LXC.",
-      "path_map": "Host folder with Compose files and where it is mounted read-only in the Labdex container. Only for the host Labdex runs on.",
+      "path_map": "Host folder with Compose files and where it is mounted read-only in the Labdex container. Only for the host Labdex runs on. Set from here, the folder in the container must be under /hostfs.",
       "key_file": "Private key inside the container. Create one in “How to set this up”.",
       "verify_ssl": "Turn off for self-signed certificates on your LAN.",
       "trust_on_first_use": "Off refuses hosts whose key is not in data/ssh/known_hosts yet."

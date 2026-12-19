@@ -536,7 +536,7 @@
     },
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
-      "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft.",
+      "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
       "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt."

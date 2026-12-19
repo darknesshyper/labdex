@@ -407,3 +407,34 @@ def test_ssh_key_lost_public_half_is_recreated(client, cfg):
     key = client.post("/api/config/ssh-key").json()["public_key"]
     (cfg.parent / "ssh" / "id_ed25519.pub").unlink()
     assert client.post("/api/config/ssh-key").json()["public_key"] == key
+
+
+def test_path_map_from_the_ui_must_point_under_hostfs(client, cfg):
+    data = _get(client)
+    body = {"version": data["version"], "name": "d", "type": "docker"}
+    body["options"] = {"url": "tcp://10.0.10.21:2375", "path_map": {"/": "/data"}}
+    r = client.put("/api/config/sources/_new", json=body)
+    assert r.status_code == 422 and "must be inside /hostfs" in r.json()["detail"]
+    body["options"]["path_map"] = {"/srv": "/hostfs/../data"}
+    assert client.put("/api/config/sources/_new", json=body).status_code == 422
+
+
+def test_draft_linux_test_keeps_known_hosts_untouched(client, cfg, monkeypatch):
+    import app.api.config_routes as routes
+
+    seen = {}
+
+    def fake(source):
+        seen["file"] = source.options["known_hosts_file"]
+        with open(seen["file"], "a") as fh:
+            fh.write("host ssh-ed25519 AAAA\n")
+        return {"ok": True, "seconds": 0}
+
+    monkeypatch.setattr(routes, "test_source", fake)
+    known = cfg.parent / "ssh" / "known_hosts"
+    known.parent.mkdir()
+    known.write_text("old\n")
+    body = {"original": None, "name": "h", "type": "linux", "options": {"host": "h1", "user": "u"}}
+    r = client.post("/api/config/test", json=body)
+    assert r.status_code == 200, r.text
+    assert seen["file"] != str(known) and known.read_text() == "old\n"

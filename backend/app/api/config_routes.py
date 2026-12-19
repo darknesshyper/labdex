@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -136,6 +139,17 @@ def test_unsaved(body: SourceTest) -> dict[str, Any]:
         source.options = expand_env(source.options, f"source {source.name}")
     except ConfigError as exc:
         raise HTTPException(422, str(exc)) from None
+    if source.type == "linux":
+        # A draft test must not decide lasting SSH trust: it records host keys in a copy.
+        with tempfile.TemporaryDirectory() as tmp:
+            known = Path(
+                source.options.get("known_hosts_file") or settings.data_dir / "ssh" / "known_hosts"
+            )
+            trial = Path(tmp) / "known_hosts"
+            if known.is_file():
+                shutil.copyfile(known, trial)
+            source.options = {**source.options, "known_hosts_file": str(trial)}
+            return test_source(source)
     return test_source(source)
 
 

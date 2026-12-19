@@ -184,8 +184,8 @@ With a login (or `LABDEX_CONFIG_EDIT=true`) the same page adds, edits and delete
 
 - Labdex writes every change back to `config.yaml`. Comments and order stay, the previous file is kept as `config.yaml.bak`, and a change is refused if the file was edited by hand since the page loaded it.
 - Each source type has a form and a **How to set this up** box with the commands to run on the other side (Proxmox token, socket proxy, SSH user, sudoers rule). For Linux hosts Labdex can create its own SSH key and fills the public key into those commands.
-- Passwords and tokens are write-only: the page only shows whether one is stored. To keep them out of the file, write `${VARIABLE}` as the value and set that variable in the container; Labdex reads it at scan time. This works for password and token options only, and not for Labdex's own `LABDEX_*` variables. When you change a source's host or URL, enter its password or token again; the stored one is not sent to a new address. From the UI, key files and the export folder must lie in the data directory, and options the form does not know can only be added in `config.yaml`.
-- **Test connection** in the form tests the source as typed, before saving. No restart is needed: the next scan reads the new file.
+- Passwords and tokens are write-only: the page only shows whether one is stored. To keep them out of the file, write `${VARIABLE}` as the value and set that variable in the container; Labdex reads it at scan time. This works for password and token options only, and not for Labdex's own `LABDEX_*` variables. When you change a source's host or URL, enter its password or token again; the stored one is not sent to a new address. From the UI, key files and the export folder must lie in the data directory, Compose folders must be mounted under `/hostfs`, and options the form does not know can only be added in `config.yaml`.
+- **Test connection** in the form tests the source as typed, before saving. For a Linux host it does not add the host key to `known_hosts`; the first scan does. No restart is needed: the next scan reads the new file.
 
 ### Scans and history
 
