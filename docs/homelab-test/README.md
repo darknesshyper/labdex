@@ -11,6 +11,7 @@ On a Docker host in your homelab (for example a Debian VM):
 ```sh
 mkdir -p ~/labdex-test/data/ssh && cd ~/labdex-test
 # copy compose.yaml here and config.yaml to data/config.yaml
+sudo chown -R 1000:1000 data   # Labdex runs as user id 1000 in the image
 docker compose pull && docker compose up -d
 ```
 

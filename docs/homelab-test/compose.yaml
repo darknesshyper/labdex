@@ -2,6 +2,7 @@
 # Run this on one Docker host in your homelab (for example a Debian VM):
 #   mkdir -p ~/labdex-test/data/ssh && cd ~/labdex-test
 #   copy compose.yaml and config.yaml from docs/homelab-test/ in here, config.yaml into data/
+#   sudo chown -R 1000:1000 data      # Labdex runs as user id 1000 in the image
 #   docker compose pull && docker compose up -d
 # Then open http://<this-host>:8000
 services:
