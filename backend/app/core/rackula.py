@@ -92,6 +92,9 @@ def distinct_hosts(
     )
 
 
+UNITS_PER_U = 6
+
+
 def build_layout(hosts: list[tuple[Entity, dict[str, Any]]], height: int = 42) -> dict[str, Any]:
     height = max(height, len(hosts), 1)
     device_types, devices = [], []
@@ -115,7 +118,9 @@ def build_layout(hosts: list[tuple[Entity, dict[str, Any]]], height: int = 42) -
                     uuid.uuid5(NAMESPACE, f"{entity.source}/{entity.kind}/{entity.external_id}")
                 ),
                 "device_type": slug,
-                "position": height - i,
+                # Rackula stores positions in internal units, 6 per U (UNITS_PER_U):
+                # U40 is 240. A plain U number would land at U7.
+                "position": (height - i) * UNITS_PER_U,
                 "face": "front",
                 "name": entity.name[:100],
                 "notes": _notes(entity.kind, attrs),
@@ -129,17 +134,19 @@ def build_layout(hosts: list[tuple[Entity, dict[str, Any]]], height: int = 42) -
             "schema_version": "1.0",
         },
         "name": "Homelab (from Labdex)",
-        "rack": {
-            "id": "rack-0",
-            "name": "Homelab",
-            "height": height,
-            "width": 19,
-            "desc_units": False,
-            "form_factor": "4-post-cabinet",
-            "starting_unit": 1,
-            "position": 0,
-            "devices": devices,
-        },
+        "racks": [
+            {
+                "id": "rack-0",
+                "name": "Homelab",
+                "height": height,
+                "width": 19,
+                "desc_units": False,
+                "form_factor": "4-post-cabinet",
+                "starting_unit": 1,
+                "position": 0,
+                "devices": devices,
+            }
+        ],
         "device_types": device_types,
         "settings": {"display_mode": "label", "show_labels_on_images": False},
     }

@@ -19,16 +19,16 @@ def test_layout_stacks_hosts_from_the_top():
         ),
     ]
     layout = build_layout(hosts, height=12)
-    rack = layout["rack"]
+    rack = layout["racks"][0]
     assert rack["height"] == 12 and rack["width"] == 19
-    assert [d["position"] for d in rack["devices"]] == [12, 11]
+    assert [d["position"] for d in rack["devices"]] == [72, 66]  # U12, U11 in 6ths of a U
     assert rack["devices"][0]["notes"].startswith("8 CPUs; 32 GiB RAM")
     slugs = {t["slug"] for t in layout["device_types"]}
     assert {d["device_type"] for d in rack["devices"]} == slugs
     assert all(t["category"] == "server" and t["u_height"] == 1 for t in layout["device_types"])
     assert layout["metadata"]["schema_version"] == "1.0"
     # Same machine, same placement id on the next export.
-    assert build_layout(hosts)["rack"]["devices"][0]["id"] == rack["devices"][0]["id"]
+    assert build_layout(hosts)["racks"][0]["devices"][0]["id"] == rack["devices"][0]["id"]
 
 
 def test_rack_grows_to_fit():
@@ -36,7 +36,7 @@ def test_rack_grows_to_fit():
         (Entity(id=i, source="s", kind="node", external_id=str(i), name=f"n{i}"), {})
         for i in range(5)
     ]
-    assert build_layout(hosts, height=2)["rack"]["height"] == 5
+    assert build_layout(hosts, height=2)["racks"][0]["height"] == 5
 
 
 def test_rackula_download_on_demo(client):
@@ -46,7 +46,7 @@ def test_rackula_download_on_demo(client):
         assert zf.namelist() == ["homelab/homelab.yaml"]
         layout = yaml.safe_load(zf.read("homelab/homelab.yaml"))
     # Only pve1 is physical: docker-01 and adguard run on guests.
-    assert [d["name"] for d in layout["rack"]["devices"]] == ["pve1"]
+    assert [d["name"] for d in layout["racks"][0]["devices"]] == ["pve1"]
     assert client.get("/api/export/rackula.zip", params={"height": 0}).status_code == 422
 
 
