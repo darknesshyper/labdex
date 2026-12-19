@@ -7,12 +7,31 @@
 	let testing = $state<Record<string, boolean>>({});
 	let results = $state<Record<string, SourceTest | { failed: string }>>({});
 
-	$effect(() => {
+	let scanning = $state(false);
+	let scanDone = $state<number | null>(null);
+
+	function load() {
 		api
 			.sources()
 			.then((s) => (sources = s))
 			.catch((e: Error) => (error = e.message));
-	});
+	}
+
+	$effect(load);
+
+	async function scan() {
+		scanning = true;
+		try {
+			const result = await api.scan();
+			scanDone = result.id;
+			results = {};
+			load();
+		} catch (e) {
+			error = (e as Error).message;
+		} finally {
+			scanning = false;
+		}
+	}
 
 	const date = (s: string) => new Date(s).toLocaleString(i18n.locale);
 
@@ -44,6 +63,11 @@
 {:else if sources && !sources.length}
 	<section class="card"><p class="text-sm text-muted">{t('sources.none')}</p></section>
 {:else if sources}
+	{#if scanDone}
+		<p class="mb-4 text-sm text-emerald-700 dark:text-emerald-400" role="status">
+			{t('sources.scan_done', { id: scanDone })}
+		</p>
+	{/if}
 	<ul class="space-y-4">
 		{#each sources as s (s.name)}
 			{@const r = results[s.name]}
@@ -66,7 +90,10 @@
 				</p>
 				{#if s.error}
 					<div class="mt-2 text-sm">
-						<p class="text-red-700 dark:text-red-400"><code class="break-all">{s.error}</code></p>
+						<p class="text-red-700 dark:text-red-400">
+							{#if s.error_scan}{t('sources.error_from', { id: s.error_scan })}{/if}
+							<code class="break-all">{s.error}</code>
+						</p>
 						{#if s.hint}<p class="mt-1 text-muted">{t(`sources.hint.${s.hint}`)}</p>{/if}
 					</div>
 				{/if}
@@ -84,6 +111,17 @@
 										.map(([k, n]) => `${t(`kind.${k}`)}: ${n}`)
 										.join(' · ')}
 								</p>
+							{/if}
+							{#if s.state !== 'ok'}
+								<div class="mt-2 flex flex-wrap items-center gap-3">
+									<p class="text-muted">{t('sources.rescan')}</p>
+									<button
+										class="btn border border-line-strong hover:bg-surface-2 disabled:opacity-50"
+										onclick={scan}
+										disabled={scanning}
+										>{scanning ? t('sources.scanning') : t('sources.scan_now')}</button
+									>
+								</div>
 							{/if}
 						{:else}
 							<p class="text-red-700 dark:text-red-400">

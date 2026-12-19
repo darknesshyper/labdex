@@ -397,7 +397,12 @@
       "refused": "Nothing answers on that port. Check host, port and that the service listens on that address.",
       "timeout": "No answer in time. Check firewall rules and that Labdex can reach that network.",
       "not_found": "The address answers, but the path or file was not found. Check the URL or file path."
-    }
+    },
+    "error_from": "From scan {id}:",
+    "rescan": "The status above is from the last scan. Run a new scan to update it.",
+    "scan_now": "Scan now",
+    "scanning": "Scanning…",
+    "scan_done": "Scan {id} finished."
   },
   "setup": {
     "title": "Welcome to Labdex",

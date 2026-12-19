@@ -87,6 +87,7 @@ def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[st
                 "last_success": last_ok_scan.started_at if last_ok_scan else None,
                 "entities": entities,
                 "error": error,
+                "error_scan": latest.id if latest and error is not None else None,
                 "hint": hint_for(error) if error else None,
             }
         )

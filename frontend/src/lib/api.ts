@@ -191,6 +191,8 @@ export type SourceStatus = {
   last_success: string | null;
   entities: number;
   error: string | null;
+  /** The scan the error comes from. */
+  error_scan: number | null;
   hint: string | null;
 };
 

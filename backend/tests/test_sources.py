@@ -28,6 +28,8 @@ def test_status_reports_ok_error_and_unknown(tmp_path, session):
     assert rows["good"]["last_success"] is not None
     assert rows["bad"]["state"] == "error"
     assert rows["bad"]["hint"] == "not_found"
+    assert rows["bad"]["error_scan"] is not None  # the UI says which scan failed
+    assert rows["good"]["error_scan"] is None
     assert rows["new"]["state"] == "unknown"
     assert rows["off"]["state"] == "disabled"
     assert "s3cret" not in str(rows)

@@ -397,7 +397,12 @@
       "refused": "Auf dem Port antwortet nichts. Prüfe Host, Port und ob der Dienst auf dieser Adresse lauscht.",
       "timeout": "Keine Antwort in der Zeit. Prüfe Firewall-Regeln und ob Labdex dieses Netz erreicht.",
       "not_found": "Die Adresse antwortet, aber Pfad oder Datei gibt es nicht. Prüfe URL oder Dateipfad."
-    }
+    },
+    "error_from": "Aus Scan {id}:",
+    "rescan": "Der Status oben stammt aus dem letzten Scan. Starte einen neuen Scan, um ihn zu aktualisieren.",
+    "scan_now": "Jetzt scannen",
+    "scanning": "Scannt…",
+    "scan_done": "Scan {id} abgeschlossen."
   },
   "setup": {
     "title": "Willkommen bei Labdex",

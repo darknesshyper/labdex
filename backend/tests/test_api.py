@@ -39,3 +39,10 @@ def test_container_detail_includes_its_compose_service(client):
         client.get(f"/api/entities/{traefik['id']}").json()["compose_service"]["reason"]
         == "not_mounted"
     )
+
+
+def test_trigger_scan_returns_the_scan(client):
+    # The UI shows "Scan {id} finished" from this response.
+    body = client.post("/api/scans").json()
+    assert isinstance(body.get("id"), int)
+    assert body.get("status") in {"ok", "partial", "failed"}

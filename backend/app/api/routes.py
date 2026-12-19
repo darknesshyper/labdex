@@ -238,6 +238,7 @@ def trigger_scan(session: SessionDep) -> Scan:
     scan = run_scan(session, sources)
     export_after_scan(session, settings.load_export)
     prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
+    session.refresh(scan)  # the commits above expired it; unloaded it serializes as {}
     return scan
 
 
