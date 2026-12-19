@@ -54,7 +54,26 @@ def size_gb(value: str) -> float | None:
     return round(gb, 2)
 
 
+# Properties whose names look secret but are plain flags (`pre-enrolled-keys=1` on EFI disks).
+SAFE_PROPS = {"pre-enrolled-keys"}
+
+
+def _mask_value(value: str) -> str:
+    """Mask a `key=value,key=value` config string per property, so a masked value cannot
+    swallow the properties after it."""
+    return ",".join(
+        part if part.split("=", 1)[0] in SAFE_PROPS else mask_text(part)
+        for part in value.split(",")
+    )
+
+
+def is_cloudinit(value: str) -> bool:
+    return "cloudinit" in value.split(",", 1)[0]
+
+
 def is_cdrom(value: str) -> bool:
+    if is_cloudinit(value):
+        return False  # the cloud-init drive is needed to deliver ipconfig/ciuser
     return "media=cdrom" in value or value.startswith("none,") or value == "none"
 
 
@@ -67,6 +86,8 @@ def disk_for_create(value: str) -> str | None:
     storage, sep, _ = volume.partition(":")
     if not sep:
         return None
+    if is_cloudinit(value):
+        return f"{storage}:cloudinit"
     size = size_gb(value)
     rest = [o for o in options.split(",") if o and not o.startswith("size=")]
     if size is None:
@@ -79,7 +100,10 @@ def guest_details(kind: str, config: dict[str, Any]) -> dict[str, Any]:
     """The parts of a guest config a rebuild needs, grouped, secrets masked."""
     disk_re = VM_DISK if kind == "vm" else LXC_DISK
     keys = VM_KEYS if kind == "vm" else LXC_KEYS
-    clean = {k: mask_text(str(v)) for k, v in config.items()}
+    clean = {
+        k: mask_text(str(v)) if k == "description" else _mask_value(str(v))
+        for k, v in config.items()
+    }
     disks = []
     for k in _sorted_keys(clean, disk_re):
         v = clean[k]
@@ -127,10 +151,14 @@ def create_command(kind: str, vmid: str, details: dict[str, Any]) -> str:
     return " \\\n  ".join([" ".join(parts[: len(head)]), *parts[len(head) :]])
 
 
-def backup_jobs_for(vmid: str, jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Scheduled backup jobs (`/cluster/backup`) that include this guest."""
+def backup_jobs_for(
+    vmid: str, jobs: list[dict[str, Any]], node: str | None = None
+) -> list[dict[str, Any]]:
+    """Scheduled backup jobs (`/cluster/backup`) that include this guest on `node`."""
     found = []
     for job in jobs:
+        if node and job.get("node") and job.get("node") != node:
+            continue  # the job only backs up guests on another node
         listed = {s.strip() for s in str(job.get("vmid") or "").split(",") if s.strip()}
         excluded = {s.strip() for s in str(job.get("exclude") or "").split(",") if s.strip()}
         if job.get("all") in (1, "1", True):

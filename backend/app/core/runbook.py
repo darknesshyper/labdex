@@ -332,7 +332,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     device=key,
                     value=value,
                 )
-            if has_active_backup(guest["backup_jobs"]) is False:
+            if has_active_backup(guest["backup_jobs"]) is not True:
                 task(
                     "proxmox_backup",
                     "proxmox_backup",

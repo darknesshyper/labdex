@@ -175,7 +175,7 @@ class ProxmoxCollector:
                             "guest": details,
                             "backup_jobs": None
                             if backup_jobs is None
-                            else backup_jobs_for(vmid, backup_jobs),
+                            else backup_jobs_for(vmid, backup_jobs, node["node"]),
                             "snapshots": self._snapshots(guest_api),
                         },
                     )

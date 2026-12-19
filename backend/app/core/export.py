@@ -307,7 +307,8 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         kind = "VM" if book["host"]["kind"] == "vm" else "LXC"
         lines += ["", f"## Recreate the {kind} in Proxmox", ""]
         if g.get("notes"):
-            lines += [f"> {line}" for line in str(g["notes"]).splitlines()] + [""]
+            # Proxmox notes are rendered literally: no links or images from the notes field.
+            lines += [_fence(str(g["notes"]), "text"), ""]
         lines += [
             RECREATE_NOTE,
             "",

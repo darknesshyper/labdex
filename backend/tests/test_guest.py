@@ -111,3 +111,23 @@ def test_has_active_backup_needs_an_enabled_certain_job():
     assert has_active_backup([{"enabled": False, "certain": True}]) is False
     assert has_active_backup([{"enabled": True, "certain": False}]) is False
     assert has_active_backup([{"enabled": True, "certain": True}]) is True
+
+
+def test_efi_disk_and_cloudinit_drive_survive_into_the_command():
+    config = {
+        "efidisk0": "local-lvm:vm-101-disk-1,efitype=4m,pre-enrolled-keys=1,size=4M",
+        "ide2": "local-lvm:vm-101-cloudinit,media=cdrom",
+        "ide0": "local:iso/debian.iso,media=cdrom",
+        "ipconfig0": "ip=dhcp",
+    }
+    d = guest_details("vm", config)
+    assert [x["key"] for x in d["disks"]] == ["efidisk0", "ide2"]  # install ISO left out
+    cmd = create_command("vm", "101", d)
+    assert "--efidisk0 local-lvm:1,efitype=4m,pre-enrolled-keys=1" in cmd
+    assert "--ide2 local-lvm:cloudinit" in cmd
+
+
+def test_backup_job_on_another_node_does_not_count():
+    jobs = [{"id": "a", "all": 1, "node": "pve-a"}, {"id": "b", "all": 1}]
+    assert [j["id"] for j in backup_jobs_for("101", jobs, "pve-b")] == ["b"]
+    assert [j["id"] for j in backup_jobs_for("101", jobs, "pve-a")] == ["a", "b"]
