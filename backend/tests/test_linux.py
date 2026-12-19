@@ -2,6 +2,7 @@ from app.collectors.base import CollectedEntity
 from app.collectors.linux import (
     FACTS_SCRIPT,
     LinuxCollector,
+    facts_script,
     mask_unit_line,
     parse_cat,
     parse_facts,
@@ -164,3 +165,11 @@ def test_matcher_chains_docker_host_to_linux_host_to_vm():
     assert (("nas", "linux_host", "nas01"), ("pve", "vm", "101"), "runs_on") in links
     assert (("dock", "docker_host", "nas01"), ("nas", "linux_host", "nas01"), "runs_on") in links
     assert len(links) == 2
+
+
+def test_sudo_ss_is_opt_in():
+    assert "sudo" not in FACTS_SCRIPT
+    script = facts_script(True)
+    assert "sudo -n /usr/bin/ss -tlnpH" in script and script.count(
+        "@@LABDEX@@"
+    ) == FACTS_SCRIPT.count("@@LABDEX@@")

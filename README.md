@@ -64,7 +64,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 
 ### Linux hosts (SSH)
 
-For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
+For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** (one optional rule, see below) and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
 
 1. Create a key in the data folder: `ssh-keygen -t ed25519 -N "" -f data/ssh/id_ed25519`
 2. On each host:
@@ -78,7 +78,14 @@ For services that run directly on a host (systemd), Labdex logs in over SSH as a
 
 What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
 
-Without root, `ss` cannot see which process owns a port of another user, so some services show no ports. The host's port list is always complete.
+Without root, `ss` cannot see which process owns a port of another user, so services running as root show no ports. The host's port list is always complete. To link ports to every service, allow exactly one read-only command through sudo and set `sudo_ss: true` on the source:
+
+```bash
+echo 'labdex ALL=(root) NOPASSWD: /usr/bin/ss -tlnpH' | sudo tee /etc/sudoers.d/labdex
+sudo chmod 440 /etc/sudoers.d/labdex
+```
+
+Labdex calls `sudo -n`, so it never waits for a password and falls back to the plain call if the rule is missing.
 
 ### Compose files
 
