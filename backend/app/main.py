@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
+from app.api.config_routes import router as config_router
 from app.api.routes import router
 from app.auth import AuthMiddleware
 from app.auth import router as auth_router
@@ -58,6 +59,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Labdex", version=VERSION, lifespan=lifespan)
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
+app.include_router(config_router)
 app.include_router(router)
 
 static_dir = settings.static_dir or Path(__file__).resolve().parents[2] / "frontend" / "build"
