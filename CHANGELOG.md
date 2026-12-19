@@ -13,6 +13,10 @@ All notable changes to Labdex are listed here. The format follows
 - Password and token options written as `${VARIABLE}` in `config.yaml` are read from the environment; on the sources page only `${LABDEX_SECRET_*}` variables can be entered (#119).
 - Labdex can create its own SSH key for Linux sources and shows the setup commands per source type (#119).
 
+### Fixed
+- Only one scan runs at a time; "Scan now" during a running scan says so instead of
+  starting a second one (#128).
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

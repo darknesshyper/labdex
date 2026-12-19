@@ -29,6 +29,7 @@
     "title": "Changes",
     "scan_now": "Scan now",
     "scanning": "Scanning…",
+    "scan_running": "Another scan is still running. Try again when it has finished.",
     "scan_failed": "Scan {id} failed",
     "scan_partial": "Scan {id} partly failed",
     "none": "No changes.",
@@ -428,6 +429,7 @@
     "rescan": "The status above is from the last scan. Run a new scan to update it.",
     "scan_now": "Scan now",
     "scanning": "Scanning…",
+    "scan_running": "Another scan is still running. Try again when it has finished.",
     "scan_done": "Scan {id} finished."
   },
   "setup": {

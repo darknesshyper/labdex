@@ -13,9 +13,7 @@ from app.api.routes import router
 from app.auth import AuthMiddleware
 from app.auth import router as auth_router
 from app.config import ConfigError, settings
-from app.core.export import export_after_scan
-from app.core.retention import prune_scans
-from app.core.scan import run_scan
+from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.schedule import Schedule
 from app.db import DataDirError, get_engine, init_db
 from app.version import VERSION
@@ -30,10 +28,12 @@ def scheduled_scan() -> None:
         log.error("Scheduled scan skipped: %s", exc)
         return
     with Session(get_engine()) as session:
-        scan = run_scan(session, sources)
+        try:
+            scan = run_pipeline(session, sources)
+        except ScanRunning:
+            log.info("Scheduled scan skipped: another scan is still running")
+            return
         log.info("Scan %s finished: %s", scan.id, scan.status)
-        export_after_scan(session, settings.load_export)
-        prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
 
 
 @asynccontextmanager

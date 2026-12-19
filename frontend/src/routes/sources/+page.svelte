@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		api,
+		ApiError,
 		type ConfigSchema,
 		type ConfigView,
 		type SourceStatus,
@@ -110,7 +111,8 @@
 			results = {};
 			scanDone = result;
 		} catch (e) {
-			scanError = (e as Error).message;
+			scanError =
+				e instanceof ApiError && e.status === 409 ? t('sources.scan_running') : (e as Error).message;
 		} finally {
 			scanning = false;
 		}
