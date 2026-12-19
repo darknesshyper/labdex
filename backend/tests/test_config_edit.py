@@ -62,16 +62,43 @@ def test_edit_keeps_comments_and_untouched_secret(client, cfg):
         "version": data["version"],
         "name": "pve",
         "type": "proxmox",
-        "options": {**data["sources"][0]["options"], "host": "10.0.10.6"},
+        "options": {**data["sources"][0]["options"], "user": "docs@pve"},
     }
     r = client.put("/api/config/sources/pve", json=body)
     assert r.status_code == 200, r.text
     text = cfg.read_text()
     assert "# My homelab" in text and "# Height of my rack" in text and "# the cluster" in text
-    assert "host: 10.0.10.6" in text
+    assert "user: docs@pve" in text
     assert 'token_value: "s3cr3t-token"' in text
     assert (cfg.parent / "config.yaml.bak").read_text() == ORIGINAL
     assert settings.load_sources()[0].options["token_value"] == "s3cr3t-token"
+
+
+def test_changed_host_or_url_needs_the_secret_again(client, cfg):
+    data = _get(client)
+    moved = {
+        "version": data["version"],
+        "name": "pve",
+        "type": "proxmox",
+        "options": {**data["sources"][0]["options"], "host": "203.0.113.9"},
+    }
+    for path in ("/api/config/sources/pve", "/api/config/test"):
+        payload = {**moved, "original": "pve"} if path.endswith("test") else moved
+        r = (client.post if path.endswith("test") else client.put)(path, json=payload)
+        assert r.status_code == 422
+        assert "token_value: enter it again or remove it, host changed" in r.json()["detail"]
+    assert "203.0.113.9" not in cfg.read_text()
+
+    npm = data["sources"][1]
+    body = {"version": data["version"], **{k: npm[k] for k in ("name", "type")}}
+    body["options"] = {**npm["options"], "url": "http://203.0.113.9:81"}
+    assert client.put("/api/config/sources/npm", json=body).status_code == 422
+
+    r = client.put(
+        "/api/config/sources/pve", json={**moved, "secrets": {"token_value": "typed-again"}}
+    )
+    assert r.status_code == 200, r.text
+    assert settings.load_sources()[0].options["token_value"] == "typed-again"
 
 
 def test_add_rename_delete_and_secret_change(client, cfg):
@@ -147,10 +174,11 @@ def test_rack_and_export_sections(client, cfg):
     assert r.status_code == 200
     assert settings.load_rack().height == 18 and "# Height of my rack" in cfg.read_text()
     v = r.json()["version"]
-    value = {"dir": "/data/docs", "git": {"commit": True, "push": False, "message": "m"}}
+    docs = str(cfg.parent / "docs")
+    value = {"dir": docs, "git": {"commit": True, "push": False, "message": "m"}}
     r = client.put("/api/config/export", json={"version": v, "value": value})
     assert r.status_code == 200
-    assert str(settings.load_export().dir) == "/data/docs"
+    assert str(settings.load_export().dir) == docs
     r = client.put("/api/config/export", json={"version": r.json()["version"], "value": None})
     assert settings.load_export() is None
 
@@ -200,3 +228,109 @@ def test_new_source_goes_above_trailing_comments(client, cfg):
     text = cfg.read_text()
     assert "# - name: caddy" in text and "# Height of my rack" in text
     assert settings.load_sources() == [] and settings.load_rack().height == 12
+
+
+def test_env_refs_only_in_secret_options_and_never_labdex_vars(client, cfg, monkeypatch):
+    from app.config import ConfigError, expand_env
+
+    monkeypatch.setenv("LABDEX_PASSWORD", "login-password")
+    with pytest.raises(ConfigError, match="only allowed in password and token options"):
+        expand_env({"address": "${NPM_PASSWORD}"}, "s")
+    with pytest.raises(ConfigError, match="LABDEX_"):
+        expand_env({"password": "${LABDEX_PASSWORD}"}, "s")
+    assert expand_env({"password": "${NPM_PASSWORD}"}, "s") == {"password": "from-env"}
+
+
+def test_unknown_options_cannot_be_set_from_the_ui(client, cfg):
+    data = _get(client)
+    linux = {
+        "version": data["version"],
+        "name": "fredy",
+        "type": "linux",
+        "options": {"host": "10.0.10.30", "user": "labdex", "known_hosts_file": "/x/labdex.db"},
+    }
+    r = client.put("/api/config/sources/_new", json=linux)
+    assert r.status_code == 422 and "known_hosts_file" in r.json()["detail"]
+
+    linux["options"] = {"host": "10.0.10.30", "user": "labdex", "key_file": "/etc/shadow"}
+    r = client.put("/api/config/sources/_new", json=linux)
+    assert r.status_code == 422 and "key_file" in r.json()["detail"]
+
+    linux["options"]["key_file"] = str(cfg.parent / "ssh" / "id_ed25519")
+    assert client.put("/api/config/sources/_new", json=linux).status_code == 200
+
+
+def test_hand_written_extras_are_kept_but_not_changed(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace(
+            "      verify_ssl: false\n", "      verify_ssl: false\n      extra: kept\n", 1
+        )
+    )
+    data = _get(client)
+    pve = data["sources"][0]
+    body = {"version": data["version"], "name": "pve", "type": "proxmox"}
+    r = client.put(
+        "/api/config/sources/pve", json={**body, "options": {**pve["options"], "extra": "changed"}}
+    )
+    assert r.status_code == 200
+    assert settings.load_sources()[0].options["extra"] == "kept"
+
+
+def test_export_dir_from_the_ui_only_inside_the_data_dir(client, cfg):
+    v = _get(client)["version"]
+    value = {"dir": "/etc", "git": {"commit": True, "push": False, "message": "m"}}
+    r = client.put("/api/config/export", json={"version": v, "value": value})
+    assert r.status_code == 422 and "export.dir" in r.json()["detail"]
+
+
+def test_config_is_not_readable_without_edit_right(client, cfg, monkeypatch):
+    cfg.write_text(ORIGINAL.replace("http://10.0.10.21:81", "http://admin:pw123@10.0.10.21:81"))
+    assert "pw123" not in str(_get(client))
+    monkeypatch.setattr(settings, "config_edit", False)
+    data = _get(client)
+    assert data["sources"] == [] and "10.0.10.5" not in str(data)
+    assert client.get("/api/config/ssh-key").status_code == 403
+
+
+def test_masked_url_sent_back_keeps_the_stored_one(client, cfg):
+    cfg.write_text(ORIGINAL.replace("http://10.0.10.21:81", "http://admin:pw123@10.0.10.21:81"))
+    data = _get(client)
+    npm = data["sources"][1]
+    body = {"version": data["version"], "name": "npm", "type": npm["type"]}
+    r = client.put("/api/config/sources/npm", json={**body, "options": npm["options"]})
+    assert r.status_code == 200, r.text
+    assert "admin:pw123@" in cfg.read_text()
+
+
+def test_changed_url_needs_optional_password_again(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace(
+            "# Height of my rack",
+            "  - name: dns\n    type: pihole\n    options:\n"
+            "      url: http://10.0.10.3\n      password: made-up-pw\n\n# Height of my rack",
+        )
+    )
+    data = _get(client)
+    dns = next(s for s in data["sources"] if s["name"] == "dns")
+    body = {"version": data["version"], "name": "dns", "type": "pihole"}
+    body["options"] = {**dns["options"], "url": "http://203.0.113.9"}
+    r = client.put("/api/config/sources/dns", json=body)
+    assert r.status_code == 422
+    assert "password: enter it again or remove it, url changed" in r.json()["detail"]
+    assert "203.0.113.9" not in cfg.read_text()
+
+    r = client.put("/api/config/sources/dns", json={**body, "secrets": {"password": None}})
+    assert r.status_code == 200, r.text
+    assert "made-up-pw" not in cfg.read_text()
+
+
+def test_unknown_secret_option_cannot_be_added(client, cfg):
+    data = _get(client)
+    pve = data["sources"][0]
+    body = {"version": data["version"], "name": "pve", "type": "proxmox"}
+    body["options"] = pve["options"]
+    body["secrets"] = {"custom_api_key": "made-up"}
+    r = client.put("/api/config/sources/pve", json=body)
+    assert r.status_code == 422
+    assert "custom_api_key: not a known option" in r.json()["detail"]
+    assert "custom_api_key" not in cfg.read_text()

@@ -25,7 +25,15 @@ from pydantic import BaseModel, Field, ValidationError
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from app.config import ConfigError, ExportConfig, RackConfig, Settings, SourceConfig
+from app.config import (
+    SECRET_OPTION,
+    ConfigError,
+    ExportConfig,
+    RackConfig,
+    Settings,
+    SourceConfig,
+)
+from app.core.masking import mask_url_credentials
 
 FieldKind = Literal["text", "secret", "bool", "int", "map"]
 
@@ -85,15 +93,16 @@ SCHEMA: dict[str, list[FieldSpec]] = {
     ],
 }
 
-# Options that are secret whatever the type, also in hand-written entries.
-_SECRET_KEY = re.compile(r"pass|secret|token_value|api_?key|token$", re.IGNORECASE)
+# Options that say where a source lives. Stored secrets are only reused while these stay the
+# same; otherwise a changed host would receive the old password.
+ENDPOINT_KEYS = ("host", "url")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$")
 _ENV_REF = re.compile(r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$")
 
 
 def is_secret(source_type: str, key: str) -> bool:
     spec = next((f for f in SCHEMA.get(source_type, []) if f.key == key), None)
-    return (spec is not None and spec.kind == "secret") or bool(_SECRET_KEY.search(key))
+    return (spec is not None and spec.kind == "secret") or bool(SECRET_OPTION.search(key))
 
 
 class Conflict(Exception):
@@ -126,6 +135,7 @@ class ConfigFile:
 
     def __init__(self, settings: Settings):
         self.path = settings.config_file
+        self.data_dir = settings.data_dir
         self.text = self.path.read_text(encoding="utf-8") if self.path.exists() else ""
         self.version = hashlib.sha256(self.text.encode()).hexdigest()[:16]
         try:
@@ -167,7 +177,7 @@ class ConfigFile:
                     env = isinstance(v, str) and bool(_ENV_REF.match(v))
                     secrets[str(k)] = {"set": v not in (None, ""), "env": v if env else None}
                 else:
-                    options[str(k)] = _plain(v)
+                    options[str(k)] = _mask_free(_plain(v))
             out.append(
                 {
                     "name": entry.get("name"),
@@ -206,17 +216,37 @@ class ConfigFile:
             old_opts = {}  # a new type starts clean, secrets of another API make no sense
         specs = {f.key: f for f in SCHEMA[data.type]}
         options = CommentedMap()
-        # Known fields in schema order, then any hand-written extras the UI sent back.
+        # Known fields in schema order, then hand-written extras. Extras can be kept or removed
+        # here but not set or changed: options like known_hosts_file or path_map name files
+        # Labdex reads or writes, so only someone who can edit config.yaml decides them.
         for key in [*specs, *[k for k in data.options if k not in specs]]:
             spec = specs.get(key)
             if spec and spec.kind == "secret" or is_secret(data.type, key):
                 continue
             if key not in data.options:
                 continue
+            if spec is None:
+                if key not in old_opts:
+                    raise EditError(
+                        f"options.{key}: not a known option; add it to config.yaml by hand"
+                    )
+                options[key] = old_opts[key]
+                continue
             value = _clean(spec, key, data.options[key])
             if value is None:
                 continue
+            old = old_opts.get(key)
+            if isinstance(old, str) and old != value and value == mask_url_credentials(old):
+                value = old  # the form sent back the masked URL it was shown
+            if key == "key_file" and str(value) != str(old_opts.get(key)):
+                self._check_key_file(str(value))
             options[key] = _keep_style(old_opts.get(key), value)
+        moved = [
+            k
+            for k in ENDPOINT_KEYS
+            if k in specs and str(options.get(k) or "") != str(old_opts.get(k) or "")
+        ]
+        dropped = []  # stored secrets that are not sent along to a changed host or URL
         for key in sorted({*old_opts, *data.secrets}):
             if not is_secret(data.type, key):
                 continue
@@ -224,10 +254,26 @@ class ConfigFile:
                 new = data.secrets[key]
                 if new is None or new == "":
                     continue  # removed
+                if key not in specs and key not in old_opts:
+                    # Like other extras, an unknown secret option is only kept or removed here.
+                    raise EditError(
+                        f"options.{key}: not a known option; add it to config.yaml by hand"
+                    )
                 options[key] = new
-            elif key in old_opts:
+            elif key in old_opts and not moved:
                 options[key] = old_opts[key]
+            elif key in old_opts:
+                dropped.append(key)
         missing = [k for k, s in specs.items() if s.required and options.get(k) in (None, "")]
+        again = sorted({*dropped, *(missing if moved and found else [])})
+        if again:
+            # Optional passwords too: saving without them would silently change the source.
+            raise EditError(
+                ", ".join(
+                    f"options.{k}: enter it again or remove it, {' and '.join(moved)} changed"
+                    for k in again
+                )
+            )
         if missing:
             raise EditError(", ".join(f"options.{k}: required" for k in missing))
 
@@ -261,6 +307,12 @@ class ConfigFile:
             if tail:
                 _put_tail_comment(entry, tail)
 
+    def _check_key_file(self, value: str) -> None:
+        """A key file the UI sets must lie in the data directory (data/ssh/ by default)."""
+        root = self.data_dir.resolve()
+        if not Path(value).resolve().is_relative_to(root):
+            raise EditError(f"options.key_file: must be inside the data directory ({root})")
+
     def delete_source(self, name: str) -> None:
         found = self.find(name)
         if not found:
@@ -284,6 +336,17 @@ class ConfigFile:
         except ValidationError as exc:
             raise EditError(_fields(key, exc)) from None
         current = self.doc.get(key)
+        if key == "export":
+            # Labdex writes into this folder and runs git there. From the UI it can only be a
+            # folder in the data directory; anywhere else is set in config.yaml by hand.
+            old_dir = current.get("dir") if isinstance(current, dict) else None
+            new_dir = str(value.get("dir") or "")
+            root = self.data_dir.resolve()
+            if new_dir != str(old_dir or "") and not Path(new_dir).resolve().is_relative_to(root):
+                raise EditError(
+                    f"export.dir: must be inside the data directory ({root}); "
+                    "set other folders in config.yaml by hand"
+                )
         if isinstance(current, CommentedMap):
             _replace_keys(current, _to_map(value))
         else:
@@ -386,6 +449,17 @@ def _replace_keys(target: CommentedMap, new: CommentedMap | dict) -> None:
             _replace_keys(target[k], v)
         else:
             target[k] = v
+
+
+def _mask_free(value: Any) -> Any:
+    """Credentials in URLs (`http://user:pw@host`) are hidden in what the UI reads."""
+    if isinstance(value, str):
+        return mask_url_credentials(value)
+    if isinstance(value, dict):
+        return {k: _mask_free(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_mask_free(v) for v in value]
+    return value
 
 
 def _keep_style(old: Any, new: Any) -> Any:

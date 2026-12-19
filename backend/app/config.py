@@ -24,17 +24,32 @@ def _fields(exc: ValidationError) -> str:
 _ENV_REF = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 
 
+# Option names that hold a secret, whatever the source type (also in hand-written entries).
+SECRET_OPTION = re.compile(r"pass|secret|token_value|api_?key|token$", re.IGNORECASE)
+
+
 def expand_env(options: dict[str, Any], where: str) -> dict[str, Any]:
-    """Replace option values written as ${VAR} with that environment variable (issue #119)."""
+    """Replace secret option values written as ${VAR} with that environment variable (#119).
+
+    Only secret options are expanded: a variable in a plain option would end up in the
+    database and the UI. Labdex's own LABDEX_* variables (the login password among them) are
+    never handed to a source."""
     out = {}
     for key, value in options.items():
         m = _ENV_REF.match(value) if isinstance(value, str) else None
         if m:
-            if m.group(1) not in os.environ:
+            var = m.group(1)
+            if not SECRET_OPTION.search(str(key)):
                 raise ConfigError(
-                    f"{where}: options.{key}: environment variable {m.group(1)} is not set"
+                    f"{where}: options.{key}: ${{...}} is only allowed in password and token options"
                 )
-            value = os.environ[m.group(1)]
+            if var.upper().startswith("LABDEX_"):
+                raise ConfigError(
+                    f"{where}: options.{key}: LABDEX_* variables cannot be used in a source"
+                )
+            if var not in os.environ:
+                raise ConfigError(f"{where}: options.{key}: environment variable {var} is not set")
+            value = os.environ[var]
         out[key] = value
     return out
 

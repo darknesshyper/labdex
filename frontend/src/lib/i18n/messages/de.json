@@ -499,7 +499,7 @@
     "export_title": "Markdown-Export",
     "export_intro": "Die Doku nach jedem Scan als Markdown schreiben.",
     "export_dir": "Ordner",
-    "export_dir_hint": "Ein leerer Ordner, in den Labdex schreiben darf, oder ein Ordner in einem Git-Klon. Leer lassen schaltet den Export aus.",
+    "export_dir_hint": "Ein Ordner im Datenverzeichnis (zum Beispiel /data/docs), leer oder in einem Git-Klon. Andere Ordner lassen sich nur in der config.yaml eintragen. Leer lassen schaltet den Export aus.",
     "export_commit": "Nach jedem Export in Git committen",
     "export_push": "Nach dem Commit pushen (nutzt Remote und SSH-Schlüssel des Klons)",
     "export_message": "Commit-Nachricht",

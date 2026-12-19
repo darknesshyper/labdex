@@ -68,6 +68,17 @@ def get_config() -> dict[str, Any]:
     """config.yaml for the settings forms. Secrets only as set / not set."""
     if settings.demo:
         return {"editable": False, "demo": True, "sources": [], "export": {}, "rack": {}}
+    if not settings.config_editable:
+        # Hosts, user names and e-mail addresses only for those who may edit them.
+        return {
+            "editable": False,
+            "demo": False,
+            "auth": settings.auth,
+            "version": _load().version,
+            "sources": [],
+            "export": {},
+            "rack": {},
+        }
     return _view()
 
 
@@ -130,6 +141,7 @@ def test_unsaved(body: SourceTest) -> dict[str, Any]:
 
 @router.get("/ssh-key")
 def get_ssh_key() -> dict[str, Any]:
+    _editable()
     return ssh_key(settings.data_dir, create=False)
 
 
