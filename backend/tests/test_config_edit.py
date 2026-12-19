@@ -1,0 +1,202 @@
+"""Editing config.yaml from the web UI (issue #119)."""
+
+import pytest
+
+from app.config import settings
+
+ORIGINAL = """\
+# My homelab
+sources:
+  - name: pve
+    type: proxmox
+    options:
+      host: 10.0.10.5   # the cluster
+      user: labdex@pve
+      token_name: labdex
+      token_value: "s3cr3t-token"
+      verify_ssl: false
+  - name: npm
+    type: nginx_proxy_manager
+    options:
+      url: http://10.0.10.21:81
+      email: labdex@example.com
+      password: "${NPM_PASSWORD}"
+
+# Height of my rack
+rack:
+  height: 12
+"""
+
+
+@pytest.fixture
+def cfg(client, tmp_path, monkeypatch):
+    path = tmp_path / "config.yaml"
+    path.write_text(ORIGINAL)
+    monkeypatch.setattr(settings, "demo", False)
+    monkeypatch.setattr(settings, "config_file", path)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "config_edit", True)
+    monkeypatch.setenv("NPM_PASSWORD", "from-env")
+    return path
+
+
+def _get(client):
+    r = client.get("/api/config")
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_view_never_returns_secrets(client, cfg):
+    data = _get(client)
+    assert "s3cr3t" not in str(data) and "from-env" not in str(data)
+    pve = data["sources"][0]
+    assert pve["options"]["host"] == "10.0.10.5"
+    assert pve["secrets"] == {"token_value": {"set": True, "env": None}}
+    assert data["sources"][1]["secrets"]["password"] == {"set": True, "env": "${NPM_PASSWORD}"}
+    assert data["editable"] is True and data["rack"] == {"height": 12}
+
+
+def test_edit_keeps_comments_and_untouched_secret(client, cfg):
+    data = _get(client)
+    body = {
+        "version": data["version"],
+        "name": "pve",
+        "type": "proxmox",
+        "options": {**data["sources"][0]["options"], "host": "10.0.10.6"},
+    }
+    r = client.put("/api/config/sources/pve", json=body)
+    assert r.status_code == 200, r.text
+    text = cfg.read_text()
+    assert "# My homelab" in text and "# Height of my rack" in text and "# the cluster" in text
+    assert "host: 10.0.10.6" in text
+    assert 'token_value: "s3cr3t-token"' in text
+    assert (cfg.parent / "config.yaml.bak").read_text() == ORIGINAL
+    assert settings.load_sources()[0].options["token_value"] == "s3cr3t-token"
+
+
+def test_add_rename_delete_and_secret_change(client, cfg):
+    v = _get(client)["version"]
+    new = {
+        "version": v,
+        "name": "docker-01",
+        "type": "docker",
+        "options": {"url": "tcp://10.0.10.21:2375", "path_map": {"/srv": "/hostfs/srv"}},
+    }
+    r = client.put("/api/config/sources/_new", json=new)
+    assert r.status_code == 200, r.text
+    v = r.json()["version"]
+    assert [s.name for s in settings.load_sources()] == ["pve", "npm", "docker-01"]
+    assert settings.load_sources()[2].options["path_map"] == {"/srv": "/hostfs/srv"}
+
+    r = client.put(
+        "/api/config/sources/pve",
+        json={
+            "version": v,
+            "name": "pve-cluster",
+            "type": "proxmox",
+            "options": {"host": "h", "user": "u@pve", "token_name": "t"},
+            "secrets": {"token_value": "new-token"},
+        },
+    )
+    assert r.status_code == 200, r.text
+    v = r.json()["version"]
+    pve = settings.load_sources()[0]
+    assert pve.name == "pve-cluster" and pve.options["token_value"] == "new-token"
+    assert "verify_ssl" not in pve.options  # left out of the form: removed
+
+    r = client.delete(f"/api/config/sources/npm?version={v}")
+    assert r.status_code == 200
+    assert [s.name for s in settings.load_sources()] == ["pve-cluster", "docker-01"]
+
+
+def test_conflict_when_file_changed_on_disk(client, cfg):
+    v = _get(client)["version"]
+    cfg.write_text(ORIGINAL + "\n# edited by hand\n")
+    r = client.delete(f"/api/config/sources/npm?version={v}")
+    assert r.status_code == 409
+    assert "edited by hand" in cfg.read_text()
+
+
+def test_invalid_input_is_refused_without_writing(client, cfg):
+    v = _get(client)["version"]
+    for body in (
+        {"name": "pve", "type": "docker", "options": {"url": "x"}},  # duplicate name
+        {"name": "bad name!", "type": "docker", "options": {"url": "x"}},
+        {"name": "x", "type": "nope", "options": {}},
+        {"name": "x", "type": "proxmox", "options": {"host": "h"}},  # required missing
+        {"name": "x", "type": "linux", "options": {"host": "h", "user": "u", "port": "abc"}},
+    ):
+        r = client.put("/api/config/sources/_new", json={"version": v, **body})
+        assert r.status_code == 422, body
+    assert cfg.read_text() == ORIGINAL
+
+
+def test_read_only_without_login_or_opt_in(client, cfg, monkeypatch):
+    monkeypatch.setattr(settings, "config_edit", False)
+    assert _get(client)["editable"] is False
+    v = _get(client)["version"]
+    assert client.delete(f"/api/config/sources/npm?version={v}").status_code == 403
+    assert client.post("/api/config/ssh-key").status_code == 403
+
+
+def test_rack_and_export_sections(client, cfg):
+    v = _get(client)["version"]
+    r = client.put("/api/config/rack", json={"version": v, "value": {"height": 0}})
+    assert r.status_code == 422
+    r = client.put("/api/config/rack", json={"version": v, "value": {"height": 18}})
+    assert r.status_code == 200
+    assert settings.load_rack().height == 18 and "# Height of my rack" in cfg.read_text()
+    v = r.json()["version"]
+    value = {"dir": "/data/docs", "git": {"commit": True, "push": False, "message": "m"}}
+    r = client.put("/api/config/export", json={"version": v, "value": value})
+    assert r.status_code == 200
+    assert str(settings.load_export().dir) == "/data/docs"
+    r = client.put("/api/config/export", json={"version": r.json()["version"], "value": None})
+    assert settings.load_export() is None
+
+
+def test_creates_missing_file(client, cfg):
+    cfg.unlink()
+    data = _get(client)
+    assert data["exists"] is False
+    body = {"version": data["version"], "name": "d", "type": "docker", "options": {"url": "u"}}
+    assert client.put("/api/config/sources/_new", json=body).status_code == 200
+    assert cfg.stat().st_mode & 0o777 == 0o600
+    assert settings.load_sources()[0].name == "d"
+
+
+def test_ssh_key_public_half_only(client, cfg):
+    assert client.get("/api/config/ssh-key").json()["exists"] is False
+    key = client.post("/api/config/ssh-key").json()
+    assert key["public_key"].startswith("ssh-ed25519 ")
+    assert "PRIVATE" not in str(key)
+    private = cfg.parent / "ssh" / "id_ed25519"
+    assert private.stat().st_mode & 0o777 == 0o600
+    assert client.post("/api/config/ssh-key").json()["public_key"] == key["public_key"]
+
+
+def test_env_reference_missing_is_a_config_error(cfg, monkeypatch):
+    monkeypatch.delenv("NPM_PASSWORD")
+    from app.config import ConfigError
+
+    with pytest.raises(ConfigError, match="NPM_PASSWORD"):
+        settings.load_sources()
+
+
+def test_new_source_goes_above_trailing_comments(client, cfg):
+    cfg.write_text(
+        ORIGINAL.replace("\n# Height", "  # - name: caddy\n  #   type: caddy\n\n# Height")
+    )
+    v = _get(client)["version"]
+    body = {"version": v, "name": "d", "type": "docker", "options": {"url": "u"}}
+    assert client.put("/api/config/sources/_new", json=body).status_code == 200
+    text = cfg.read_text()
+    assert text.index("- name: d") < text.index("# - name: caddy") < text.index("# Height")
+    v = _get(client)["version"]
+    for name in ("d", "npm", "pve"):
+        r = client.delete(f"/api/config/sources/{name}?version={v}")
+        assert r.status_code == 200, r.text
+        v = r.json()["version"]
+    text = cfg.read_text()
+    assert "# - name: caddy" in text and "# Height of my rack" in text
+    assert settings.load_sources() == [] and settings.load_rack().height == 12

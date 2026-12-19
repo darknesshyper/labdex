@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -17,6 +19,24 @@ class ConfigError(ValueError):
 def _fields(exc: ValidationError) -> str:
     # Only where and what, never the input value: it may be a password.
     return ", ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+
+
+_ENV_REF = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
+
+
+def expand_env(options: dict[str, Any], where: str) -> dict[str, Any]:
+    """Replace option values written as ${VAR} with that environment variable (issue #119)."""
+    out = {}
+    for key, value in options.items():
+        m = _ENV_REF.match(value) if isinstance(value, str) else None
+        if m:
+            if m.group(1) not in os.environ:
+                raise ConfigError(
+                    f"{where}: options.{key}: environment variable {m.group(1)} is not set"
+                )
+            value = os.environ[m.group(1)]
+        out[key] = value
+    return out
 
 
 class SourceConfig(BaseModel):
@@ -60,6 +80,9 @@ class Settings(BaseSettings):
     # Scans older than this are deleted unless still needed (0 keeps all). See retention.py.
     keep_scans_days: int = 180
     keep_scans_min: int = 30
+
+    # Edit config.yaml from the web UI without login (issue #119). With login it is always on.
+    config_edit: bool = False
 
     # Login (see app/auth.py): none, password or proxy (forward-auth header).
     auth: Literal["none", "password", "proxy"] = "none"
@@ -115,6 +138,7 @@ class Settings(BaseSettings):
                 raise ConfigError(
                     f"{self.config_file}: source {i} must be a mapping with name and type (text keys)"
                 )
+            sources[-1].options = expand_env(sources[-1].options, f"{self.config_file}: source {i}")
         names = [s.name for s in sources]
         if dupes := sorted({n for n in names if names.count(n) > 1}):
             raise ConfigError(
@@ -139,6 +163,10 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: 'rack' must be a mapping") from None
         except ValidationError as exc:
             raise ConfigError(f"{self.config_file}: rack: {_fields(exc)}") from None
+
+    @property
+    def config_editable(self) -> bool:
+        return not self.demo and (self.auth != "none" or self.config_edit)
 
     def config_status(self) -> dict[str, Any]:
         """What the first-run screen needs to know (issue #74). No option values."""

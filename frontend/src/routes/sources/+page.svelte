@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { api, type SourceStatus, type SourceTest } from '#lib/api.js';
+	import {
+		api,
+		type ConfigSchema,
+		type ConfigView,
+		type SourceStatus,
+		type SourceTest
+	} from '#lib/api.js';
+	import ConfigSections from '#lib/components/ConfigSections.svelte';
+	import SourceForm from '#lib/components/SourceForm.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 
 	let sources = $state<SourceStatus[] | null>(null);
@@ -21,6 +29,47 @@
 	$effect(() => {
 		load();
 	});
+
+	// Editing config.yaml (issue #119). Only offered when the backend allows it.
+	let config = $state<ConfigView | null>(null);
+	let schema = $state<ConfigSchema | null>(null);
+	let configError = $state('');
+	let editing = $state<string | null>(null); // a source name, or '_new'
+	let confirmDelete = $state<string | null>(null);
+	let deleteError = $state('');
+
+	function loadConfig() {
+		return Promise.all([api.config(), api.configSchema()])
+			.then(([c, sc]) => {
+				config = c;
+				schema = sc;
+				configError = '';
+			})
+			.catch((e: Error) => (configError = e.message));
+	}
+	$effect(() => {
+		loadConfig();
+	});
+
+	async function saved(view: ConfigView) {
+		config = { ...config, ...view };
+		editing = null;
+		error = '';
+		await load();
+	}
+
+	async function remove(name: string) {
+		if (!config) return;
+		deleteError = '';
+		try {
+			await saved(await api.deleteSource(name, config.version));
+			confirmDelete = null;
+		} catch (e) {
+			deleteError = (e as Error).message;
+		}
+	}
+
+	const configSource = (name: string) => config?.sources.find((c) => c.name === name) ?? null;
 
 	async function scan() {
 		scanning = true;
@@ -60,13 +109,46 @@
 	}
 </script>
 
-<h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('sources.title')}</h1>
+<div class="mb-2 flex flex-wrap items-center gap-3">
+	<h1 class="text-2xl font-semibold tracking-tight">{t('sources.title')}</h1>
+	{#if config?.editable && schema && editing !== '_new'}
+		<button class="btn btn-primary ml-auto" onclick={() => (editing = '_new')}>
+			{t('config.add')}
+		</button>
+	{/if}
+</div>
 <p class="mb-6 text-sm text-muted">{t('sources.intro')}</p>
+
+{#if config && !config.editable && !config.demo}
+	<p class="mb-4 rounded-md border border-line bg-surface-2 p-3 text-sm text-muted">
+		{t('config.read_only')}
+	</p>
+{/if}
+{#if configError}
+	<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{configError}</p>
+{/if}
+
+{#if editing === '_new' && schema && config}
+	<section class="card mb-6">
+		<h2 class="mb-4 font-medium">{t('config.add')}</h2>
+		<SourceForm
+			{schema}
+			source={null}
+			version={config.version}
+			onsaved={saved}
+			oncancel={() => (editing = null)}
+		/>
+	</section>
+{/if}
 
 {#if error}
 	<p class="text-sm text-red-700 dark:text-red-400" role="alert">{t('sources.load_failed', { error })}</p>
 {:else if sources && !sources.length}
-	<section class="card"><p class="text-sm text-muted">{t('sources.none')}</p></section>
+	<section class="card">
+		<p class="text-sm text-muted">
+			{config?.editable ? t('config.none_editable') : t('sources.none')}
+		</p>
+	</section>
 {:else if sources}
 	{#if scanError}
 		<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{scanError}</p>
@@ -94,13 +176,53 @@
 					<h2 class="font-medium">{s.name}</h2>
 					<span class="text-sm text-muted">{s.type}</span>
 					<span class="rounded border px-1.5 text-xs {badge[s.state]}">{t(`sources.state.${s.state}`)}</span>
-					<button
-						class="btn ml-auto border border-line-strong hover:bg-surface-2 disabled:opacity-50"
-						onclick={() => test(s.name)}
-						disabled={testing[s.name] || !s.enabled}
-						>{testing[s.name] ? t('sources.testing') : t('sources.test')}</button
-					>
+					<div class="ml-auto flex flex-wrap gap-2">
+						<button
+							class="btn border border-line-strong hover:bg-surface-2 disabled:opacity-50"
+							onclick={() => test(s.name)}
+							disabled={testing[s.name] || !s.enabled}
+							>{testing[s.name] ? t('sources.testing') : t('sources.test')}</button
+						>
+						{#if config?.editable && configSource(s.name)}
+							<button
+								class="btn border border-line-strong hover:bg-surface-2"
+								onclick={() => (editing = editing === s.name ? null : s.name)}
+								aria-expanded={editing === s.name}>{t('config.edit')}</button
+							>
+							{#if confirmDelete === s.name}
+								<button
+									class="btn border border-red-400 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60"
+									onclick={() => remove(s.name)}>{t('config.delete_confirm')}</button
+								>
+								<button class="btn text-muted hover:bg-surface-2" onclick={() => (confirmDelete = null)}
+									>{t('config.cancel')}</button
+								>
+							{:else}
+								<button
+									class="btn text-muted hover:bg-surface-2"
+									onclick={() => {
+										confirmDelete = s.name;
+										deleteError = '';
+									}}>{t('config.delete')}</button
+								>
+							{/if}
+						{/if}
+					</div>
 				</div>
+				{#if confirmDelete === s.name && deleteError}
+					<p class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">{deleteError}</p>
+				{/if}
+				{#if editing === s.name && schema && config}
+					<div class="mt-4 border-t border-line pt-4">
+						<SourceForm
+							{schema}
+							source={configSource(s.name)}
+							version={config.version}
+							onsaved={saved}
+							oncancel={() => (editing = null)}
+						/>
+					</div>
+				{/if}
 				<p class="mt-2 text-sm text-muted">
 					{s.last_success
 						? t('sources.last_success', { date: date(s.last_success), count: s.entities })
@@ -152,4 +274,8 @@
 			</li>
 		{/each}
 	</ul>
+{/if}
+
+{#if config?.editable}
+	<ConfigSections {config} onsaved={(v) => (config = { ...config, ...v })} />
 {/if}
