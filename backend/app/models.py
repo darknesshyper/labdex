@@ -48,7 +48,7 @@ class Relation(SQLModel, table=True):
     scan_id: int = Field(foreign_key="scan.id", index=True)
     from_id: int = Field(foreign_key="entity.id")
     to_id: int = Field(foreign_key="entity.id")
-    type: str  # runs_on | exposes | routes_to | mounts | member_of
+    type: str  # runs_on | routes_to | depends_on | member_of | resolves_to
 
 
 class Change(SQLModel, table=True):
@@ -104,3 +104,17 @@ class RunbookSnapshot(SQLModel, table=True):
     # Entity ids of everything that ran on the host, to recognise it when its guest is missing.
     members: list[int] = Field(default_factory=list, sa_column=Column(JSON))
     book: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+
+
+class ScanSource(SQLModel, table=True):
+    """What one scan got from one source (#131): read or failed, with how much and how long."""
+
+    __table_args__ = (UniqueConstraint("scan_id", "source"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    scan_id: int = Field(foreign_key="scan.id", index=True)
+    source: str = Field(index=True)
+    status: str  # ok | failed
+    error: str | None = None
+    entities: int | None = None  # None for rows carried over from before this table existed
+    seconds: float | None = None

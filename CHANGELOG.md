@@ -7,6 +7,11 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The result of each source is stored per scan (status, error, number of items, duration);
+  the database is migrated on startup. Source names containing ": " no longer confuse
+  which runbooks count as complete (#131).
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

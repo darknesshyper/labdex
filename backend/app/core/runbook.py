@@ -24,6 +24,7 @@ from sqlmodel import Session, select
 from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.masking import MASK, mask_text
+from app.core.source_results import failed_sources
 from app.models import Entity, EntitySnapshot, Relation, RunbookSnapshot, RunbookTask, Scan
 
 GUEST_KINDS = ("vm", "lxc")
@@ -426,13 +427,6 @@ def all_runbooks(session: Session) -> list[dict[str, Any]]:
     return [build_runbook(inv, h, stored_tasks(session, h.id)) for h in inv.hosts()]
 
 
-def failed_sources(scan: Scan | None) -> set[str]:
-    """Names of the sources a scan could not read. Errors are stored as "<source>: <message>"."""
-    if scan is None or scan.status == "ok":
-        return set()
-    return {e.split(": ", 1)[0] for e in scan.errors or []}
-
-
 def host_sources(inv: Inventory, host_id: int) -> list[str]:
     """The sources that contribute to a host's runbook: everything that runs on it, and the
     domains that route to it."""
@@ -477,7 +471,7 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
     inv = Inventory(session)
     if inv.scan is None:
         return []
-    failed = failed_sources(inv.scan)
+    failed = failed_sources(session, inv.scan)
     kept = {s.host_id: s for s in session.exec(select(RunbookSnapshot))}
     now = datetime.now(UTC)
     books: list[dict[str, Any]] = []
