@@ -135,7 +135,7 @@
 		</ul>
 	</div>
 
-	<section class="card h-fit">
+	<section class="card h-fit min-w-0">
 		<h2 class="card-title">{t('schedule.title')}</h2>
 		<form onsubmit={saveSchedule} class="flex items-end gap-2">
 			<label class="flex-1 text-sm">

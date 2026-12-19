@@ -211,7 +211,7 @@
 			{/if}
 		</div>
 
-		<div class="space-y-6">
+		<div class="min-w-0 space-y-6">
 			{#if detail.findings.length}
 				<section class="card border-amber-300 dark:border-amber-900/60">
 					<h2 class="card-title">{t('security.title')}</h2>

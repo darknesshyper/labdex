@@ -188,7 +188,7 @@
 			{/if}
 		</div>
 
-		<div>
+		<div class="min-w-0">
 			<section class={card}>
 				<h2 class={heading}>{t('runbook.tasks')}</h2>
 				<ul class="space-y-2 text-sm">
