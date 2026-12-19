@@ -27,7 +27,7 @@ First public release. Everything below is new.
 - Rebuild runbook per host with a checklist of open tasks (#34).
 - Markdown and Mermaid export, optionally committed to a Git repository (#33); the last
   complete runbook is kept when a scan is incomplete (#51).
-- Rackula layout export of the physical hosts (#44).
+- Rackula layout export of the physical hosts (#44); rack height from `rack.height` in `config.yaml` (#121).
 - Your own notes on a container from `labdex.*` labels (#94).
 - "If this goes down": what depends on each host, VM and container (#95).
 - Offline emergency handbook: every runbook in one HTML file (#104).
