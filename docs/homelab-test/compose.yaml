@@ -7,7 +7,7 @@
 # Then open http://<this-host>:8000
 services:
   labdex:
-    image: ghcr.io/darknesshyper/labdex:main
+    image: ghcr.io/darknesshyper/labdex:latest
     pull_policy: always
     ports:
       - "8000:8000"

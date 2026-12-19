@@ -9,7 +9,7 @@ Labdex reads your Proxmox cluster, Docker hosts, systemd services and reverse pr
 > Status: approaching the first release. Expect rough edges, and please [report them](https://github.com/darknesshyper/labdex/issues/new/choose).
 
 ```bash
-docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:main   # then open http://localhost:8000
+docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:latest   # then open http://localhost:8000
 ```
 
 ![Labdex: inventory, topology, a container page, a rebuild runbook and security hints](docs/demo.gif)
@@ -29,7 +29,7 @@ Your own notes on every service survive every scan.
 ## Quick start (demo data)
 
 ```bash
-docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:main
+docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:latest
 ```
 
 Images are built for `linux/amd64` and `linux/arm64` (e.g. Raspberry Pi 4/5). Tags: `main` follows the main branch, `X.Y.Z` / `X.Y` are releases, `latest` is the newest release, `sha-…` pins a single commit. To build it yourself: `docker build -t labdex .`
@@ -233,7 +233,7 @@ Set `LABDEX_AUTH` to choose how Labdex is protected:
 **Password:** create a hash and put it into `LABDEX_PASSWORD_HASH` (in Compose, write every `$` as `$$`):
 
 ```sh
-docker run --rm -it ghcr.io/darknesshyper/labdex:main python -m app.auth
+docker run --rm -it ghcr.io/darknesshyper/labdex:latest python -m app.auth
 ```
 
 `LABDEX_PASSWORD` (plain text) works too, but the hash keeps the password out of your Compose file. Labdex refuses to start in `password` mode without one of them. Sessions last 30 days in an HttpOnly, SameSite=Strict cookie signed with a key in the data folder (`session.key`); write requests also need a header that only the Labdex UI sends. After five wrong passwords from one address, logins from it pause for a minute. If TLS ends at your proxy, set `LABDEX_SECURE_COOKIES=true` so the cookie is only sent over HTTPS.
@@ -246,7 +246,7 @@ docker run --rm -it ghcr.io/darknesshyper/labdex:main python -m app.auth
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
 
-Pin a version tag (`:0.1`) instead of `:main` if you want to decide when to upgrade. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
+The example Compose file pins the minor version (`:0.1`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
 
 ## Security
 
