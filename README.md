@@ -42,7 +42,8 @@ Open http://localhost:8000.
 2. Proxmox: create an API token with the **PVEAuditor** role.
    VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
-4. `docker compose -f compose.example.yaml up -d`
+4. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
+5. `docker compose -f compose.example.yaml up -d`
 
 Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. `GET /api/setup` returns the same state.
 
@@ -63,7 +64,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 
 ### Linux hosts (SSH)
 
-For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
+For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** (one optional rule, see below) and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
 
 1. Create a key in the data folder: `ssh-keygen -t ed25519 -N "" -f data/ssh/id_ed25519`
 2. On each host:
@@ -77,11 +78,18 @@ For services that run directly on a host (systemd), Labdex logs in over SSH as a
 
 What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
 
-Without root, `ss` cannot see which process owns a port of another user, so some services show no ports. The host's port list is always complete.
+Without root, `ss` cannot see which process owns a port of another user, so services running as root show no ports. The host's port list is always complete. To link ports to every service, allow exactly one read-only command through sudo and set `sudo_ss: true` on the source:
+
+```bash
+echo 'labdex ALL=(root) NOPASSWD: /usr/bin/ss -tlnpH' | sudo tee /etc/sudoers.d/labdex
+sudo chmod 440 /etc/sudoers.d/labdex
+```
+
+Labdex calls `sudo -n`, so it never waits for a password and falls back to the plain call if the rule is missing.
 
 ### Compose files
 
-Docker only tells Labdex *where* a Compose file is, not what is in it. To show the file:
+Docker only tells Labdex *where* a Compose file is, not what is in it. Labdex can only read the files on the host it runs on; for other Docker hosts it documents containers, ports and images, but not the file content. To show the files on Labdex's own host:
 
 1. Mount the folder that holds your Compose projects read-only into Labdex (see the commented lines in `compose.example.yaml`).
 2. Tell Labdex how host paths map to that mount, per Docker source in `config.yaml`:

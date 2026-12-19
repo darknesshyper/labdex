@@ -2,9 +2,11 @@ from app.collectors.base import CollectedEntity
 from app.collectors.linux import (
     FACTS_SCRIPT,
     LinuxCollector,
+    facts_script,
     mask_unit_line,
     parse_cat,
     parse_facts,
+    parse_pid_units,
     parse_show,
     parse_ss,
 )
@@ -79,6 +81,9 @@ def fake_runner(source):
             return SHOW
         if cmd.startswith("systemctl cat"):
             return CAT
+        if cmd.startswith("for p in "):
+            assert cmd.startswith("for p in 812;")
+            return "812 paperless.service\n"
         raise AssertionError(cmd)
 
     return run
@@ -164,3 +169,33 @@ def test_matcher_chains_docker_host_to_linux_host_to_vm():
     assert (("nas", "linux_host", "nas01"), ("pve", "vm", "101"), "runs_on") in links
     assert (("dock", "docker_host", "nas01"), ("nas", "linux_host", "nas01"), "runs_on") in links
     assert len(links) == 2
+
+
+def test_sudo_ss_is_opt_in():
+    assert "sudo" not in FACTS_SCRIPT
+    script = facts_script(True)
+    assert "sudo -n /usr/bin/ss -tlnpH" in script and script.count(
+        "@@LABDEX@@"
+    ) == FACTS_SCRIPT.count("@@LABDEX@@")
+
+
+def test_port_of_a_child_process_belongs_to_its_unit():
+    # `yarn start` (MainPID 812) starts node (pid 900), which listens; the cgroup links them.
+    facts = FACTS.replace('gunicorn",pid=812', 'node",pid=900')
+
+    def run(cmd):
+        if cmd == FACTS_SCRIPT:
+            return facts
+        if cmd.startswith("for p in "):
+            return "900 paperless.service\n"
+        return fake_runner(None)(cmd)
+
+    source = SourceConfig(name="nas", type="linux", options={"host": "10.0.10.30"})
+    _, paperless = LinuxCollector(runner_factory=lambda s: run).collect(source).entities
+    assert paperless.attributes["runtime"]["ports"] == ["127.0.0.1:8000"]
+
+
+def test_parse_pid_units_skips_pids_outside_a_service():
+    assert parse_pid_units("900 paperless.service\n901 \nbad line here\n") == {
+        900: "paperless.service"
+    }

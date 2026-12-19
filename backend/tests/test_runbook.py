@@ -102,6 +102,10 @@ def test_runbook_in_export(client):
     assert "cd /srv/immich && docker compose -p immich -f /srv/immich/compose.yaml up -d" in book
     assert "- [ ] Store ADMIN_TOKEN of vaultwarden" in book
     assert "runbook/docker-01.md" in z.read("labdex/README.md").decode()
+    assert "## Recreate the VM in Proxmox" in book and "qm create 101" in book
+    assert "| nightly | 02:00 | pbs |" in book
+    handbook = z.read("labdex/handbook.html").decode()
+    assert "Recreate the LXC in Proxmox" in handbook and "pct create 102" in handbook
 
 
 def test_commands_are_quoted_and_secrets_masked():
@@ -239,3 +243,16 @@ def test_runbook_api_and_markdown_mask_command_line_secrets(session):
     for text in (api_text, markdown):
         assert "CANARY1" not in text and "CANARY2" not in text
         assert "--port 80" in text
+
+
+def test_guest_runbook_has_recreate_command_and_tasks(client):
+    # #56 feedback: VM and LXC runbooks need the Proxmox side, not only cores and RAM.
+    vm = _book(client, "docker-01")
+    assert vm["guest"]["command"].startswith("qm create 101")
+    assert "--scsi1 tank:500,backup=0" in vm["guest"]["command"]
+    assert vm["guest"]["backup_jobs"][0]["storage"] == "pbs"
+    kinds = {t["kind"] for t in vm["tasks"]}
+    assert "passthrough" in kinds and "proxmox_backup" not in kinds
+    lxc = _book(client, "adguard")
+    assert lxc["guest"]["command"].startswith("pct create 102 <storage>:vztmpl/<template>")
+    assert {"lxc_template", "proxmox_backup"} <= {t["kind"] for t in lxc["tasks"]}

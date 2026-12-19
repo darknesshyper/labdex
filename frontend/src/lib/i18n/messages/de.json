@@ -211,7 +211,7 @@
   "compose_error": {
     "service_not_found": "Dieser Service steht in keiner der eingelesenen Compose-Dateien.",
     "no_file": "Für dieses Projekt ist keine Compose-Datei bekannt.",
-    "no_path_map": "Für diese Docker-Quelle ist in config.yaml kein path_map eingetragen. Siehe README, Abschnitt „Compose files“.",
+    "no_path_map": "Labdex kann Compose-Dateien nur auf dem Host lesen, auf dem es selbst läuft, über einen eingebundenen Ordner und path_map in der config.yaml (README, Abschnitt „Compose files“). Läuft dieses Projekt auf einem anderen Host, sind Container, Ports und Images trotzdem dokumentiert, nur der Dateiinhalt fehlt.",
     "not_mounted": "Kein Eintrag in path_map passt zu diesem Pfad. Prüfe den Pfad links im path_map und den Mount in compose.example.yaml.",
     "not_found": "Die Datei existiert unter dem gemounteten Pfad nicht.",
     "too_large": "Die Datei ist größer als 256 KB.",
@@ -267,11 +267,34 @@
       "container": "Notieren, wie Container {container} gestartet wird; er gehört zu keinem Compose-Projekt.",
       "service_files": "{path} sichern: {service} läuft von dort und stammt aus keinem Paket.",
       "network": "Router und Firewall: DHCP-Reservierung oder feste IP, Portweiterleitungen, DNS-Einträge und Firewall-Regeln für diesen Host.",
-      "backup": "Prüfen, ob jeder Pfad der Backup-Liste in einem funktionierenden Backup liegt."
+      "backup": "Prüfen, ob jeder Pfad der Backup-Liste in einem funktionierenden Backup liegt.",
+      "lxc_template": "Notieren, aus welchem Template dieser LXC erstellt wurde (z. B. debian-12-standard); Proxmox merkt sich das nicht.",
+      "passthrough": "Prüfen, ob das als {device} durchgereichte Gerät ({value}) auf dem Node vorhanden ist, auf dem du neu aufbaust.",
+      "proxmox_backup": "Kein aktiver Proxmox-Backup-Job sichert diesen Gast nachweislich. Lege einen an oder notiere, wie er gesichert wird."
     },
     "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt.",
     "impact": "Ausfall während des Neuaufbaus",
-    "impact_intro": "Alles, was auf diesem Host läuft oder von ihm abhängt, ist weg, bis er wieder steht."
+    "impact_intro": "Alles, was auf diesem Host läuft oder von ihm abhängt, ist weg, bis er wieder steht.",
+    "guest_vm": "VM in Proxmox neu anlegen",
+    "guest_lxc": "LXC in Proxmox neu anlegen",
+    "guest_intro": "Stelle sie aus einem Backup wieder her, wenn du eins hast. Sonst legt dieser Befehl dieselbe Hardware mit leeren Disks an.",
+    "guest_settings": "Einstellungen",
+    "guest_disks": "Disks und Mountpoints",
+    "guest_network": "Netzwerk",
+    "guest_passthrough": "Durchgereichte Geräte",
+    "guest_cloud_init": "Cloud-Init",
+    "guest_backups": "Proxmox-Backup-Jobs",
+    "guest_no_backups": "Kein geplanter Backup-Job sichert diesen Gast.",
+    "guest_snapshots": "Snapshots",
+    "guest_bind": "Bind-Mount vom Node",
+    "guest_disabled": "deaktiviert",
+    "guest_pool": "falls der Gast im Pool {pool} ist",
+    "col_key": "Schlüssel",
+    "col_storage": "Storage",
+    "col_size": "Größe",
+    "col_mount": "Eingehängt unter",
+    "col_config": "Konfiguration",
+    "guest_backups_unknown": "Labdex konnte die Backup-Jobs nicht aus Proxmox lesen (das Token braucht Sys.Audit)."
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -397,7 +420,12 @@
       "refused": "Auf dem Port antwortet nichts. Prüfe Host, Port und ob der Dienst auf dieser Adresse lauscht.",
       "timeout": "Keine Antwort in der Zeit. Prüfe Firewall-Regeln und ob Labdex dieses Netz erreicht.",
       "not_found": "Die Adresse antwortet, aber Pfad oder Datei gibt es nicht. Prüfe URL oder Dateipfad."
-    }
+    },
+    "error_from": "Aus Scan {id}:",
+    "rescan": "Der Status oben stammt aus dem letzten Scan. Starte einen neuen Scan, um ihn zu aktualisieren.",
+    "scan_now": "Jetzt scannen",
+    "scanning": "Scannt…",
+    "scan_done": "Scan {id} abgeschlossen."
   },
   "setup": {
     "title": "Willkommen bei Labdex",

@@ -15,7 +15,9 @@ First public release. Everything below is new.
 - Proxmox VE: nodes, VMs and LXCs with their IP addresses (#20).
 - Docker: containers with ports, volumes, networks, labels and Compose metadata;
   Compose files shown with secrets masked (#1, #2, #16).
-- Linux hosts over SSH: systemd services and their unit files (#18).
+- Linux hosts over SSH: systemd services and their unit files (#18). Optional
+  `sudo_ss` links ports to services that run as root.
+- Ports opened by a child process (e.g. node started by `yarn start`) count for the service.
 - Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, with each route linked to
   the service it reaches (#25).
 - AdGuard Home and Pi-hole: DNS records and DHCP leases linked to their hosts (#39).
@@ -29,6 +31,9 @@ First public release. Everything below is new.
 - Your own notes on a container from `labdex.*` labels (#94).
 - "If this goes down": what depends on each host, VM and container (#95).
 - Offline emergency handbook: every runbook in one HTML file (#104).
+- Runbooks for Proxmox VMs and LXCs: settings, disks and bind mounts, network,
+  passthrough devices, backup jobs, snapshots and a `qm create` / `pct create` command.
+- Proxmox notes are shown as plain text; the HTML banner of the community scripts is left out.
 
 ### Changes and checks
 - Change view: compare any scan with the one before it; scan schedule set in the UI (#35).
@@ -37,6 +42,9 @@ First public release. Everything below is new.
 - Network overview of IP addresses and ports, with conflicts (#96).
 
 ### Interface
+- Long lines (package lists, unit files) no longer widen the runbook, entity and
+  changes pages.
+- Inventory cards stack in columns, without large gaps between rows.
 - English by default with a language switcher; German included (#23, #24).
 - Light and dark theme, icons per kind, logo and favicon (#30, #42, #67).
 - Optional login: a password, or forward auth from a reverse proxy (#43).

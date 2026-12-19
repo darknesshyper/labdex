@@ -16,7 +16,7 @@ from app.core.export import export_after_scan
 from app.core.retention import prune_scans
 from app.core.scan import run_scan
 from app.core.schedule import Schedule
-from app.db import get_engine, init_db
+from app.db import DataDirError, get_engine, init_db
 from app.version import VERSION
 
 log = logging.getLogger("labdex")
@@ -40,7 +40,11 @@ async def lifespan(app: FastAPI):
     if settings.auth == "password" and not (settings.password_hash or settings.password):
         # Fail closed: a login mode without a password must not start unprotected.
         raise RuntimeError("LABDEX_AUTH=password needs LABDEX_PASSWORD_HASH or LABDEX_PASSWORD")
-    init_db()
+    try:
+        init_db()
+    except DataDirError as e:
+        log.error("%s", e)
+        raise  # the message is also the last line of the traceback
     schedule = Schedule(scheduled_scan, settings.scan_interval_hours)
     app.state.schedule = schedule
     with Session(get_engine()) as session:

@@ -12,6 +12,8 @@ from datetime import datetime
 from html import escape
 from typing import Any
 
+from app.core.guest import RECREATE_NOTE, guest_tables
+
 STYLE = """
 :root { color-scheme: light dark; --line: #d4d4d8; --muted: #52525b; --soft: #f4f4f5;
   --accent: #b45309; }
@@ -120,6 +122,18 @@ def _host(book: dict[str, Any]) -> str:
             )
             + "</tbody></table>"
         )
+    if book.get("guest"):
+        g = book["guest"]
+        kind = "VM" if book["host"]["kind"] == "vm" else "LXC"
+        out.append(f"<h3>Recreate the {kind} in Proxmox</h3>")
+        if g.get("notes"):
+            out.append(f"<blockquote>{_e(g['notes'])}</blockquote>")
+        out += [
+            f"<p>{RECREATE_NOTE}</p>",
+            _pre(g["command"]),
+        ]
+        for title, rows in guest_tables(g):
+            out += [f"<h4>{_e(title)}</h4>", _table(rows)]
     if book["packages"]:
         out += [
             "<h3>Packages</h3>",

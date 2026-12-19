@@ -85,7 +85,7 @@
 </div>
 
 <div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
-	<div>
+	<div class="min-w-0">
 		{#if scans.length}
 			<label class="mb-4 flex items-center gap-3 text-sm">
 				<span class="text-muted">{t('changes.scan_label')}</span>
@@ -135,7 +135,7 @@
 		</ul>
 	</div>
 
-	<section class="card h-fit">
+	<section class="card h-fit min-w-0">
 		<h2 class="card-title">{t('schedule.title')}</h2>
 		<form onsubmit={saveSchedule} class="flex items-end gap-2">
 			<label class="flex-1 text-sm">

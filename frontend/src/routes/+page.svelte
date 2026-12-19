@@ -118,9 +118,10 @@
 {:else if groups.length === 0}
 	<p class="text-sm text-muted">{t('inventory.no_match', { query })}</p>
 {:else}
-	<div class="grid items-start gap-4 md:grid-cols-2">
+	<!-- Columns instead of a grid: cards of different heights stack without row gaps. -->
+	<div class="gap-4 md:columns-2">
 		{#each groups as [kind, items] (kind)}
-			<section class="card">
+			<section class="card mb-4 break-inside-avoid">
 				<h2 class="card-title flex items-center gap-2">
 					<KindIcon {kind} size={14} />
 					{kindLabel(kind)}
