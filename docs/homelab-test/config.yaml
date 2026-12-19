@@ -1,0 +1,73 @@
+# Every source Labdex supports, for the real-homelab test (#56).
+# Replace each CHANGE_ME, delete the sources you do not run, then put this file
+# in data/config.yaml next to compose.yaml. Labdex only reads, it never changes anything.
+# Run a scan under "Changes" and check the "Sources" page: every source should be "OK".
+
+sources:
+  # Proxmox VE: one entry per cluster (or per standalone node).
+  - name: pve
+    type: proxmox
+    options:
+      host: CHANGE_ME              # IP or name of a Proxmox node, without https:// and port
+      user: labdex@pve
+      token_name: labdex
+      token_value: CHANGE_ME       # secret shown once when the token is created
+      verify_ssl: false            # true if Proxmox has a trusted certificate
+
+  # Docker on the host that runs Labdex (socket-proxy from compose.yaml).
+  - name: docker-local
+    type: docker
+    options:
+      url: tcp://socket-proxy:2375
+      address: CHANGE_ME           # IP of this host, links it to its Proxmox VM
+      path_map:                    # host folder -> mount in compose.yaml, shows Compose files
+        /srv: /hostfs/srv
+
+  # Docker on another host (socket-proxy.compose.yaml there). Copy for each host.
+  - name: docker-02
+    type: docker
+    options:
+      url: tcp://CHANGE_ME:2375
+      address: CHANGE_ME
+
+  # Linux host over SSH: systemd services, ports, packages. Copy for each host.
+  - name: host-01
+    type: linux
+    options:
+      host: CHANGE_ME
+      user: labdex
+      key_file: /data/ssh/id_ed25519
+      # include_all_services: true   # also services without open ports
+
+  # Reverse proxy: keep the one you use, delete the others.
+  - name: traefik
+    type: traefik
+    options:
+      url: http://CHANGE_ME:8080   # Traefik API (api.insecure or a router to api@internal)
+  - name: npm
+    type: nginx_proxy_manager
+    options:
+      url: http://CHANGE_ME:81
+      email: CHANGE_ME             # view-only user, item visibility "All Items", no 2FA
+      password: CHANGE_ME
+  - name: caddy
+    type: caddy
+    options:
+      url: http://CHANGE_ME:2019   # admin API
+
+  # DNS / DHCP: keep the one you use.
+  - name: adguard
+    type: adguard_home
+    options:
+      url: http://CHANGE_ME:3000
+      username: CHANGE_ME
+      password: CHANGE_ME
+  - name: pihole
+    type: pihole
+    options:
+      url: http://CHANGE_ME        # Pi-hole v6
+      password: CHANGE_ME          # app password
+
+# Optional: write Markdown docs after every scan into data/docs.
+# export:
+#   dir: /data/docs
