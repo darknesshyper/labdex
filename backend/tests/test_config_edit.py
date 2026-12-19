@@ -472,3 +472,26 @@ def test_ui_env_refs_only_labdex_secret_vars(client, cfg, monkeypatch):
     # A reference written by hand stays usable and is kept on edit.
     assert _put_pve(client, cfg).status_code == 200
     assert "${NPM_PASSWORD}" in cfg.read_text()
+
+
+def test_failed_public_key_rewrite_leaves_nothing_and_retry_works(client, cfg, monkeypatch):
+    import os
+
+    import app.core.config_edit as ce
+
+    key = client.post("/api/config/ssh-key").json()["public_key"]
+    pub = cfg.parent / "ssh" / "id_ed25519.pub"
+    pub.unlink()
+    real = os.replace
+
+    def broken(src, dst):
+        if str(dst).endswith(".pub"):
+            raise OSError("disk full")
+        return real(src, dst)
+
+    monkeypatch.setattr(ce.os, "replace", broken)
+    with pytest.raises(OSError):
+        ce.ssh_key(cfg.parent, create=True)
+    assert not pub.exists() and not list((cfg.parent / "ssh").glob(".pub-*"))
+    monkeypatch.setattr(ce.os, "replace", real)
+    assert client.post("/api/config/ssh-key").json()["public_key"] == key
