@@ -54,6 +54,8 @@ class LinuxCollector:
     def collect(self, source: SourceConfig) -> CollectResult:
         run = self._runner_factory(source)
         facts = parse_facts(run(facts_script(bool(source.options.get("sudo_ss", False)))))
+        pids = sorted({p["pid"] for p in facts["ports"] if p["pid"]})
+        facts["pid_units"] = parse_pid_units(run(pid_units_script(pids))) if pids else {}
         units = facts["units"]
         details = (
             parse_show(run(f"systemctl show -p {SHOW_PROPS} -- " + _quote(units))) if units else {}
@@ -123,6 +125,25 @@ def parse_facts(output: str) -> dict[str, Any]:
         "ports": parse_ss(ports_with_procs) or parse_ss(ports),
         "packages": sorted(p for p in packages.split() if p),
     }
+
+
+def pid_units_script(pids: list[int]) -> str:
+    """Prints `pid unit` for each pid. /proc/<pid>/cgroup is readable without root."""
+    ids = " ".join(str(int(p)) for p in pids)
+    return (
+        f"for p in {ids}; do "
+        "printf '%s %s\\n' \"$p\" \"$(grep -o '[^/]*\\.service' /proc/$p/cgroup 2>/dev/null"
+        ' | tail -n 1)"; done'
+    )
+
+
+def parse_pid_units(output: str) -> dict[int, str]:
+    units = {}
+    for line in output.splitlines():
+        cols = line.split()
+        if len(cols) == 2 and cols[0].isdigit():
+            units[int(cols[0])] = cols[1]
+    return units
 
 
 SS_PROC = re.compile(r'\("([^"]+)",pid=(\d+)')
@@ -227,8 +248,15 @@ def build_result(
         d = details.get(unit, {})
         fragment = d.get("FragmentPath") or ""
         pid = int(d.get("MainPID", "0")) if d.get("MainPID", "0").isdigit() else 0
+        # A port belongs to the unit if its process is the main process or runs in the unit's
+        # cgroup, e.g. node started by `yarn start` as a child of the main process.
+        pid_units = facts.get("pid_units", {})
         ports = sorted(
-            {f"{p['address']}:{p['port']}" for p in facts["ports"] if p["pid"] and p["pid"] == pid}
+            {
+                f"{p['address']}:{p['port']}"
+                for p in facts["ports"]
+                if p["pid"] and (p["pid"] == pid or pid_units.get(p["pid"]) == unit)
+            }
         )
         origin = "package" if fragment.startswith(PACKAGE_DIRS) else "custom"
         # A Debian box runs ~20 package services (cron, journald, ...). Keep the ones the user

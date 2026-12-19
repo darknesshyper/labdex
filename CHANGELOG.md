@@ -15,6 +15,7 @@ First public release. Everything below is new.
   Compose files shown with secrets masked (#1, #2, #16).
 - Linux hosts over SSH: systemd services and their unit files (#18). Optional
   `sudo_ss` links ports to services that run as root.
+- Ports opened by a child process (e.g. node started by `yarn start`) count for the service.
 - Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, with each route linked to
   the service it reaches (#25).
 - AdGuard Home and Pi-hole: DNS records and DHCP leases linked to their hosts (#39).
