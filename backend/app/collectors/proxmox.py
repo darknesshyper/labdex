@@ -10,6 +10,7 @@ from typing import Any, ClassVar
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.config import SourceConfig
 from app.core.guest import backup_jobs_for, guest_details
+from app.core.masking import mask_text
 
 log = logging.getLogger(__name__)
 
@@ -122,7 +123,11 @@ class ProxmoxCollector:
             log.warning("Snapshots unavailable: %s", exc)
             return []
         return [
-            {"name": s.get("name"), "time": s.get("snaptime"), "description": s.get("description")}
+            {
+                "name": s.get("name"),
+                "time": s.get("snaptime"),
+                "description": mask_text(s.get("description") or "") or None,
+            }
             for s in snaps or []
             if s.get("name") != "current"
         ]
@@ -134,7 +139,7 @@ class ProxmoxCollector:
             backup_jobs = api.cluster.backup.get() or []
         except Exception as exc:  # noqa: BLE001 - needs Sys.Audit; PVEAuditor has it
             log.warning("Backup jobs unavailable: %s", exc)
-            backup_jobs = []
+            backup_jobs = None  # unknown, not "none"
         for node in api.nodes.get():
             n = CollectedEntity(
                 kind="node",
@@ -168,7 +173,9 @@ class ProxmoxCollector:
                             "net": {k: v for k, v in config.items() if k.startswith("net")},
                             "disks": {d["key"]: d["value"] for d in details["disks"]},
                             "guest": details,
-                            "backup_jobs": backup_jobs_for(vmid, backup_jobs),
+                            "backup_jobs": None
+                            if backup_jobs is None
+                            else backup_jobs_for(vmid, backup_jobs),
                             "snapshots": self._snapshots(guest_api),
                         },
                     )

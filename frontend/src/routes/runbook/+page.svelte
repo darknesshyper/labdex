@@ -116,7 +116,7 @@
 
 					{#if Object.keys(g.settings).length}
 						<h3 class={sub}>{t('runbook.guest_settings')}</h3>
-						<dl class="grid grid-cols-[11rem_1fr] gap-x-4 gap-y-1 font-mono text-xs">
+						<dl class="grid grid-cols-1 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-[11rem_1fr]">
 							{#each Object.entries(g.settings) as [k, v] (k)}
 								<dt class="text-muted">{k}</dt>
 								<dd class="break-all">{v}</dd>
@@ -134,17 +134,19 @@
 										<th class={th}>{t('runbook.col_storage')}</th>
 										<th class={th}>{t('runbook.col_size')}</th>
 										<th class={th}>{t('runbook.col_mount')}</th>
+										<th class={th}>{t('runbook.col_config')}</th>
 									</tr>
 								</thead>
 								<tbody>
 									{#each g.disks as d (d.key)}
-										<tr title={d.value}>
+										<tr>
 											<td class="pr-4">{d.key}</td>
 											<td class="pr-4 break-all"
 												>{d.bind ? `${d.value.split(',')[0]} (${t('runbook.guest_bind')})` : d.storage}</td
 											>
 											<td class="pr-4">{d.size_gb ? `${d.size_gb} GB` : '–'}</td>
 											<td class="pr-4">{d.mount ?? '–'}</td>
+											<td class="text-muted break-all">{d.value}</td>
 										</tr>
 									{/each}
 								</tbody>
@@ -165,7 +167,9 @@
 					{/each}
 
 					<h3 class={sub}>{t('runbook.guest_backups')}</h3>
-					{#if g.backup_jobs.length}
+					{#if g.backup_jobs === null}
+						<p class="text-muted text-sm">{t('runbook.guest_backups_unknown')}</p>
+					{:else if g.backup_jobs.length}
 						<ul class="space-y-1 text-sm">
 							{#each g.backup_jobs as j (j.id)}
 								<li>

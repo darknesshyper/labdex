@@ -189,3 +189,25 @@ def test_collect_reads_guest_details_backup_jobs_and_snapshots():
     assert a["backup_jobs"][0]["storage"] == "pbs"
     assert [s["name"] for s in a["snapshots"]] == ["before-upgrade"]
     assert "secret-hash" not in str(a)
+
+
+def test_unreadable_backup_jobs_stay_unknown_and_snapshot_notes_are_masked():
+    routes = {
+        "nodes": [{"node": "pve", "status": "online"}],
+        "cluster/backup": PermissionError("403 Permission check failed"),
+        "nodes/pve/qemu": [{"vmid": 101, "name": "docker-01", "status": "stopped"}],
+        "nodes/pve/qemu/101/config": {},
+        "nodes/pve/qemu/101/snapshot": [
+            {"name": "pre", "snaptime": 1, "description": "db password=hunter2"},
+        ],
+        "nodes/pve/lxc": [],
+    }
+    collector = ProxmoxCollector()
+    collector._api = lambda source: _Endpoint(routes)
+    a = (
+        collector.collect(SourceConfig(name="pve", type="proxmox", options={}))
+        .entities[1]
+        .attributes
+    )
+    assert a["backup_jobs"] is None  # unknown, not "no backup"
+    assert "hunter2" not in a["snapshots"][0]["description"]

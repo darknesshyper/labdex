@@ -117,7 +117,7 @@ export type RunbookGuest = {
     enabled: boolean;
     pool: string | null;
     certain: boolean;
-  }[];
+  }[] | null;
   snapshots: { name: string; time: number | null; description: string | null }[];
 };
 

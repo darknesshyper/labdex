@@ -270,7 +270,7 @@
       "backup": "Check that every path in the backup list is in a working backup.",
       "lxc_template": "Note which template this LXC was created from (for example debian-12-standard); Proxmox does not keep it.",
       "passthrough": "Check that the device passed through as {device} ({value}) exists on the node you rebuild on.",
-      "proxmox_backup": "No scheduled Proxmox backup job includes this guest. Add one, or note how it is backed up."
+      "proxmox_backup": "No enabled Proxmox backup job is known to include this guest. Add one, or note how it is backed up."
     },
     "incomplete": "The last scan could not read every source, so parts of this host may be missing. Fix the source and scan again before you rely on this runbook.",
     "impact": "Down while rebuilding",
@@ -292,7 +292,9 @@
     "col_key": "Key",
     "col_storage": "Storage",
     "col_size": "Size",
-    "col_mount": "Mounted at"
+    "col_mount": "Mounted at",
+    "col_config": "Config",
+    "guest_backups_unknown": "Labdex could not read the backup jobs from Proxmox (the token needs Sys.Audit)."
   },
   "security": {
     "title": "Security hints",

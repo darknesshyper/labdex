@@ -270,7 +270,7 @@
       "backup": "Prüfen, ob jeder Pfad der Backup-Liste in einem funktionierenden Backup liegt.",
       "lxc_template": "Notieren, aus welchem Template dieser LXC erstellt wurde (z. B. debian-12-standard); Proxmox merkt sich das nicht.",
       "passthrough": "Prüfen, ob das als {device} durchgereichte Gerät ({value}) auf dem Node vorhanden ist, auf dem du neu aufbaust.",
-      "proxmox_backup": "Kein geplanter Proxmox-Backup-Job sichert diesen Gast. Lege einen an oder notiere, wie er gesichert wird."
+      "proxmox_backup": "Kein aktiver Proxmox-Backup-Job sichert diesen Gast nachweislich. Lege einen an oder notiere, wie er gesichert wird."
     },
     "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt.",
     "impact": "Ausfall während des Neuaufbaus",
@@ -292,7 +292,9 @@
     "col_key": "Schlüssel",
     "col_storage": "Storage",
     "col_size": "Größe",
-    "col_mount": "Eingehängt unter"
+    "col_mount": "Eingehängt unter",
+    "col_config": "Konfiguration",
+    "guest_backups_unknown": "Labdex konnte die Backup-Jobs nicht aus Proxmox lesen (das Token braucht Sys.Audit)."
   },
   "security": {
     "title": "Sicherheitshinweise",

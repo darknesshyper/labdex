@@ -1,6 +1,12 @@
 """Proxmox guest details and the recreate command for the runbook (#56 feedback)."""
 
-from app.core.guest import backup_jobs_for, create_command, disk_for_create, guest_details
+from app.core.guest import (
+    backup_jobs_for,
+    create_command,
+    disk_for_create,
+    guest_details,
+    has_active_backup,
+)
 
 VM = {
     "name": "docker-01",
@@ -97,3 +103,11 @@ def test_backup_jobs_for():
     assert [j["id"] for j in backup_jobs_for("103", jobs)] == ["pool"]
     pool = backup_jobs_for("104", jobs)[-1]
     assert pool["certain"] is False and pool["enabled"] is False
+
+
+def test_has_active_backup_needs_an_enabled_certain_job():
+    assert has_active_backup(None) is None  # jobs could not be read
+    assert has_active_backup([]) is False
+    assert has_active_backup([{"enabled": False, "certain": True}]) is False
+    assert has_active_backup([{"enabled": True, "certain": False}]) is False
+    assert has_active_backup([{"enabled": True, "certain": True}]) is True

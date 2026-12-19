@@ -155,6 +155,13 @@ def backup_jobs_for(vmid: str, jobs: list[dict[str, Any]]) -> list[dict[str, Any
     return found
 
 
+def has_active_backup(jobs: list[dict] | None) -> bool | None:
+    """True if an enabled job certainly covers the guest; None if the jobs are unknown."""
+    if jobs is None:
+        return None
+    return any(j.get("enabled") and j.get("certain") for j in jobs)
+
+
 def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
     """The guest section as titled tables, for the Markdown export and the handbook."""
     from datetime import UTC, datetime
@@ -196,8 +203,10 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
                     if j.get("certain")
                     else f"if the guest is in pool {j.get('pool')}",
                 }
-                for j in guest.get("backup_jobs", [])
-            ],
+                for j in guest.get("backup_jobs") or []
+            ]
+            if guest.get("backup_jobs") is not None
+            else [{"job": "–", "note": "Labdex could not read the backup jobs from Proxmox."}],
         ),
         (
             "Snapshots",

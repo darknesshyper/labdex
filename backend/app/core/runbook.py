@@ -21,7 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.core.guest import create_command
+from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.masking import MASK, mask_text
 from app.models import Entity, EntitySnapshot, Relation, RunbookSnapshot, RunbookTask, Scan
@@ -313,7 +313,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 **details,
                 "vmid": vmid,
                 "command": create_command(host.kind, vmid, details),
-                "backup_jobs": a.get("backup_jobs") or [],
+                "backup_jobs": a.get("backup_jobs"),  # None: could not be read
                 "snapshots": a.get("snapshots") or [],
             }
             if host.kind == "lxc":
@@ -332,12 +332,12 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     device=key,
                     value=value,
                 )
-            if not guest["backup_jobs"]:
+            if has_active_backup(guest["backup_jobs"]) is False:
                 task(
                     "proxmox_backup",
                     "proxmox_backup",
-                    "No scheduled Proxmox backup job includes this guest. Add one, or note "
-                    "how it is backed up.",
+                    "No enabled Proxmox backup job is known to include this guest. Add one, "
+                    "or note how it is backed up.",
                 )
 
     routes = []
