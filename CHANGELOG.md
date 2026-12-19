@@ -7,7 +7,7 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-18
+## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.
 
