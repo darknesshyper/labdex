@@ -28,7 +28,7 @@ backend/                 Python 3.12, FastAPI, SQLModel, Alembic, managed with u
   app/models.py          database models (change -> add an Alembic migration)
   app/api/routes.py      REST API under /api
   app/auth.py            login: none, password or proxy header
-  app/collectors/        one module per source type, registered in __init__.py
+  app/collectors/        collectors grouped by family (proxy.py, dns.py, ...), registered in __init__.py
   app/core/              scan, diff, masking, runbooks, export, handbook, network, ...
   migrations/versions/   Alembic migrations
   tests/                 pytest, no network
@@ -93,9 +93,11 @@ touched before you push. For a single failing test, run only that test while you
 
 ### Adding a data source
 
-1. A collector in `app/collectors/<name>.py` that implements the `Collector` protocol in
+1. A collector that implements the `Collector` protocol in
    `base.py`: `collect()` returns entities and relations, `test_connection()` checks access.
    It must not write anything back to the source.
+   Put it in the existing module of its family (a reverse proxy in `proxy.py`, a DNS server
+   in `dns.py`); a new family gets its own module in `app/collectors/`.
 2. Register it in `app/collectors/__init__.py` (`REGISTRY`).
 3. Options example in `config.example.yaml`.
 4. Demo data in `demo/homelab.yaml` so it shows with `LABDEX_DEMO=1`.
