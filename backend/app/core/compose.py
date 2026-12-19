@@ -66,7 +66,9 @@ def _mask(node: Any, key: str = "") -> Any:
                 out[k] = _mask(v, str(k))
         return out
     if isinstance(node, list):
-        if node and all(isinstance(v, str) for v in node):
+        if is_secret_name(key):
+            return [_mask(v, key) for v in node]  # every item under `api_keys:` and the like
+        if node and all(isinstance(v, (str, int, float, bool)) for v in node):
             return mask_argv(node)  # command, entrypoint, healthcheck test
         return [_mask(v, key) for v in node]
     if node in (None, ""):

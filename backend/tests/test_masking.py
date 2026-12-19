@@ -3,11 +3,12 @@
 All values are made up."""
 
 import pytest
+import yaml
 
 from app.collectors.docker import container_entity
 from app.collectors.linux import _exec_start, mask_unit_line, parse_cat
 from app.core.compose import OutsideMount, map_path, mask_compose, read_compose_file
-from app.core.masking import MASK, mask_argv, mask_env, mask_text
+from app.core.masking import MASK, is_secret_name, mask_argv, mask_env, mask_text
 
 FAKE_KEY = (
     "-----BEGIN OPENSSH PRIVATE KEY-----\n"
@@ -160,3 +161,32 @@ def test_path_values_of_key_options_survive():
     assert mask_unit_line("ExecStart=/usr/bin/app --tls-key /etc/app/key.pem") == (
         "ExecStart=/usr/bin/app --tls-key /etc/app/key.pem"
     )
+
+
+def test_lowercase_pwd_is_a_secret():
+    assert is_secret_name("pwd")
+    assert not is_secret_name("PWD")
+    assert mask_env({"pwd": "s3cret", "PWD": "/srv"}) == {"pwd": MASK, "PWD": "/srv"}
+
+
+def test_argv_with_numbers_still_masks_secret_option():
+    assert mask_argv(["app", "--db-password", 1234, "--port", 8080]) == [
+        "app",
+        "--db-password",
+        MASK,
+        "--port",
+        8080,
+    ]
+
+
+def test_compose_list_under_secret_key_is_masked():
+    out = yaml.safe_load(
+        mask_compose(
+            "services:\n  app:\n    x-api_keys: [made-up-1, made-up-2]\n"
+            "    command: [app, --db-password, 1234]\n    ports: [80, 443]\n"
+        )
+    )
+    app = out["services"]["app"]
+    assert app["x-api_keys"] == [MASK, MASK]
+    assert app["command"] == ["app", "--db-password", MASK]
+    assert app["ports"] == [80, 443]

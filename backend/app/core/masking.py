@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 _SECRET_WORDS = "PASS|PWD|SECRET|TOKEN|KEY|CREDENTIAL|PRIVATE|AUTH|SALT|DSN"
 SECRET_PATTERN = re.compile(rf"({_SECRET_WORDS})", re.IGNORECASE)
@@ -13,7 +14,8 @@ _NOT_SECRET = {"PWD", "OLDPWD"}
 
 def is_secret_name(name: str) -> bool:
     """Whether a variable, option or key name suggests that its value is a secret."""
-    return name.upper() not in _NOT_SECRET and SECRET_PATTERN.search(name) is not None
+    # Only the exact shell variables are exempt: a lowercase `pwd` is usually a password.
+    return name not in _NOT_SECRET and SECRET_PATTERN.search(name) is not None
 
 
 def mask_env(env: dict[str, str]) -> dict[str, str]:
@@ -77,7 +79,7 @@ def mask_text(text: str) -> str:
     return mask_url_credentials(_SECRET_ARG.sub(repl, text))
 
 
-def mask_argv(args: list[str] | str | None) -> list[str] | str | None:
+def mask_argv(args: list[Any] | str | None) -> list[Any] | str | None:
     """A command as a list of arguments (`["redis-server", "--requirepass", "pw"]`): each
     argument is masked as text, and the argument after a secret-looking option is masked too."""
     if args is None:
@@ -93,5 +95,6 @@ def mask_argv(args: list[str] | str | None) -> list[str] | str | None:
             hide_next = False
             continue
         hide_next = text.startswith("-") and "=" not in text and is_secret_name(text)
-        out.append(mask_text(text))
+        # Numbers and booleans keep their type; only text can carry a credential.
+        out.append(mask_text(arg) if isinstance(arg, str) else arg)
     return out
