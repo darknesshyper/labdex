@@ -42,7 +42,8 @@ Open http://localhost:8000.
 2. Proxmox: create an API token with the **PVEAuditor** role.
    VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
-4. `docker compose -f compose.example.yaml up -d`
+4. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
+5. `docker compose -f compose.example.yaml up -d`
 
 Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. `GET /api/setup` returns the same state.
 

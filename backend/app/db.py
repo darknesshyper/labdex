@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -95,8 +96,29 @@ def _adopt_unversioned(connection: Connection) -> None:
                 )
 
 
+class DataDirError(RuntimeError):
+    """The data directory cannot be used; the message says how to fix it."""
+
+
+def check_data_dir(path: Path) -> None:
+    """Fail early with a fix instead of SQLite's "unable to open database file"."""
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise DataDirError(f"Cannot create the data directory {path}: {e.strerror}") from e
+    if not os.access(path, os.W_OK | os.X_OK):
+        uid = os.getuid() if hasattr(os, "getuid") else "?"
+        raise DataDirError(
+            f"The data directory {path} is not writable for user id {uid}. "
+            f"On the Docker host, give it to that user, e.g. "
+            f"`sudo chown -R {uid}:{uid} ./data`, then restart Labdex."
+        )
+
+
 def init_db() -> None:
     """Create or upgrade the database to the latest migration."""
+    if _engine is None:
+        check_data_dir(settings.data_dir)
     with get_engine().begin() as connection:
         tables = set(inspect(connection).get_table_names())
         cfg = alembic_config(connection)
