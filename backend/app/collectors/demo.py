@@ -42,6 +42,3 @@ class DemoCollector:
                 )
             )
         return result
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        return True

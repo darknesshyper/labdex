@@ -18,7 +18,7 @@ Thanks for helping. Bug reports, new data sources, translations and fixes are al
 
 ## Development setup
 
-You need Python 3.12+ with [uv](https://docs.astral.sh/uv/) and Node.js 22.
+You need Python 3.13 (`backend/.python-version`; 3.12 still works) with [uv](https://docs.astral.sh/uv/) and Node.js 22.
 
 ```bash
 # Backend with demo data on :8000

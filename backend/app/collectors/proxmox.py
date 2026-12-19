@@ -182,6 +182,3 @@ class ProxmoxCollector:
                     result.entities.append(g)
                     result.relations.append(CollectedRelation(g.key, n.key, "runs_on"))
         return result
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        return bool(self._api(source).version.get())

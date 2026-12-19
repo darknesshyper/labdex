@@ -22,7 +22,7 @@ Three rules are never negotiable:
 ## Layout
 
 ```
-backend/                 Python 3.12, FastAPI, SQLModel, Alembic, managed with uv
+backend/                 Python 3.13, FastAPI, SQLModel, Alembic, managed with uv
   app/main.py            app, lifespan, scheduler, static UI
   app/config.py          settings (env vars LABDEX_*) and config.yaml parsing
   app/models.py          database models (change -> add an Alembic migration)
@@ -94,8 +94,9 @@ touched before you push. For a single failing test, run only that test while you
 ### Adding a data source
 
 1. A collector that implements the `Collector` protocol in
-   `base.py`: `collect()` returns entities and relations, `test_connection()` checks access.
-   It must not write anything back to the source.
+   `base.py`: `collect()` returns entities and relations. The connection test on the sources
+   page runs `collect()` without storing the result. It must not write anything back to the
+   source; a web API is read with the GET helpers in `http.py`.
    Put it in the existing module of its family (a reverse proxy in `proxy.py`, a DNS server
    in `dns.py`); a new family gets its own module in `app/collectors/`.
 2. Register it in `app/collectors/__init__.py` (`REGISTRY`).
