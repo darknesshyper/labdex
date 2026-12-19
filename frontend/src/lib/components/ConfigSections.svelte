@@ -41,7 +41,11 @@
 </script>
 
 <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">
-	<form class="card space-y-3" onsubmit={(e) => save('export', e)}>
+	<form
+		class="card space-y-3"
+		onsubmit={(e) => save('export', e)}
+		oninput={() => done === 'export' && (done = '')}
+	>
 		<h2 class="font-medium">{t('config.export_title')}</h2>
 		<p class="text-sm text-muted">{t('config.export_intro')}</p>
 		<label class="block text-sm">
@@ -66,7 +70,11 @@
 		<button class="btn btn-primary" disabled={busy === 'export'}>{t('config.save')}</button>
 	</form>
 
-	<form class="card space-y-3" onsubmit={(e) => save('rack', e)}>
+	<form
+		class="card space-y-3"
+		onsubmit={(e) => save('rack', e)}
+		oninput={() => done === 'rack' && (done = '')}
+	>
 		<h2 class="font-medium">{t('config.rack_title')}</h2>
 		<label class="block text-sm">
 			<span class="mb-1 block font-medium">{t('config.rack_height')}</span>

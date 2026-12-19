@@ -62,6 +62,9 @@
 	function changeType(next: string) {
 		if (next === type) return;
 		type = next;
+		keyFilled = false;
+		result = null;
+		error = '';
 		values = {};
 		secrets = {};
 		removed = {};
@@ -122,9 +125,14 @@
 	$effect(() => {
 		if (type === 'linux' && !key) api.sshKey().then((k) => (key = k)).catch(() => {});
 	});
+	// A new Linux source starts with the key Labdex keeps in its data folder, once; the field
+	// stays editable afterwards.
+	let keyFilled = false;
 	$effect(() => {
-		// A new Linux source uses the key Labdex keeps in its data folder.
-		if (!start && type === 'linux' && key && values.key_file !== key.path) values.key_file = key.path;
+		if (!start && !keyFilled && type === 'linux' && key) {
+			keyFilled = true;
+			values.key_file = key.path;
+		}
 	});
 
 	const label = (k: string) => (has(`config.field.${k}`) ? t(`config.field.${k}`) : k);

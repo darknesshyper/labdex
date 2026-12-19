@@ -547,6 +547,7 @@
       "caddy": "Labdex reads Caddy's admin API (default port 2019). Make it listen on a private address, never on the internet.",
       "adguard_home": "Use the URL of the web UI and a login. With two synced instances, add only the one that runs DHCP.",
       "pihole": "Pi-hole v6: create an app password under Settings → Web interface / API and enter it as password."
-    }
+    },
+    "copy_failed": "Copy failed, select the text"
   }
 }

@@ -47,11 +47,15 @@ chmod 440 /etc/sudoers.d/labdex`
 		}
 	}
 
-	let copied = $state(false);
+	let copied = $state<'' | 'ok' | 'failed'>('');
 	async function copy() {
-		await navigator.clipboard.writeText(text);
-		copied = true;
-		setTimeout(() => (copied = false), 1500);
+		try {
+			await navigator.clipboard.writeText(text);
+			copied = 'ok';
+		} catch {
+			copied = 'failed'; // no clipboard (plain http): select the text instead
+		}
+		setTimeout(() => (copied = ''), 2000);
 	}
 </script>
 
@@ -70,7 +74,7 @@ chmod 440 /etc/sudoers.d/labdex`
 						onclick={createKey}
 						disabled={creating}>{t('config.ssh_key_create')}</button
 					>
-					{#if error}<p class="mt-1 text-red-700 dark:text-red-400">{error}</p>{/if}
+					{#if error}<p class="mt-1 text-red-700 dark:text-red-400" role="alert">{error}</p>{/if}
 				{/if}
 			</div>
 		{/if}
@@ -80,7 +84,12 @@ chmod 440 /etc/sudoers.d/labdex`
 				<button
 					type="button"
 					class="btn absolute top-1 right-1 border border-line-strong bg-bg py-0.5 text-xs hover:bg-surface-2"
-					onclick={copy}>{copied ? t('config.copied') : t('config.copy')}</button
+					onclick={copy}
+					>{copied === 'ok'
+						? t('config.copied')
+						: copied === 'failed'
+							? t('config.copy_failed')
+							: t('config.copy')}</button
 				>
 			</div>
 		{/if}
