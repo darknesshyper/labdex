@@ -7,6 +7,10 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Only one scan runs at a time; "Scan now" during a running scan says so instead of
+  starting a second one (#128).
+
 ## [0.1.0] - 2026-12-19
 
 First public release. Everything below is new.

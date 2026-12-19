@@ -27,6 +27,7 @@
     "title": "Änderungen",
     "scan_now": "Jetzt scannen",
     "scanning": "Scannt…",
+    "scan_running": "Es läuft noch ein anderer Scan. Versuche es erneut, wenn er fertig ist.",
     "scan_failed": "Scan {id} fehlgeschlagen",
     "scan_partial": "Scan {id} teilweise fehlgeschlagen",
     "none": "Keine Änderungen.",
@@ -425,6 +426,7 @@
     "rescan": "Der Status oben stammt aus dem letzten Scan. Starte einen neuen Scan, um ihn zu aktualisieren.",
     "scan_now": "Jetzt scannen",
     "scanning": "Scannt…",
+    "scan_running": "Es läuft noch ein anderer Scan. Versuche es erneut, wenn er fertig ist.",
     "scan_done": "Scan {id} abgeschlossen."
   },
   "setup": {

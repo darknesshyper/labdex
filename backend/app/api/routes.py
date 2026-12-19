@@ -9,13 +9,13 @@ from sqlmodel import Session, func, select
 
 from app.config import ConfigError, settings
 from app.core.compose import service_blocks
-from app.core.export import build_export, export_after_scan, export_zip
+from app.core.export import build_export, export_zip
 from app.core.impact import dependents
 from app.core.network import network_overview
+from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
-from app.core.retention import prune_scans, storage_info
+from app.core.retention import storage_info
 from app.core.runbook import Inventory, build_runbook, stored_tasks
-from app.core.scan import run_scan
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.db import get_session
@@ -235,11 +235,10 @@ def trigger_scan(session: SessionDep) -> Scan:
         sources = settings.load_sources()
     except ConfigError as exc:
         raise HTTPException(400, str(exc)) from None
-    scan = run_scan(session, sources)
-    export_after_scan(session, settings.load_export)
-    prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
-    session.refresh(scan)  # the commits above expired it; unloaded it serializes as {}
-    return scan
+    try:
+        return run_pipeline(session, sources)
+    except ScanRunning as exc:
+        raise HTTPException(409, str(exc)) from None
 
 
 @router.get("/storage")

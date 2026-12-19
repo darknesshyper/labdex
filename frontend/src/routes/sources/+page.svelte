@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type SourceStatus, type SourceTest } from '#lib/api.js';
+	import { api, ApiError, type SourceStatus, type SourceTest } from '#lib/api.js';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 
 	let sources = $state<SourceStatus[] | null>(null);
@@ -32,7 +32,8 @@
 			results = {};
 			scanDone = result;
 		} catch (e) {
-			scanError = (e as Error).message;
+			scanError =
+				e instanceof ApiError && e.status === 409 ? t('sources.scan_running') : (e as Error).message;
 		} finally {
 			scanning = false;
 		}
