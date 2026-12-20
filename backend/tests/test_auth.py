@@ -164,3 +164,10 @@ def test_broken_revocation_file_does_not_break_sessions(tmp_path, monkeypatch):
     (tmp_path / "revoked_sessions.json").write_text('{"x": "not-a-number", "y": 1.5}')
     assert auth._load_revoked() == {"y": 1.5}
     assert auth._is_revoked("some-token") is False
+
+
+def test_mixed_ip_families_in_trusted_proxies(monkeypatch):
+    monkeypatch.setattr(settings, "auth_trusted_proxies", "fd00::/8, 172.18.0.0/16")
+    assert auth._is_trusted("172.18.0.2")
+    assert auth._is_trusted("fd00::1")
+    assert not auth._is_trusted("192.0.2.1")
