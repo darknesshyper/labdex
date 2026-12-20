@@ -20,6 +20,12 @@ All notable changes to Labdex are listed here. The format follows
   passwords applies per forwarded address instead of to everyone.
 - Scheduled scans run at most every 5 minutes; list limits, ids, notes (100,000 characters)
   and runbook tasks (2,000) are checked, so bad input gets a 422 instead of a server error.
+- Masking now also covers credentials in URLs inside any value, secret options in container
+  commands, Compose files and unit files, and names with `PWD` or `DSN`. Scans stored before
+  this version keep what they recorded; the next scan stores masked values and lists them
+  once as changed.
+- Compose file paths from container labels are only read inside the mounted folder, and only
+  files that are a YAML mapping are stored. Non-UTF-8 files no longer fail the Docker source.
 
 ### Added
 - Search across everything in the last scan (names, ports, images, IPs, env var names, paths, Compose and unit files, notes), from a box in the header or with the `/` key (#64).
@@ -38,14 +44,6 @@ All notable changes to Labdex are listed here. The format follows
 - The result of each source is stored per scan (status, error, number of items, duration);
   the database is migrated on startup. Source names containing ": " no longer confuse
   which runbooks count as complete (#131).
-
-### Security
-- Masking now also covers credentials in URLs inside any value, secret options in container
-  commands, Compose files and unit files, and names with `PWD` or `DSN`. Scans stored before
-  this version keep what they recorded; the next scan stores masked values and lists them
-  once as changed.
-- Compose file paths from container labels are only read inside the mounted folder, and only
-  files that are a YAML mapping are stored. Non-UTF-8 files no longer fail the Docker source.
 
 ## [0.1.0] - 2026-12-19
 
