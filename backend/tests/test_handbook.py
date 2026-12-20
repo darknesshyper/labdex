@@ -48,3 +48,12 @@ def test_handbook_is_part_of_the_export(client):
         files = build_export(session)
     assert "handbook.html" in files
     assert "(handbook.html)" in files["README.md"]
+
+
+def test_handbook_download_matches_the_export(client):
+    from app.core.export import handbook_file
+
+    with Session(db.get_engine()) as session:
+        expected = build_export(session)["handbook.html"]
+        assert handbook_file(session) == expected
+    assert client.get("/api/export/handbook.html").text == expected

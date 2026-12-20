@@ -12,8 +12,10 @@ from sqlmodel import Session, func, select
 
 from app.collectors import get_collector
 from app.config import SourceConfig
-from app.core.scan import LAST_OK_PREFIX, error_text
-from app.models import Entity, Scan, Setting
+from app.core.inventory import latest_scan
+from app.core.scan import error_text
+from app.core.source_results import last_read, source_error
+from app.models import Entity, Scan
 
 # First match wins. The codes are translated in the UI (sources.hint.*).
 _HINTS: list[tuple[str, re.Pattern[str]]] = [
@@ -42,17 +44,14 @@ def hint_for(error: str) -> str | None:
 
 def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[str, Any]]:
     # A scan in progress has no result yet: report the last finished one.
-    latest = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
+    latest = latest_scan(session)
     rows = []
     for source in sources:
-        marked = session.get(Setting, LAST_OK_PREFIX + source.name)
         seen = session.exec(
             select(func.max(Entity.last_seen_scan)).where(Entity.source == source.name)
         ).one()
         # A source that returned nothing has no entities, so the marker counts too.
-        last_ok = max(int(marked.value) if marked else 0, seen or 0) or None
+        last_ok = max(last_read(session, source.name) or 0, seen or 0) or None
         last_ok_scan = session.get(Scan, last_ok) if last_ok else None
         entities = (
             session.exec(
@@ -63,13 +62,7 @@ def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[st
             if last_ok
             else 0
         )
-        prefix = f"{source.name}: "
-        error = next(
-            (e[len(prefix) :] for e in (latest.errors if latest else []) if e.startswith(prefix)),
-            None,
-        )
-        if error == "":
-            error = "Unknown error"
+        error = source_error(session, latest, source.name)
         if not source.enabled:
             state = "disabled"
         elif error is not None:

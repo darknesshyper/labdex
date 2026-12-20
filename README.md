@@ -61,6 +61,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_RUNBOOK_MAX_AGE_DAYS` | `14` | When a runbook kept from an older scan is marked as outdated |
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
+| `LABDEX_CONFIG_EDIT` | off | `true` allows editing `config.yaml` on the sources page without a login (with a login it is always on) |
 
 ### Linux hosts (SSH)
 
@@ -178,6 +179,13 @@ Labdex has no login by default: run it on your LAN, behind your reverse proxy wi
 ### Sources page
 
 Under **Sources** Labdex lists every source from `config.yaml` with the result of the last scan: OK, error, disabled or not scanned yet, when it was last read and how many items it delivered. **Test connection** runs one source right away without storing anything, and errors come with a hint (wrong token, refused connection, unknown host, changed SSH host key, …). Options from the config, such as tokens and passwords, are never shown.
+
+With a login (or `LABDEX_CONFIG_EDIT=true`) the same page adds, edits and deletes sources and sets the Markdown export and the rack height, so you do not need to edit `config.yaml` by hand:
+
+- Labdex writes every change back to `config.yaml`. Comments and order stay, the previous file is kept as `config.yaml.bak`, and a change is refused if the file was edited by hand since the page loaded it.
+- Each source type has a form and a **How to set this up** box with the commands to run on the other side (Proxmox token, socket proxy, SSH user, sudoers rule). For Linux hosts Labdex can create its own SSH key and fills the public key into those commands.
+- Passwords and tokens are write-only: the page only shows whether one is stored. To keep them out of the file, write `${LABDEX_SECRET_NAME}` as the value and set that variable in the container; Labdex reads it at scan time. This works for password and token options only. The page accepts only `LABDEX_SECRET_*` variables, so a page user cannot pick other variables of the container; in `config.yaml` any variable works except Labdex's own other `LABDEX_*` settings. When you change a source's host or URL, enter its password or token again; the stored one is not sent to a new address. From the UI, key files and the export folder must lie in the data directory, Compose folders must be mounted under `/hostfs`, and options the form does not know can only be added in `config.yaml`.
+- **Test connection** in the form tests the source as typed, before saving. For a Linux host it does not add the host key to `known_hosts`; the first scan does. No restart is needed: the next scan reads the new file.
 
 ### Scans and history
 

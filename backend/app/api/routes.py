@@ -9,13 +9,14 @@ from sqlmodel import Session, func, select
 
 from app.config import ConfigError, settings
 from app.core.compose import service_blocks
-from app.core.export import build_export, export_after_scan, export_zip
+from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
+from app.core.inventory import Inventory, latest_scan_id
 from app.core.network import network_overview
+from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
-from app.core.retention import prune_scans, storage_info
-from app.core.runbook import Inventory, build_runbook, stored_tasks
-from app.core.scan import run_scan
+from app.core.retention import storage_info
+from app.core.runbook import build_runbook, stored_tasks
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
@@ -31,12 +32,6 @@ EntityId = Annotated[int, Path(ge=1, le=MAX_ID)]
 OptionalScanId = Annotated[int | None, Query(ge=1, le=MAX_ID)]
 
 
-def _latest_scan_id(session: Session) -> int | None:
-    return session.exec(
-        select(Scan.id).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
-
-
 @router.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "version": VERSION}
@@ -44,11 +39,7 @@ def health() -> dict[str, str]:
 
 @router.get("/entities")
 def list_entities(session: SessionDep, kind: str | None = None) -> list[Entity]:
-    latest = _latest_scan_id(session)
-    query = select(Entity).where(Entity.last_seen_scan == latest)
-    if kind:
-        query = query.where(Entity.kind == kind)
-    return list(session.exec(query.order_by(Entity.kind, Entity.name)))
+    return [e for e in Inventory(session).by_kind_and_name() if not kind or e.kind == kind]
 
 
 def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[str, Any]]:
@@ -69,7 +60,7 @@ def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[
 @router.get("/search")
 def search_entities(session: SessionDep, q: str = "", limit: int = 50) -> list[dict[str, Any]]:
     """Every entity of the latest scan whose name, attributes or note contain all words of q."""
-    return search(session, _latest_scan_id(session), q, max(1, min(limit, 200)))
+    return search(session, latest_scan_id(session), q, max(1, min(limit, 200)))
 
 
 @router.get("/entities/{entity_id}")
@@ -92,7 +83,7 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
             .order_by(Change.scan_id.desc())
         )
     ]
-    latest = _latest_scan_id(session)
+    latest = latest_scan_id(session)
     related = []
     for rel in session.exec(
         select(Relation).where(
@@ -150,18 +141,12 @@ def _compose_service(
 
 @router.get("/topology")
 def topology(session: SessionDep) -> dict[str, Any]:
-    latest = _latest_scan_id(session)
-    nodes = session.exec(select(Entity).where(Entity.last_seen_scan == latest)).all()
-    shown = {n.id for n in nodes}
+    inv = Inventory(session)
     # Links to entities of a source that failed in this scan are kept for matching, but the
     # graph only draws what this scan saw.
-    edges = [
-        e
-        for e in session.exec(select(Relation).where(Relation.scan_id == latest))
-        if e.from_id in shown and e.to_id in shown
-    ]
+    nodes, edges = inv.entities.values(), inv.shown_relations()
     return {
-        "scan_id": latest,
+        "scan_id": inv.scan.id if inv.scan else None,
         "nodes": [{"id": n.id, "kind": n.kind, "name": n.name, "source": n.source} for n in nodes],
         "edges": [{"from": e.from_id, "to": e.to_id, "type": e.type} for e in edges],
     }
@@ -248,11 +233,10 @@ def trigger_scan(session: SessionDep) -> Scan:
         sources = settings.load_sources()
     except ConfigError as exc:
         raise HTTPException(400, str(exc)) from None
-    scan = run_scan(session, sources)
-    export_after_scan(session, settings.load_export)
-    prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
-    session.refresh(scan)  # the commits above expired it; unloaded it serializes as {}
-    return scan
+    try:
+        return run_pipeline(session, sources)
+    except ScanRunning as exc:
+        raise HTTPException(409, str(exc)) from None
 
 
 @router.get("/storage")
@@ -288,11 +272,11 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
 @router.get("/export/handbook.html")
 def download_handbook(session: SessionDep) -> Response:
     """Every rebuild runbook in one self-contained HTML file for offline use (issue #97)."""
-    files = build_export(session)
-    if "handbook.html" not in files:
+    html = handbook_file(session)
+    if html is None:
         raise HTTPException(404, "No runbooks yet")
     return Response(
-        files["handbook.html"],
+        html,
         media_type="text/html; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="labdex-handbook.html"'},
     )
@@ -313,7 +297,7 @@ def download_export(session: SessionDep) -> Response:
 
 @router.get("/changes")
 def list_changes(session: SessionDep, scan_id: OptionalScanId = None):
-    scan_id = scan_id or _latest_scan_id(session)
+    scan_id = scan_id or latest_scan_id(session)
     rows = session.exec(select(Change, Entity).join(Entity).where(Change.scan_id == scan_id)).all()
     return [
         {"kind": c.kind, "diff": c.diff, "entity": {"id": e.id, "kind": e.kind, "name": e.name}}

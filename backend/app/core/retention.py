@@ -20,7 +20,16 @@ from pathlib import Path
 from sqlalchemy import delete, func
 from sqlmodel import Session, select
 
-from app.models import Change, Entity, EntitySnapshot, Relation, RunbookSnapshot, Scan, now
+from app.models import (
+    Change,
+    Entity,
+    EntitySnapshot,
+    Relation,
+    RunbookSnapshot,
+    Scan,
+    ScanSource,
+    now,
+)
 
 log = logging.getLogger("labdex.retention")
 VACUUM_AFTER = 20  # deleted scans
@@ -32,7 +41,13 @@ def protected_scans(session: Session, keep_min: int) -> set[int]:
         select(Entity.last_seen_scan).where(Entity.last_seen_scan.is_not(None)).distinct()
     )
     kept_books = session.exec(select(RunbookSnapshot.scan_id).distinct())
-    return {*newest, *last_seen, *kept_books}
+    # The last scan that read each source: the sources page shows when that was.
+    last_read = session.exec(
+        select(func.max(ScanSource.scan_id))
+        .where(ScanSource.status == "ok")
+        .group_by(ScanSource.source)
+    )
+    return {*newest, *last_seen, *kept_books, *last_read}
 
 
 def prune_scans(session: Session, keep_days: int, keep_min: int) -> int:
@@ -48,7 +63,7 @@ def prune_scans(session: Session, keep_days: int, keep_min: int) -> int:
         if s not in keep
     ]
     for chunk in (old[i : i + 500] for i in range(0, len(old), 500)):
-        for table in (EntitySnapshot, Relation, Change):
+        for table in (EntitySnapshot, Relation, Change, ScanSource):
             session.exec(delete(table).where(table.scan_id.in_(chunk)))
         session.exec(delete(Scan).where(Scan.id.in_(chunk)))
     session.commit()

@@ -9,4 +9,7 @@ config.yaml
 node_modules/
 frontend/build/
 frontend/.svelte-kit/
+frontend/e2e/.data/
+frontend/e2e/.results/
+frontend/e2e/.report/
 .env

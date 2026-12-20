@@ -8,7 +8,8 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.models import Entity, EntitySnapshot, Relation, Scan
+from app.core.inventory import latest_scan
+from app.models import Entity, EntitySnapshot, Relation
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 DOCKER_SOCKETS = ("/var/run/docker.sock", "/run/docker.sock")
@@ -130,9 +131,7 @@ def container_findings(
 
 
 def security_findings(session: Session, entity_id: int | None = None) -> list[dict[str, Any]]:
-    scan = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
+    scan = latest_scan(session)
     if scan is None:
         return []
     now = scan.started_at if scan.started_at.tzinfo else scan.started_at.replace(tzinfo=UTC)

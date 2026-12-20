@@ -11,9 +11,10 @@ from collections import defaultdict
 from collections.abc import Iterable
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.models import Entity, EntitySnapshot, Relation, Scan
+from app.core.inventory import Inventory
+from app.models import Entity, Scan
 
 # Entities that *have* an address. DNS records and leases only point at one.
 MACHINE_KINDS = ("vm", "lxc", "linux_host", "docker_host")
@@ -230,21 +231,12 @@ def build_network(
 def network_overview(session: Session, scan: Scan | None = None) -> dict[str, Any]:
     """The network of `scan`, or of the latest finished scan. A scan that could not read
     every source says so: missing sources can hide conflicts."""
-    if scan is None:
-        scan = session.exec(
-            select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-        ).first()
+    inv = Inventory(session, scan)
+    scan = inv.scan
     if scan is None:
         return {"addresses": [], "ports": [], "conflicts": [], "incomplete": False, "errors": []}
-    snaps = session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == scan.id)).all()
-    attributes = {s.entity_id: s.attributes for s in snaps}
-    entities = {
-        e.id: e for e in session.exec(select(Entity).where(Entity.id.in_(list(attributes))))
-    }
-    relations = session.exec(
-        select(Relation.from_id, Relation.to_id, Relation.type).where(Relation.scan_id == scan.id)
-    ).all()
-    return build_network(entities, attributes, relations) | {
+    relations = [(r.from_id, r.to_id, r.type) for r in inv.relations]
+    return build_network(inv.entities, inv.attributes, relations) | {
         "incomplete": scan.status != "ok",
         "errors": list(scan.errors or []),
     }

@@ -22,7 +22,7 @@ Three rules are never negotiable:
 ## Layout
 
 ```
-backend/                 Python 3.12, FastAPI, SQLModel, Alembic, managed with uv
+backend/                 Python 3.13, FastAPI, SQLModel, Alembic, managed with uv
   app/main.py            app, lifespan, scheduler, static UI
   app/config.py          settings (env vars LABDEX_*) and config.yaml parsing
   app/models.py          database models (change -> add an Alembic migration)
@@ -36,6 +36,7 @@ frontend/                SvelteKit (static adapter), Svelte 5, Tailwind 4, TypeS
   src/routes/            one folder per page
   src/lib/api.ts         API types and calls
   src/lib/i18n/messages/ en.json, de.json
+  e2e/                   Playwright end-to-end tests against the demo backend
 demo/homelab.yaml        demo data used with LABDEX_DEMO=1
 docs/                    releasing, translating, homelab test setup, images
 config.example.yaml      every source type with its options
@@ -60,7 +61,14 @@ npm run dev          # UI on :5173, proxies /api to :8000
 npm run check        # svelte-check / TypeScript
 npm run i18n:check   # en.json and de.json have the same keys
 npm run build
+npm run e2e          # Playwright against the built UI and the demo backend (needs the build)
 ```
+
+End-to-end tests live in `frontend/e2e/`: `demo/` (demo homelab), `auth/` (password login),
+`setup/` (first start without a config) and `config/` (editing `config.yaml` in the UI),
+each against its own backend started by `e2e/serve.mjs` with an empty data directory. Once: `npx playwright install chromium`.
+A change to a main flow (inventory, search, runbook, scan, config editor, login, export) gets or updates a spec
+there. Select elements by role and visible English text, not by CSS class.
 
 CI (`.github/workflows/ci.yml`) runs exactly these checks. Run the ones for the side you
 touched before you push. For a single failing test, run only that test while you fix it.
@@ -94,8 +102,9 @@ touched before you push. For a single failing test, run only that test while you
 ### Adding a data source
 
 1. A collector that implements the `Collector` protocol in
-   `base.py`: `collect()` returns entities and relations, `test_connection()` checks access.
-   It must not write anything back to the source.
+   `base.py`: `collect()` returns entities and relations. The connection test on the sources
+   page runs `collect()` without storing the result. It must not write anything back to the
+   source; a web API is read with the GET helpers in `http.py`.
    Put it in the existing module of its family (a reverse proxy in `proxy.py`, a DNS server
    in `dns.py`); a new family gets its own module in `app/collectors/`.
 2. Register it in `app/collectors/__init__.py` (`REGISTRY`).
