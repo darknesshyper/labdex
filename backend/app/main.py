@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
@@ -61,11 +63,27 @@ app = FastAPI(
     title="Labdex",
     version=VERSION,
     lifespan=lifespan,
-    docs_url="/api/docs",
+    docs_url=None,  # served below, with the CSRF header the API needs for writes
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
 app.add_middleware(AuthMiddleware)
+
+# Swagger UI's "Try it out" must send the same header as the UI, or every write gets a 403.
+_CSRF_INTERCEPTOR = (
+    "requestInterceptor: (req) => { req.headers['X-Labdex-CSRF'] = '1'; return req; },\n"
+)
+
+
+@app.get("/api/docs", include_in_schema=False)
+def api_docs() -> HTMLResponse:
+    page = get_swagger_ui_html(openapi_url=app.openapi_url, title="Labdex API")
+    html = page.body.decode().replace(
+        "SwaggerUIBundle({", "SwaggerUIBundle({" + _CSRF_INTERCEPTOR, 1
+    )
+    return HTMLResponse(html)
+
+
 app.include_router(auth_router)
 app.include_router(router)
 

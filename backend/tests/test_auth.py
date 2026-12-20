@@ -158,3 +158,9 @@ def test_proxy_mode_without_trusted_proxies_warns(monkeypatch, caplog):
     monkeypatch.setattr(settings, "auth_trusted_proxies", "")
     auth.startup_warnings()
     assert "LABDEX_AUTH_TRUSTED_PROXIES" in caplog.text
+
+
+def test_api_docs_send_the_csrf_header(client):
+    r = client.get("/api/docs")
+    assert r.status_code == 200
+    assert "requestInterceptor" in r.text and "X-Labdex-CSRF" in r.text
