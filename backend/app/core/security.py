@@ -9,23 +9,15 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.core.inventory import latest_scan
+from app.core.kinds import parse_published
 from app.models import Entity, EntitySnapshot, Relation
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 DOCKER_SOCKETS = ("/var/run/docker.sock", "/run/docker.sock")
-ALL_INTERFACES = ("0.0.0.0", "::", "[::]", "")
+ALL_INTERFACES = ("0.0.0.0", "::", "")
 # Ports a reverse proxy itself publishes; flagging them would only add noise.
-PROXY_PORTS = {"80", "443"}
+PROXY_PORTS = {80, 443}
 OLD_IMAGE = timedelta(days=365)
-
-
-def _published(port: str) -> tuple[str, str] | None:
-    """'0.0.0.0:8080->80/tcp' -> ('0.0.0.0', '8080')."""
-    host, arrow, _ = port.partition("->")
-    if not arrow:
-        return None
-    address, _, number = host.rpartition(":")
-    return (address, number) if number else None
 
 
 def _parse_time(value: Any) -> datetime | None:
@@ -72,16 +64,17 @@ def container_findings(
             ("medium", "host_network", "Uses the host network: every port it opens is public.", {})
         )
 
-    open_ports = sorted(
-        {
-            number
-            for p in network.get("ports") or []
-            if (parsed := _published(p))
-            and parsed[0] in ALL_INTERFACES
-            and (number := parsed[1]) not in PROXY_PORTS
-        },
-        key=lambda n: int(n) if n.isdigit() else 0,
-    )
+    published = [parse_published(p) for p in network.get("ports") or []]
+    open_ports = [
+        str(n)
+        for n in sorted(
+            {
+                p.host_port
+                for p in published
+                if p and p.address in ALL_INTERFACES and p.host_port not in PROXY_PORTS
+            }
+        )
+    ]
     if open_ports and routed:
         found.append(
             (

@@ -11,10 +11,10 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.kinds import GUEST_KINDS, Kind, Rel
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
-GUEST_KINDS = ("vm", "lxc")
-HOST_KINDS = (*GUEST_KINDS, "docker_host", "linux_host")
+HOST_KINDS = (*GUEST_KINDS, Kind.DOCKER_HOST, Kind.LINUX_HOST)
 
 
 def latest_scan(session: Session) -> Scan | None:
@@ -79,7 +79,7 @@ class Inventory:
             # Follow runs_on all the way up: Docker -> Linux host -> VM is still on the VM.
             seen, stack = {entity_id}, [entity_id]
             while stack:
-                for t in self.targets(stack.pop(), "runs_on"):
+                for t in self.targets(stack.pop(), Rel.RUNS_ON):
                     if self.entities[t].kind in GUEST_KINDS:
                         return True
                     if t not in seen:
@@ -99,7 +99,7 @@ class Inventory:
         """Everything that runs on the host, directly or through a Docker or Linux host."""
         seen, stack = {host_id}, [host_id]
         while stack:
-            for child in self.sources(stack.pop(), "runs_on"):
+            for child in self.sources(stack.pop(), Rel.RUNS_ON):
                 if child not in seen:
                     seen.add(child)
                     stack.append(child)

@@ -14,10 +14,10 @@ A name or address that two candidates share is ambiguous and never matches. Each
 from __future__ import annotations
 
 import ipaddress
-import re
 from collections.abc import Iterable
 
 from app.collectors.base import CollectedEntity
+from app.core.kinds import parse_published
 
 GlobalKey = tuple[str, str, str]
 
@@ -81,9 +81,9 @@ def _published_ports(container: CollectedEntity) -> set[tuple[str, int]]:
     loopback only are left out."""
     ports = set()
     for p in (container.attributes.get("network") or {}).get("ports") or []:
-        m = re.match(r"^(.*):(\d+)->\d+(?:/(\w+))?$", p)
-        if m and (m.group(3) or "tcp") == "tcp" and not _is_loopback(m.group(1)):
-            ports.add((_bind(m.group(1)), int(m.group(2))))
+        parsed = parse_published(p)
+        if parsed and parsed.proto == "tcp" and not _is_loopback(parsed.address):
+            ports.add((_bind(parsed.address), parsed.host_port))
     return ports
 
 

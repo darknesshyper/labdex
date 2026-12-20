@@ -14,6 +14,7 @@ from typing import Any
 from sqlmodel import Session
 
 from app.core.inventory import Inventory
+from app.core.kinds import parse_published
 from app.models import Entity, Scan
 
 # Entities that *have* an address. DNS records and leases only point at one.
@@ -39,17 +40,6 @@ def _sort_key(ip: str) -> tuple[int, int]:
 
 def _ref(e: Entity) -> dict[str, Any]:
     return {"id": e.id, "name": e.name, "kind": e.kind}
-
-
-def _published(port: str) -> tuple[str, int, str] | None:
-    """Docker's "0.0.0.0:8080->80/tcp" -> ("0.0.0.0", 8080, "tcp")."""
-    try:
-        host_part, container_part = port.split("->", 1)
-        address, _, host_port = host_part.rpartition(":")
-        proto = container_part.rpartition("/")[2] or "tcp"
-        return address.strip("[]"), int(host_port), proto
-    except ValueError:
-        return None
 
 
 def _family(address: str) -> int | None:
@@ -157,8 +147,8 @@ def build_network(
             if host is None:
                 continue
             for port in (attrs.get("network") or {}).get("ports") or []:
-                if parsed := _published(port):
-                    address, number, proto = parsed
+                if parsed := parse_published(port):
+                    address, number, _, proto = parsed
                     listeners[machine(host)].append(
                         {
                             "address": address,

@@ -28,7 +28,7 @@ class Entity(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     source: str = Field(index=True)
-    kind: str = Field(index=True)
+    kind: str = Field(index=True)  # a Kind from app/core/kinds.py
     external_id: str
     name: str
     first_seen_scan: int | None = None
@@ -48,7 +48,7 @@ class Relation(SQLModel, table=True):
     scan_id: int = Field(foreign_key="scan.id", index=True)
     from_id: int = Field(foreign_key="entity.id")
     to_id: int = Field(foreign_key="entity.id")
-    type: str  # runs_on | routes_to | depends_on | member_of | resolves_to | mounts
+    type: str  # a Rel from app/core/kinds.py
 
 
 class Change(SQLModel, table=True):

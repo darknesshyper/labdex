@@ -21,10 +21,11 @@ import yaml
 from sqlmodel import Session
 
 from app.core.inventory import Inventory
+from app.core.kinds import Kind
 from app.models import Entity
 
 LAYOUT = "homelab"
-HOST_KINDS = ("node", "linux_host", "docker_host")
+HOST_KINDS = (Kind.NODE, Kind.LINUX_HOST, Kind.DOCKER_HOST)
 COLOURS = {"node": "#6366F1", "linux_host": "#F43F5E", "docker_host": "#2563EB"}
 MODELS = {"node": "Proxmox VE node", "linux_host": "Linux host", "docker_host": "Docker host"}
 # Stable ids, so a re-export of the same machine gets the same placement id.
