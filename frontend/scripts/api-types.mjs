@@ -21,13 +21,14 @@ if (!npm) {
   process.exit(1);
 }
 
-// The schema path is relative to the frontend folder, and the result comes back on stdout:
-// the generator reads paths as URLs, so an absolute path with "#" in it would break.
+// The schema goes in on stdin and the result comes back on stdout: the generator turns file
+// paths (and the working folder) into URLs, so a checkout path with "#" in it would break.
 const generate = () =>
-  execFileSync(process.execPath, [npm, "exec", "--yes", "--", GENERATOR, schema], {
+  execFileSync(process.execPath, [npm, "exec", "--yes", "--", GENERATOR], {
     cwd: root,
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
+    input: readFileSync(new URL(`../${schema}`, import.meta.url)),
+    stdio: ["pipe", "pipe", "inherit"],
   });
 
 const lf = (text) => text.replace(/\r\n/g, "\n");
