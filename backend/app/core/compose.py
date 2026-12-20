@@ -52,30 +52,43 @@ class OutsideMount(ValueError):
 _ASSIGNMENT_KEYS = ("environment", "args", "labels")
 
 
-def _mask(node: Any, key: str = "") -> Any:
-    """Mask a parsed Compose file: values under secret-looking keys, assignments in
+# Top-level sections whose keys are names (a service called `keycloak` is not a secret).
+_NAMED_SECTIONS = ("services", "networks", "volumes", "configs", "secrets")
+
+
+def _mask(node: Any, key: str = "", secret: bool = False) -> Any:
+    """Mask a parsed Compose file: everything below a secret-looking key, assignments in
     environment/args/labels, secret options in commands and credentials in URLs anywhere."""
+    secret = secret or is_secret_name(key)
     if isinstance(node, dict):
         out = {}
         for k, v in node.items():
-            if k in _ASSIGNMENT_KEYS and isinstance(v, dict):
+            if k in _ASSIGNMENT_KEYS and isinstance(v, dict) and not secret:
                 out[k] = mask_env({str(a): "" if b is None else str(b) for a, b in v.items()})
-            elif k in _ASSIGNMENT_KEYS and isinstance(v, list):
+            elif k in _ASSIGNMENT_KEYS and isinstance(v, list) and not secret:
                 out[k] = [mask_assignment(str(item)) for item in v]
             else:
-                out[k] = _mask(v, str(k))
+                out[k] = _mask(v, str(k), secret)
         return out
     if isinstance(node, list):
-        if is_secret_name(key):
-            return [_mask(v, key) for v in node]  # every item under `api_keys:` and the like
-        if node and all(isinstance(v, (str, int, float, bool)) for v in node):
+        if not secret and node and all(isinstance(v, (str, int, float, bool)) for v in node):
             return mask_argv(node)  # command, entrypoint, healthcheck test
-        return [_mask(v, key) for v in node]
+        return [_mask(v, key, secret) for v in node]
     if node in (None, ""):
         return node
-    if is_secret_name(key):
+    if secret:
         return MASK
     return mask_text(node) if isinstance(node, str) else node
+
+
+def _mask_document(data: dict[Any, Any]) -> dict[Any, Any]:
+    out = {}
+    for top, value in data.items():
+        if top in _NAMED_SECTIONS and isinstance(value, dict):
+            out[top] = {name: _mask(item) for name, item in value.items()}
+        else:
+            out[top] = _mask(value, str(top))
+    return out
 
 
 def mask_compose(text: str) -> str:
@@ -85,7 +98,7 @@ def mask_compose(text: str) -> str:
         # A Compose file is a mapping. Anything else (a key file is a valid YAML string) is
         # not stored: it cannot be masked by key.
         raise yaml.YAMLError("not a mapping")
-    return yaml.safe_dump(_mask(data), sort_keys=False, allow_unicode=True)
+    return yaml.safe_dump(_mask_document(data), sort_keys=False, allow_unicode=True)
 
 
 def read_compose_file(host_path: str, path_map: dict[str, str]) -> dict[str, Any]:

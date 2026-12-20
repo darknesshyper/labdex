@@ -91,7 +91,7 @@ def mask_argv(args: list[Any] | str | None) -> list[Any] | str | None:
     hide_next = False
     for arg in args:
         text = str(arg)
-        if hide_next and not text.startswith("-"):
+        if hide_next:  # the value of a secret option, even if it starts with "-"
             out.append(MASK)
             hide_next = False
             continue

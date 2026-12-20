@@ -190,3 +190,23 @@ def test_compose_list_under_secret_key_is_masked():
     assert app["x-api_keys"] == [MASK, MASK]
     assert app["command"] == ["app", "--db-password", MASK]
     assert app["ports"] == [80, 443]
+
+
+def test_argv_masks_secret_value_starting_with_a_dash():
+    assert mask_argv(["redis-server", "--requirepass", "-made-up"]) == [
+        "redis-server",
+        "--requirepass",
+        MASK,
+    ]
+
+
+def test_compose_mapping_under_secret_key_is_masked_but_service_names_are_not():
+    out = yaml.safe_load(
+        mask_compose(
+            "services:\n  keycloak:\n    image: quay.io/keycloak/keycloak\n"
+            "    x-credentials:\n      value: made-up\n      nested: {user: admin}\n"
+        )
+    )
+    svc = out["services"]["keycloak"]
+    assert svc["image"] == "quay.io/keycloak/keycloak"
+    assert svc["x-credentials"] == {"value": MASK, "nested": {"user": MASK}}
