@@ -197,23 +197,77 @@ def current_user(request: Request) -> str | None:
     return read_session(request.cookies.get(COOKIE))
 
 
+# --- Request checks and security headers ----------------------------------------------------
+
+# The UI is static files from this server; Svelte Flow and the theme script need inline code.
+CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+}
+DOCS_PATH = "/api/docs"  # Swagger UI loads its scripts from a CDN, so it gets no CSP
+
+
+def _host_allowed(request: Request) -> bool:
+    """LABDEX_ALLOWED_HOSTS, plus localhost for the container's health check."""
+    allowed = [h.strip().lower() for h in settings.allowed_hosts.split(",") if h.strip()]
+    if not allowed:
+        return True
+    host = request.headers.get("host", "").lower()
+    host = host[1:].split("]", 1)[0] if host.startswith("[") else host.rsplit(":", 1)[0]
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return True
+    return any(
+        host == a or (a.startswith("*.") and host.endswith(a[1:]) and host != a[2:])
+        for a in allowed
+    )
+
+
+def startup_warnings() -> None:
+    if settings.auth == "proxy" and not settings.auth_trusted_proxies.strip():
+        log.warning(
+            "LABDEX_AUTH=proxy without LABDEX_AUTH_TRUSTED_PROXIES: anyone who reaches Labdex "
+            "directly can log in by sending the %s header. List your proxy's address.",
+            settings.auth_proxy_header,
+        )
+
+
 class AuthMiddleware(BaseHTTPMiddleware):
-    """Guards /api/*. The UI files stay public; the UI asks /api/auth/me and shows the login."""
+    """Checks the Host header, guards /api/* and adds security headers to every response.
+
+    Write requests need the X-Labdex-CSRF header in every login mode: a foreign web page
+    cannot set it without a CORS preflight, which Labdex never allows. The UI files stay
+    public; the UI asks /api/auth/me and shows the login."""
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        response = await self._check(request, call_next)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if request.url.path != DOCS_PATH:
+            response.headers.setdefault("Content-Security-Policy", CSP)
+        return response
+
+    async def _check(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if not _host_allowed(request):
+            return JSONResponse({"detail": "Host not allowed (LABDEX_ALLOWED_HOSTS)"}, 400)
         path = request.url.path
-        if settings.auth == "none" or not path.startswith("/api/") or path in PUBLIC_PATHS:
+        if not path.startswith("/api/"):
+            return await call_next(request)
+        if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != "1":
+            return JSONResponse({"detail": "Missing CSRF header"}, status_code=403)
+        if settings.auth == "none" or path in PUBLIC_PATHS:
             return await call_next(request)
         if current_user(request) is None:
             return JSONResponse({"detail": "Not logged in", "mode": settings.auth}, status_code=401)
-        if (
-            settings.auth == "password"
-            and request.method not in SAFE_METHODS
-            and request.headers.get(CSRF_HEADER) != "1"
-        ):
-            return JSONResponse({"detail": "Missing CSRF header"}, status_code=403)
         return await call_next(request)
 
 
