@@ -10,6 +10,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.api import schemas
 from app.config import ConfigError, expand_env, settings
 from app.core.config_edit import SCHEMA, ConfigFile, Conflict, EditError, SourceIn, ssh_key
 from app.core.sources import test_source
@@ -126,7 +127,7 @@ def put_section(section: str, body: SectionChange) -> dict[str, Any]:
     return _save(cfg, body.version)
 
 
-@router.post("/test")
+@router.post("/test", response_model=schemas.SourceTest)
 def test_unsaved(body: SourceTest) -> dict[str, Any]:
     """Test a source as it is in the form, before saving. Stored secrets are filled in."""
     _editable()

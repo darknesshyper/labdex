@@ -242,7 +242,7 @@
 									{i + 1}.
 									<a href="/entity/?id={step.id}" class="hover:underline">{step.name}</a>
 								</h3>
-								{#if step.containers}
+								{#if step.type === 'compose'}
 									<p class="mb-2 text-sm text-muted">
 										{t('runbook.compose_with', { containers: step.containers.join(', ') })}
 									</p>

@@ -34,7 +34,7 @@ CI runs these on every pull request; please run them before you push:
 
 ```bash
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
-cd frontend && npm run check && npm run i18n:check && npm run build
+cd frontend && npm run check && npm run i18n:check && npm run api:check && npm run build
 ```
 
 End-to-end tests (Playwright, in `frontend/e2e/`) click through the main flows in a real
@@ -47,6 +47,21 @@ npm run build && npm run e2e
 ```
 
 Pull requests that touch the UI get a comment with screenshots of the main pages.
+
+## API types
+
+The larger API answers (entity detail, runbooks, network, sources) have response models in
+`backend/app/api/schemas.py`. The UI's types for them are generated from the OpenAPI schema,
+so a renamed field fails `npm run check` instead of showing up in the browser. After changing
+a response model:
+
+```bash
+cd backend && uv run python -m app.openapi   # writes frontend/src/lib/openapi.json
+cd frontend && npm run api:types             # writes src/lib/api-schema.d.ts
+```
+
+A backend test fails when `openapi.json` is out of date, and `npm run api:check` when
+`api-schema.d.ts` is. Do not edit either file by hand.
 
 ## Database changes
 

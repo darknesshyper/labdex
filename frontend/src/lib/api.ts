@@ -1,3 +1,17 @@
+import type { components } from "./api-schema";
+
+/** Answers whose types are generated from the backend's response models (#135):
+ * see "API types" in CONTRIBUTING.md. Do not edit api-schema.d.ts by hand. */
+type Schemas = components["schemas"];
+export type EntityDetail = Schemas["EntityDetail"];
+export type RunbookTask = Schemas["RunbookTask"];
+export type RunbookSummary = Schemas["RunbookSummary"];
+export type RunbookGuest = Schemas["Guest"];
+export type Runbook = Schemas["Runbook"];
+export type NetworkInfo = Schemas["NetworkInfo"];
+export type SourceStatus = Schemas["SourceStatus"];
+export type SourceTest = Schemas["SourceTestOk"] | Schemas["SourceTestFailed"];
+
 /** An error answer from the API; `status` is the HTTP status code. */
 export class ApiError extends Error {
   constructor(
@@ -38,36 +52,6 @@ export type Finding = {
   entity: Pick<Entity, "id" | "kind" | "name">;
 };
 
-export type EntityDetail = {
-  entity: Entity;
-  attributes: Record<string, unknown>;
-  note: string;
-  compose_service: {
-    project: Pick<Entity, "id" | "kind" | "name">;
-    service: string;
-    blocks: { path: string; yaml: string }[];
-    reason: string | null;
-  } | null;
-  impact: {
-    id: number;
-    depth: number;
-    via: string;
-    through: number;
-    entity: Pick<Entity, "id" | "kind" | "name">;
-  }[];
-  related: {
-    type: string;
-    direction: "in" | "out";
-    entity: Pick<Entity, "id" | "kind" | "name">;
-  }[];
-  changes: {
-    scan_id: number;
-    scan_started_at: string;
-    kind: "added" | "removed" | "modified";
-    diff: Record<string, FieldDiff>;
-  }[];
-  findings: Finding[];
-};
 
 export type Topology = {
   scan_id: number | null;
@@ -89,109 +73,10 @@ export type AuthInfo = {
   user: string | null;
 };
 
-export type RunbookTask = {
-  key: string;
-  kind: string;
-  params: Record<string, string>;
-  text: string;
-  custom: boolean;
-  done: boolean;
-};
 
-export type RunbookSummary = Pick<Entity, "id" | "kind" | "name"> & {
-  open_tasks: number;
-  steps: number;
-};
 
-export type RunbookGuest = {
-  vmid: string;
-  command: string;
-  settings: Record<string, string>;
-  disks: {
-    key: string;
-    storage: string | null;
-    size_gb: number | null;
-    mount: string | null;
-    bind: boolean;
-    value: string;
-  }[];
-  network: Record<string, string>;
-  passthrough: Record<string, string>;
-  cloud_init: Record<string, string>;
-  notes: string | null;
-  backup_jobs: {
-    id: string;
-    schedule: string | null;
-    storage: string | null;
-    mode: string | null;
-    enabled: boolean;
-    pool: string | null;
-    certain: boolean;
-  }[] | null;
-  snapshots: { name: string; time: number | null; description: string | null }[];
-};
 
-export type Runbook = {
-  host: Pick<Entity, "id" | "kind" | "name">;
-  impact?: (Pick<Entity, "id" | "kind" | "name"> & { depth: number })[];
-  scan_id: number | null;
-  incomplete: boolean;
-  scan_errors: string[];
-  machine: Record<string, unknown>;
-  /** Proxmox VM or LXC settings for recreating it; null for other hosts. */
-  guest: RunbookGuest | null;
-  packages: string[];
-  steps: {
-    type: "compose" | "service";
-    id: number;
-    name: string;
-    working_dir?: string | null;
-    unit?: string | null;
-    containers?: string[];
-    command: string;
-    files: { path: string; content: string | null; error?: string | null }[];
-  }[];
-  backup: {
-    container: string;
-    type: "bind" | "volume";
-    source: string;
-    target: string;
-    read_only: boolean;
-  }[];
-  routes: {
-    domain: string;
-    target: string;
-    proxy: string | null;
-    upstreams: string[];
-  }[];
-  tasks: RunbookTask[];
-};
 
-type Ref = Pick<Entity, "id" | "kind" | "name">;
-export type NetworkInfo = {
-  incomplete: boolean;
-  errors: string[];
-  addresses: {
-    ip: string;
-    used_by: Ref[];
-    named_by: (Ref & { via: "dns" | "dhcp" })[];
-    conflict: boolean;
-  }[];
-  ports: {
-    machine: Ref;
-    ports: {
-      address: string;
-      port: number;
-      proto: string;
-      by: Ref & { process?: string | null };
-      conflict: boolean;
-    }[];
-  }[];
-  conflicts: (
-    | { type: "ip"; ip: string; entities: Ref[] }
-    | { type: "port"; port: number; proto: string; machine: Ref; entities: (Ref & { process?: string | null })[] }
-  )[];
-};
 
 export type SetupInfo = {
   state: "demo" | "missing" | "invalid" | "empty" | "ok";
@@ -271,28 +156,7 @@ export type SourceDraft = {
 };
 export type SshKey = { exists: boolean; path: string; public_key: string | null };
 
-export type SourceStatus = {
-  name: string;
-  type: string;
-  enabled: boolean;
-  state: "ok" | "error" | "unknown" | "disabled";
-  last_success: string | null;
-  entities: number;
-  error: string | null;
-  /** The scan the error comes from. */
-  error_scan: number | null;
-  hint: string | null;
-};
 
-export type SourceTest = {
-  ok: boolean;
-  seconds: number;
-  entities?: number;
-  relations?: number;
-  kinds?: Record<string, number>;
-  error?: string;
-  hint?: string | null;
-};
 
 export type StorageInfo = {
   scans: number;

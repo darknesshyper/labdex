@@ -34,7 +34,7 @@ backend/                 Python 3.13, FastAPI, SQLModel, Alembic, managed with u
   tests/                 pytest, no network
 frontend/                SvelteKit (static adapter), Svelte 5, Tailwind 4, TypeScript
   src/routes/            one folder per page
-  src/lib/api.ts         API types and calls
+  src/lib/api.ts         API types and calls (some generated into api-schema.d.ts)
   src/lib/i18n/messages/ en.json, de.json
   e2e/                   Playwright end-to-end tests against the demo backend
 demo/homelab.yaml        demo data used with LABDEX_DEMO=1
@@ -60,6 +60,7 @@ npm ci
 npm run dev          # UI on :5173, proxies /api to :8000
 npm run check        # svelte-check / TypeScript
 npm run i18n:check   # en.json and de.json have the same keys
+npm run api:check    # generated API types match backend/app/api/schemas.py
 npm run build
 npm run e2e          # Playwright against the built UI and the demo backend (needs the build)
 ```
@@ -127,7 +128,10 @@ touched before you push. For a single failing test, run only that test while you
   (`src/routes/help/`) as well.
 - Pages must work in light and dark mode and on a phone width. Pull requests that touch
   the UI get screenshots of the main pages as a comment; check them.
-- API types live in `src/lib/api.ts`; keep them in step with `app/api/routes.py`.
+- API types live in `src/lib/api.ts`; keep them in step with `app/api/routes.py`. Answers
+  with a response model in `app/api/schemas.py` get generated types: after changing one, run
+  `uv run python -m app.openapi` (backend) and `npm run api:types` (frontend), see
+  CONTRIBUTING.md "API types".
 
 ## Things to avoid
 

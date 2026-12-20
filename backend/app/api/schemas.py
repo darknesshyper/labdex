@@ -1,0 +1,295 @@
+"""Response models of the larger API answers (#135).
+
+They are the contract with the UI: `frontend/src/lib/api-schema.d.ts` is generated from the
+OpenAPI schema they produce (see "API types" in CONTRIBUTING.md). Values that come from
+collected attributes are typed loosely, because older scans can lack a key or hold another
+type, and a response that fails validation would be an error for the user.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, PlainSerializer
+
+# The same text as the routes without a model send (datetime.isoformat, "+00:00").
+Timestamp = Annotated[datetime, PlainSerializer(lambda v: v.isoformat(), return_type=str)]
+
+
+class Ref(BaseModel):
+    id: int
+    kind: str
+    name: str
+
+
+# -- entity detail ----------------------------------------------------------------------
+class EntityOut(BaseModel):
+    id: int
+    source: str
+    kind: str
+    external_id: str
+    name: str
+    first_seen_scan: int | None
+    last_seen_scan: int | None
+
+
+class ImpactItem(BaseModel):
+    id: int
+    depth: int
+    via: str
+    through: int
+    entity: Ref
+
+
+class RelatedItem(BaseModel):
+    type: str
+    direction: Literal["in", "out"]
+    entity: Ref
+
+
+class EntityChange(BaseModel):
+    id: int | None
+    entity_id: int
+    scan_id: int
+    kind: Literal["added", "removed", "modified"]
+    diff: dict[str, Any]
+    scan_started_at: Timestamp
+
+
+class ComposeBlock(BaseModel):
+    path: str
+    yaml: str
+
+
+class ComposeService(BaseModel):
+    project: Ref
+    service: str
+    blocks: list[ComposeBlock]
+    reason: str | None
+
+
+class Finding(BaseModel):
+    severity: Literal["high", "medium", "low"]
+    kind: str
+    text: str
+    params: dict[str, str | int]
+    entity: Ref
+
+
+class EntityDetail(BaseModel):
+    entity: EntityOut
+    impact: list[ImpactItem]
+    attributes: dict[str, Any]
+    related: list[RelatedItem]
+    compose_service: ComposeService | None
+    note: str
+    changes: list[EntityChange]
+    findings: list[Finding]
+
+
+# -- runbook ----------------------------------------------------------------------------
+class RunbookSummary(Ref):
+    open_tasks: int
+    steps: int
+
+
+class GuestDisk(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    key: str
+    storage: str | None = None
+    volume: str | None = None
+    size_gb: float | None = None
+    mount: str | None = None
+    bind: bool = False
+    value: str = ""
+
+
+class BackupJob(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: str | None = None
+    schedule: str | None = None
+    storage: str | None = None
+    mode: str | None = None
+    enabled: bool = True
+    pool: str | None = None
+    certain: bool = False
+
+
+class Snapshot(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    time: int | None = None
+    description: str | None = None
+
+
+class Guest(BaseModel):
+    """How to recreate a Proxmox VM or LXC; stored attributes of older scans may lack parts."""
+
+    model_config = ConfigDict(extra="allow")
+
+    vmid: str
+    command: str
+    settings: dict[str, Any] = {}
+    disks: list[GuestDisk] = []
+    network: dict[str, Any] = {}
+    passthrough: dict[str, Any] = {}
+    cloud_init: dict[str, Any] = {}
+    notes: str | None = None
+    backup_jobs: list[BackupJob] | None  # None: could not be read
+    snapshots: list[Snapshot]
+
+
+class StepFile(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    path: str | None = None
+    content: str | None = None
+    error: str | None = None
+
+
+class ComposeStep(BaseModel):
+    type: Literal["compose"]
+    id: int
+    name: str
+    working_dir: str | None
+    files: list[StepFile]
+    containers: list[str]
+    command: str
+
+
+class ServiceStep(BaseModel):
+    type: Literal["service"]
+    id: int
+    name: str
+    unit: str | None
+    files: list[StepFile]
+    command: str
+
+
+class BackupItem(BaseModel):
+    container: str
+    type: Literal["bind", "volume"]
+    source: str | None
+    target: str | None
+    read_only: bool
+
+
+class RouteItem(BaseModel):
+    domain: str
+    target: str
+    proxy: str | None
+    upstreams: list[str | None]
+
+
+class RunbookTask(BaseModel):
+    key: str
+    kind: str
+    params: dict[str, str | int | None]  # None: e.g. a Compose file without a path
+    text: str
+    custom: bool
+    done: bool
+
+
+class RunbookImpact(Ref):
+    depth: int
+
+
+class Runbook(BaseModel):
+    host: Ref
+    scan_id: int | None
+    incomplete: bool
+    scan_errors: list[str]
+    machine: dict[str, Any]
+    guest: Guest | None
+    packages: list[str]
+    steps: list[ComposeStep | ServiceStep]
+    backup: list[BackupItem]
+    routes: list[RouteItem]
+    tasks: list[RunbookTask]
+    impact: list[RunbookImpact]
+
+
+# -- network ----------------------------------------------------------------------------
+class NamedBy(Ref):
+    via: Literal["dns", "dhcp"]
+
+
+class AddressItem(BaseModel):
+    ip: str
+    used_by: list[Ref]
+    named_by: list[NamedBy]
+    conflict: bool
+
+
+class PortOwner(Ref):
+    process: str | None  # the listening process on a Linux host; None for a container
+
+
+class PortItem(BaseModel):
+    address: str
+    port: int
+    proto: str
+    by: PortOwner
+    conflict: bool
+
+
+class MachinePorts(BaseModel):
+    machine: Ref
+    ports: list[PortItem]
+
+
+class IpConflict(BaseModel):
+    type: Literal["ip"]
+    ip: str
+    entities: list[Ref]
+
+
+class PortConflict(BaseModel):
+    type: Literal["port"]
+    port: int
+    proto: str
+    machine: Ref
+    entities: list[PortOwner]
+
+
+class NetworkInfo(BaseModel):
+    addresses: list[AddressItem]
+    ports: list[MachinePorts]
+    conflicts: list[IpConflict | PortConflict]
+    incomplete: bool
+    errors: list[str]
+
+
+# -- sources ----------------------------------------------------------------------------
+class SourceStatus(BaseModel):
+    name: str
+    type: str
+    enabled: bool
+    state: Literal["ok", "error", "unknown", "disabled"]
+    last_success: Timestamp | None
+    entities: int
+    error: str | None
+    error_scan: int | None  # the scan the error comes from
+    hint: str | None
+
+
+class SourceTestOk(BaseModel):
+    ok: Literal[True]
+    entities: int
+    relations: int
+    kinds: dict[str, int]
+    seconds: float
+
+
+class SourceTestFailed(BaseModel):
+    ok: Literal[False]
+    error: str
+    hint: str | None
+    seconds: float
+
+
+SourceTest = SourceTestOk | SourceTestFailed

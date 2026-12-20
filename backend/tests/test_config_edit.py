@@ -444,7 +444,7 @@ def test_draft_linux_test_keeps_known_hosts_untouched(client, cfg, monkeypatch):
         seen["file"] = source.options["known_hosts_file"]
         with open(seen["file"], "a") as fh:
             fh.write("host ssh-ed25519 AAAA\n")
-        return {"ok": True, "seconds": 0}
+        return {"ok": True, "entities": 0, "relations": 0, "kinds": {}, "seconds": 0}
 
     monkeypatch.setattr(routes, "test_source", fake)
     known = cfg.parent / "ssh" / "known_hosts"

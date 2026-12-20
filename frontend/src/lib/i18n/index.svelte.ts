@@ -65,7 +65,7 @@ export function has(key: string): boolean {
 }
 
 /** Translate `key`, replacing `{name}` placeholders with `params.name`. */
-export function t(key: string, params: Record<string, string | number> = {}): string {
+export function t(key: string, params: Record<string, string | number | null> = {}): string {
   const text = lookup(catalogs[i18n.locale], key) ?? lookup(en, key) ?? key;
   return text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
 }

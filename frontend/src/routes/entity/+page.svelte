@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { api, type EntityDetail } from '#lib/api.js';
+	import { api, type EntityDetail, type FieldDiff } from '#lib/api.js';
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import FindingList from '#lib/components/FindingList.svelte';
@@ -268,7 +268,7 @@
 								>
 							</p>
 							{#if c.kind === 'modified'}
-								<div class="mt-1"><DiffView diff={c.diff} /></div>
+								<div class="mt-1"><DiffView diff={c.diff as Record<string, FieldDiff>} /></div>
 							{/if}
 						</li>
 					{/each}
