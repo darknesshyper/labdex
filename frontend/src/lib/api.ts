@@ -1,3 +1,13 @@
+/** An error answer from the API; `status` is the HTTP status code. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export type Entity = {
   id: number;
   source: string;
@@ -208,10 +218,58 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const next = location.pathname + location.search;
       location.href = `/login/?next=${encodeURIComponent(next)}`;
     }
-    throw new Error(body?.detail ?? `${res.status} ${res.statusText}`);
+    const detail = Array.isArray(body?.detail)
+      ? body.detail
+          .map((d: { loc?: unknown[]; msg?: string }) =>
+            [d.loc?.slice(1).join("."), d.msg].filter(Boolean).join(": "),
+          )
+          .join(", ")
+      : body?.detail;
+    throw new ApiError(res.status, detail ?? `${res.status} ${res.statusText}`);
   }
   return res.json();
 }
+
+export type FieldSpec = {
+  key: string;
+  kind: "text" | "secret" | "bool" | "int" | "map";
+  required: boolean;
+  default: unknown;
+  placeholder: string;
+};
+export type ConfigSchema = Record<string, FieldSpec[]>;
+export type SecretState = { set: boolean; env: string | null };
+export type ConfigSource = {
+  name: string;
+  type: string;
+  enabled: boolean;
+  options: Record<string, unknown>;
+  secrets: Record<string, SecretState>;
+};
+export type ExportSettings = {
+  dir?: string | null;
+  git?: { commit?: boolean; push?: boolean; message?: string };
+};
+export type ConfigView = {
+  editable: boolean;
+  demo?: boolean;
+  auth?: string;
+  version: string;
+  path: string;
+  exists: boolean;
+  sources: ConfigSource[];
+  export: ExportSettings;
+  rack: { height?: number };
+};
+export type SourceDraft = {
+  name: string;
+  type: string;
+  enabled: boolean;
+  options: Record<string, unknown>;
+  /** New secret values; null removes one; a missing key keeps the stored value. */
+  secrets: Record<string, string | null>;
+};
+export type SshKey = { exists: boolean; path: string; public_key: string | null };
 
 export type SourceStatus = {
   name: string;
@@ -280,6 +338,30 @@ export const api = {
     request<SourceTest>(`/sources/${encodeURIComponent(name)}/test`, {
       method: "POST",
     }),
+  config: () => request<ConfigView>("/config"),
+  configSchema: () => request<ConfigSchema>("/config/schema"),
+  saveSource: (original: string | null, version: string, draft: SourceDraft) =>
+    request<ConfigView>(`/config/sources/${encodeURIComponent(original ?? "_new")}`, {
+      method: "PUT",
+      body: JSON.stringify({ version, ...draft }),
+    }),
+  deleteSource: (name: string, version: string) =>
+    request<ConfigView>(
+      `/config/sources/${encodeURIComponent(name)}?version=${encodeURIComponent(version)}`,
+      { method: "DELETE" },
+    ),
+  saveConfigSection: (section: "export" | "rack", version: string, value: object | null) =>
+    request<ConfigView>(`/config/${section}`, {
+      method: "PUT",
+      body: JSON.stringify({ version, value }),
+    }),
+  testDraft: (original: string | null, draft: SourceDraft) =>
+    request<SourceTest>("/config/test", {
+      method: "POST",
+      body: JSON.stringify({ original, ...draft }),
+    }),
+  sshKey: () => request<SshKey>("/config/ssh-key"),
+  createSshKey: () => request<SshKey>("/config/ssh-key", { method: "POST" }),
   network: () => request<NetworkInfo>("/network"),
   search: (q: string) =>
     request<SearchHit[]>(`/search?q=${encodeURIComponent(q)}`),

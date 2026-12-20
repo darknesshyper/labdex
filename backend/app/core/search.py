@@ -57,7 +57,7 @@ def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -
     rows = session.exec(
         select(Entity, EntitySnapshot.attributes)
         .join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
-        .where(EntitySnapshot.scan_id == scan_id, Entity.last_seen_scan == scan_id)
+        .where(EntitySnapshot.scan_id == scan_id)
     ).all()
     notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown}
 

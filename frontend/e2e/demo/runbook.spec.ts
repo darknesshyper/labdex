@@ -1,0 +1,77 @@
+import { expect, test } from '../fixtures';
+
+test.describe('rebuild runbooks', () => {
+	test('lists every host with a runbook', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await expect(page.getByRole('heading', { name: 'Rebuild runbooks', level: 1 })).toBeVisible();
+		for (const host of ['adguard', 'docker-01', 'nas-backup']) {
+			await expect(page.getByRole('link', { name: new RegExp(host) })).toBeVisible();
+		}
+	});
+
+	test('shows machine, guest command and services in start order', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /docker-01/ }).click();
+		await expect(page.getByRole('heading', { name: 'Rebuild docker-01', level: 1 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Machine' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Recreate the VM in Proxmox' })).toBeVisible();
+		await expect(page.getByText(/^qm create /)).toBeVisible();
+
+		const services = page.locator('section', {
+			has: page.getByRole('heading', { name: 'Services, in start order' })
+		});
+		await expect(services.getByRole('listitem')).toHaveCount(3);
+		await expect(services.getByText('cd /srv/immich && docker compose -p immich -f /srv/immich/compose.yaml up -d')).toBeVisible();
+		// Compose files in a runbook are masked like everywhere else.
+		await expect(services.getByText("DB_PASSWORD: '********'")).toBeVisible();
+	});
+
+	test('a ticked task stays ticked and lowers the open count', async ({ page }) => {
+		await page.goto('/runbook/?id=3');
+		const tasks = page.locator('section', { has: page.getByRole('heading', { name: 'Open tasks' }) });
+		const first = tasks.getByRole('checkbox').first();
+		await expect(first).toBeVisible();
+		// A retry after a failed attempt finds the task already ticked: start from unticked.
+		if (await first.isChecked()) {
+			const reset = page.waitForResponse((r) => r.url().includes('/tasks') && r.request().method() === 'PUT');
+			await first.uncheck();
+			await reset;
+		}
+		await expect(first).not.toBeChecked();
+		const saved = page.waitForResponse((r) => r.url().includes('/tasks') && r.request().method() === 'PUT');
+		await first.check();
+		await saved;
+
+		await page.reload();
+		await expect(tasks.getByRole('checkbox').first()).toBeChecked();
+
+		await page.goto('/runbooks/');
+		await expect(page.getByRole('link', { name: /adguard/ })).toContainText('3 open tasks');
+	});
+
+	test('a custom task can be added and deleted again', async ({ page }) => {
+		await page.goto('/runbook/?id=4');
+		const tasks = page.locator('section', { has: page.getByRole('heading', { name: 'Open tasks' }) });
+		await expect(tasks.getByRole('checkbox').first()).toBeVisible();
+		// A retry after a failed attempt may find the task from last time: remove it first.
+		while ((await tasks.getByRole('button', { name: 'Delete' }).count()) > 0) {
+			const removed = page.waitForResponse((r) => r.url().includes('/tasks') && r.request().method() === 'DELETE');
+			await tasks.getByRole('button', { name: 'Delete' }).first().click();
+			await removed;
+			await page.reload();
+			await expect(tasks.getByRole('checkbox').first()).toBeVisible();
+		}
+		await tasks.getByRole('textbox', { name: 'Add task' }).fill('Flash the UPS firmware');
+		await tasks.getByRole('button', { name: 'Add task' }).click();
+		await expect(tasks.getByLabel('Flash the UPS firmware')).toBeVisible();
+
+		await page.reload();
+		await expect(tasks.getByLabel('Flash the UPS firmware')).toBeVisible();
+
+		await tasks.getByRole('button', { name: 'Delete' }).click();
+		await expect(tasks.getByLabel('Flash the UPS firmware')).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Open tasks' })).toBeVisible();
+		await expect(tasks.getByLabel('Flash the UPS firmware')).toHaveCount(0);
+	});
+});

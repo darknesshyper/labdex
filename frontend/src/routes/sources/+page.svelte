@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { api, type SourceStatus, type SourceTest } from '#lib/api.js';
+	import {
+		api,
+		ApiError,
+		type ConfigSchema,
+		type ConfigView,
+		type SourceStatus,
+		type SourceTest
+	} from '#lib/api.js';
+	import ConfigSections from '#lib/components/ConfigSections.svelte';
+	import SourceForm from '#lib/components/SourceForm.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 
 	let sources = $state<SourceStatus[] | null>(null);
@@ -14,13 +23,83 @@
 	function load() {
 		return api
 			.sources()
-			.then((s) => (sources = s))
-			.catch((e: Error) => (error = e.message));
+			.then((s) => {
+				sources = s;
+				error = '';
+			})
+			.catch((e: Error) => {
+				sources = null;
+				error = e.message;
+			});
 	}
 
 	$effect(() => {
 		load();
 	});
+
+	// Editing config.yaml (issue #119). Only offered when the backend allows it.
+	let config = $state<ConfigView | null>(null);
+	let schema = $state<ConfigSchema | null>(null);
+	let configError = $state('');
+	let editing = $state<string | null>(null); // a source name, or '_new'
+	let confirmDelete = $state<string | null>(null);
+	let deleteError = $state('');
+
+	function loadConfig() {
+		return Promise.all([api.config(), api.configSchema()])
+			.then(([c, sc]) => {
+				config = c;
+				schema = sc;
+				configError = '';
+			})
+			.catch((e: Error) => (configError = e.message));
+	}
+	$effect(() => {
+		loadConfig();
+	});
+
+	async function saved(view: ConfigView, changed: string | null = null) {
+		// A test result describes the source as it was: drop it for the changed source.
+		if (changed) {
+			delete results[changed];
+			generation[changed] = (generation[changed] ?? 0) + 1;
+		}
+		config = { ...config, ...view };
+		editing = null;
+		await load();
+	}
+
+	async function remove(name: string) {
+		if (!config) return;
+		deleteError = '';
+		try {
+			await saved(await api.deleteSource(name, config.version), name);
+			confirmDelete = null;
+		} catch (e) {
+			deleteError = (e as Error).message;
+		}
+	}
+
+	const configSource = (name: string) => config?.sources.find((c) => c.name === name) ?? null;
+
+	// When the status list cannot load (for example a ${VAR} that is not set), the sources from
+	// config.yaml still get their cards, so they can be fixed or removed here.
+	const cards = $derived<SourceStatus[] | null>(
+		sources ??
+			(error && config?.editable
+				? config.sources.map((c) => ({
+						name: c.name,
+						type: c.type,
+						enabled: c.enabled,
+						state: c.enabled ? 'unknown' : 'disabled',
+						last_success: null,
+						entities: 0,
+						error: null,
+						error_scan: null,
+						hint: null
+					}))
+				: null)
+	);
 
 	async function scan() {
 		scanning = true;
@@ -32,7 +111,8 @@
 			results = {};
 			scanDone = result;
 		} catch (e) {
-			scanError = (e as Error).message;
+			scanError =
+				e instanceof ApiError && e.status === 409 ? t('sources.scan_running') : (e as Error).message;
 		} finally {
 			scanning = false;
 		}
@@ -48,26 +128,66 @@
 		disabled: 'border-line-strong bg-surface-2 text-muted'
 	};
 
+	// Counts saves per source, so a test that was still running before a save is ignored.
+	const generation: Record<string, number> = {};
 	async function test(name: string) {
 		testing[name] = true;
+		const gen = generation[name] ?? 0;
+		let r: SourceTest | { failed: string };
 		try {
-			results[name] = await api.testSource(name);
+			r = await api.testSource(name);
 		} catch (e) {
-			results[name] = { failed: (e as Error).message };
-		} finally {
-			testing[name] = false;
+			r = { failed: (e as Error).message };
 		}
+		if ((generation[name] ?? 0) === gen) results[name] = r;
+		testing[name] = false;
 	}
 </script>
 
-<h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('sources.title')}</h1>
+<div class="mb-2 flex flex-wrap items-center gap-3">
+	<h1 class="text-2xl font-semibold tracking-tight">{t('sources.title')}</h1>
+	{#if config?.editable && schema && editing !== '_new'}
+		<button class="btn btn-primary ml-auto" onclick={() => (editing = '_new')}>
+			{t('config.add')}
+		</button>
+	{/if}
+</div>
 <p class="mb-6 text-sm text-muted">{t('sources.intro')}</p>
 
+{#if config && !config.editable && !config.demo}
+	<p class="mb-4 rounded-md border border-line bg-surface-2 p-3 text-sm text-muted">
+		{t('config.read_only')}
+	</p>
+{/if}
+{#if configError}
+	<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{configError}</p>
+{/if}
+
+{#if editing === '_new' && schema && config}
+	<section class="card mb-6">
+		<h2 class="mb-4 font-medium">{t('config.add')}</h2>
+		<SourceForm
+			{schema}
+			source={null}
+			version={config.version}
+			onsaved={(v) => saved(v)}
+			oncancel={() => (editing = null)}
+		/>
+	</section>
+{/if}
+
 {#if error}
-	<p class="text-sm text-red-700 dark:text-red-400" role="alert">{t('sources.load_failed', { error })}</p>
-{:else if sources && !sources.length}
-	<section class="card"><p class="text-sm text-muted">{t('sources.none')}</p></section>
-{:else if sources}
+	<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">
+		{t('sources.load_failed', { error })}
+	</p>
+{/if}
+{#if cards && !cards.length}
+	<section class="card">
+		<p class="text-sm text-muted">
+			{config?.editable ? t('config.none_editable') : t('sources.none')}
+		</p>
+	</section>
+{:else if cards}
 	{#if scanError}
 		<p class="mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{scanError}</p>
 	{/if}
@@ -87,20 +207,60 @@
 		</p>
 	{/if}
 	<ul class="space-y-4">
-		{#each sources as s (s.name)}
+		{#each cards as s (s.name)}
 			{@const r = results[s.name]}
 			<li class="card">
 				<div class="flex flex-wrap items-center gap-3">
 					<h2 class="font-medium">{s.name}</h2>
 					<span class="text-sm text-muted">{s.type}</span>
 					<span class="rounded border px-1.5 text-xs {badge[s.state]}">{t(`sources.state.${s.state}`)}</span>
-					<button
-						class="btn ml-auto border border-line-strong hover:bg-surface-2 disabled:opacity-50"
-						onclick={() => test(s.name)}
-						disabled={testing[s.name] || !s.enabled}
-						>{testing[s.name] ? t('sources.testing') : t('sources.test')}</button
-					>
+					<div class="ml-auto flex flex-wrap gap-2">
+						<button
+							class="btn border border-line-strong hover:bg-surface-2 disabled:opacity-50"
+							onclick={() => test(s.name)}
+							disabled={testing[s.name] || !s.enabled}
+							>{testing[s.name] ? t('sources.testing') : t('sources.test')}</button
+						>
+						{#if config?.editable && configSource(s.name)}
+							<button
+								class="btn border border-line-strong hover:bg-surface-2"
+								onclick={() => (editing = editing === s.name ? null : s.name)}
+								aria-expanded={editing === s.name}>{t('config.edit')}</button
+							>
+							{#if confirmDelete === s.name}
+								<button
+									class="btn border border-red-400 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60"
+									onclick={() => remove(s.name)}>{t('config.delete_confirm')}</button
+								>
+								<button class="btn text-muted hover:bg-surface-2" onclick={() => (confirmDelete = null)}
+									>{t('config.cancel')}</button
+								>
+							{:else}
+								<button
+									class="btn text-muted hover:bg-surface-2"
+									onclick={() => {
+										confirmDelete = s.name;
+										deleteError = '';
+									}}>{t('config.delete')}</button
+								>
+							{/if}
+						{/if}
+					</div>
 				</div>
+				{#if confirmDelete === s.name && deleteError}
+					<p class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">{deleteError}</p>
+				{/if}
+				{#if editing === s.name && schema && config}
+					<div class="mt-4 border-t border-line pt-4">
+						<SourceForm
+							{schema}
+							source={configSource(s.name)}
+							version={config.version}
+							onsaved={(v) => saved(v, s.name)}
+							oncancel={() => (editing = null)}
+						/>
+					</div>
+				{/if}
 				<p class="mt-2 text-sm text-muted">
 					{s.last_success
 						? t('sources.last_success', { date: date(s.last_success), count: s.entities })
@@ -152,4 +312,8 @@
 			</li>
 		{/each}
 	</ul>
+{/if}
+
+{#if config?.editable}
+	<ConfigSections {config} onsaved={(v) => (config = { ...config, ...v })} />
 {/if}

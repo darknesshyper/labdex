@@ -14,6 +14,7 @@ services:
     # environment:                       # optional login, see "Login" in the README
     #   LABDEX_AUTH: password
     #   LABDEX_PASSWORD_HASH: "scrypt$$16384$$8$$1$$..."   # from: python -m app.auth ($ doubled)
+    #   LABDEX_SECRET_NPM: "..."         # use as ${LABDEX_SECRET_NPM} in config.yaml or the UI
     restart: unless-stopped
 
   socket-proxy:
