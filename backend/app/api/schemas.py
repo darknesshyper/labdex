@@ -109,11 +109,11 @@ class GuestDisk(BaseModel):
 class BackupJob(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    id: str | None = None
+    id: str | int | None = None
     schedule: str | None = None
     storage: str | None = None
     mode: str | None = None
-    enabled: bool = True
+    enabled: bool = False  # as has_active_backup reads a job without the flag
     pool: str | None = None
     certain: bool = False
 

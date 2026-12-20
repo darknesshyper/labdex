@@ -247,7 +247,11 @@ def storage(session: SessionDep) -> dict[str, Any]:
     return {**info, "keep_days": settings.keep_scans_days}
 
 
-@router.get("/export/rackula.zip")
+@router.get(
+    "/export/rackula.zip",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}}},
+)
 def download_rackula(session: SessionDep, height: int | None = None) -> Response:
     """Physical hosts as a Rackula layout to open there (issue #15).
 
@@ -270,7 +274,11 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
     )
 
 
-@router.get("/export/handbook.html")
+@router.get(
+    "/export/handbook.html",
+    response_class=Response,
+    responses={200: {"content": {"text/html": {}}}},
+)
 def download_handbook(session: SessionDep) -> Response:
     """Every rebuild runbook in one self-contained HTML file for offline use (issue #97)."""
     html = handbook_file(session)
@@ -283,7 +291,9 @@ def download_handbook(session: SessionDep) -> Response:
     )
 
 
-@router.get("/export.zip")
+@router.get(
+    "/export.zip", response_class=Response, responses={200: {"content": {"application/zip": {}}}}
+)
 def download_export(session: SessionDep) -> Response:
     """Markdown pages of the latest scan as a ZIP (issue #8)."""
     files = build_export(session)

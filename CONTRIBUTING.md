@@ -33,8 +33,8 @@ cd frontend && npm install && npm run dev
 CI runs these on every pull request; please run them before you push:
 
 ```bash
-cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
-cd frontend && npm run check && npm run i18n:check && npm run api:check && npm run build
+(cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .)
+(cd frontend && npm run check && npm run i18n:check && npm run api:check && npm run build)
 ```
 
 End-to-end tests (Playwright, in `frontend/e2e/`) click through the main flows in a real
@@ -56,12 +56,13 @@ so a renamed field fails `npm run check` instead of showing up in the browser. A
 a response model:
 
 ```bash
-cd backend && uv run python -m app.openapi   # writes frontend/src/lib/openapi.json
-cd frontend && npm run api:types             # writes src/lib/api-schema.d.ts
+(cd backend && uv run python -m app.openapi) && (cd frontend && npm run api:types)
 ```
 
-A backend test fails when `openapi.json` is out of date, and `npm run api:check` when
-`api-schema.d.ts` is. Do not edit either file by hand.
+The first writes `frontend/src/lib/openapi.json`, the second `src/lib/api-schema.d.ts` from
+it. Two checks guard them: `test_openapi_schema_is_current` (backend) fails when
+`openapi.json` no longer matches the app, and `npm run api:check` fails when
+`api-schema.d.ts` no longer matches the committed `openapi.json`. Do not edit either file by hand.
 
 ## Database changes
 

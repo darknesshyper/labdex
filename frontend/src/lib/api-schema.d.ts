@@ -609,11 +609,11 @@ export interface components {
             certain: boolean;
             /**
              * Enabled
-             * @default true
+             * @default false
              */
             enabled: boolean;
             /** Id */
-            id?: string | null;
+            id?: string | number | null;
             /** Mode */
             mode?: string | null;
             /** Pool */
@@ -1717,7 +1717,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/zip": unknown;
                 };
             };
         };
@@ -1737,7 +1737,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "text/html": unknown;
                 };
             };
         };
@@ -1759,7 +1759,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/zip": unknown;
                 };
             };
             /** @description Validation Error */

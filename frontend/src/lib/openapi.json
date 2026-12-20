@@ -95,7 +95,7 @@
             "type": "boolean"
           },
           "enabled": {
-            "default": true,
+            "default": false,
             "title": "Enabled",
             "type": "boolean"
           },
@@ -103,6 +103,9 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -1902,7 +1905,8 @@
     }
   },
   "info": {
-    "title": "Labdex"
+    "title": "Labdex",
+    "version": "1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2472,9 +2476,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
-              }
+              "application/zip": {}
             },
             "description": "Successful Response"
           }
@@ -2489,9 +2491,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
-              }
+              "text/html": {}
             },
             "description": "Successful Response"
           }
@@ -2524,9 +2524,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
-              }
+              "application/zip": {}
             },
             "description": "Successful Response"
           },

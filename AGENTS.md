@@ -60,7 +60,7 @@ npm ci
 npm run dev          # UI on :5173, proxies /api to :8000
 npm run check        # svelte-check / TypeScript
 npm run i18n:check   # en.json and de.json have the same keys
-npm run api:check    # generated API types match backend/app/api/schemas.py
+npm run api:check    # api-schema.d.ts matches openapi.json (a backend test checks openapi.json)
 npm run build
 npm run e2e          # Playwright against the built UI and the demo backend (needs the build)
 ```

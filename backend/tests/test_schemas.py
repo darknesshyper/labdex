@@ -119,3 +119,28 @@ def test_finding_with_a_missing_value_still_answers(client):
     assert r.status_code == 200, r.text
     socket = [f for f in r.json()["findings"] if f["kind"] == "docker_socket"]
     assert socket and socket[0]["params"] == {"target": None}
+
+
+def test_runbook_keeps_a_numeric_job_id_and_a_missing_enabled_flag(client):
+    """Hand-written inventory (demo source) can store `id: 7` and leave out `enabled`."""
+    from sqlmodel import select
+
+    from app.core.inventory import latest_scan_id
+    from app.models import Entity, EntitySnapshot
+
+    with Session(db.get_engine()) as session:
+        scan_id = latest_scan_id(session)
+        vm = Entity(source="old", kind="vm", external_id="901", name="job-vm")
+        vm.first_seen_scan = vm.last_seen_scan = scan_id
+        session.add(vm)
+        session.flush()
+        guest = {"settings": {"name": "job-vm"}, "disks": [], "network": {}, "passthrough": {}}
+        guest["cloud_init"] = {}
+        attrs = {"vmid": 901, "guest": guest, "backup_jobs": [{"id": 7, "certain": True}]}
+        session.add(EntitySnapshot(scan_id=scan_id, entity_id=vm.id, attributes=attrs, hash="x"))
+        session.commit()
+        vm_id = session.exec(select(Entity.id).where(Entity.name == "job-vm")).one()
+    r = client.get(f"/api/runbooks/{vm_id}")
+    assert r.status_code == 200, r.text
+    job = r.json()["guest"]["backup_jobs"][0]
+    assert job["id"] == 7 and job["enabled"] is False

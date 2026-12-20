@@ -12,10 +12,15 @@ from app.main import app
 TARGET = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "openapi.json"
 
 
+# OpenAPI requires info.version. A fixed value instead of the app version keeps the file
+# unchanged by a release; the contract is checked by the generated types, not by this number.
+CONTRACT_VERSION = "1"
+
+
 def schema() -> dict[str, Any]:
-    """The schema without the app version, so a release does not change the file."""
+    """The app's schema with a fixed version, so a release does not change the file."""
     data = json.loads(json.dumps(app.openapi()))
-    data["info"].pop("version", None)
+    data["info"]["version"] = CONTRACT_VERSION
     return data
 
 
