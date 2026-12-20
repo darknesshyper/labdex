@@ -5,12 +5,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
 from app.api.config_routes import router as config_router
 from app.api.routes import router
-from app.auth import AuthMiddleware
+from app.auth import AuthMiddleware, startup_warnings
 from app.auth import router as auth_router
 from app.config import ConfigError, settings
 from app.core.pipeline import ScanRunning, run_pipeline
@@ -41,6 +43,7 @@ async def lifespan(app: FastAPI):
     if settings.auth == "password" and not (settings.password_hash or settings.password):
         # Fail closed: a login mode without a password must not start unprotected.
         raise RuntimeError("LABDEX_AUTH=password needs LABDEX_PASSWORD_HASH or LABDEX_PASSWORD")
+    startup_warnings()
     try:
         init_db()
     except DataDirError as e:
@@ -56,8 +59,32 @@ async def lifespan(app: FastAPI):
     schedule.stop()
 
 
-app = FastAPI(title="Labdex", version=VERSION, lifespan=lifespan)
+# API docs live under /api/ so the login covers them.
+app = FastAPI(
+    title="Labdex",
+    version=VERSION,
+    lifespan=lifespan,
+    docs_url=None,  # served below, with the CSRF header the API needs for writes
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
+)
 app.add_middleware(AuthMiddleware)
+
+# Swagger UI's "Try it out" must send the same header as the UI, or every write gets a 403.
+_CSRF_INTERCEPTOR = (
+    "requestInterceptor: (req) => { req.headers['X-Labdex-CSRF'] = '1'; return req; },\n"
+)
+
+
+@app.get("/api/docs", include_in_schema=False)
+def api_docs() -> HTMLResponse:
+    page = get_swagger_ui_html(openapi_url=app.openapi_url, title="Labdex API")
+    html = page.body.decode().replace(
+        "SwaggerUIBundle({", "SwaggerUIBundle({" + _CSRF_INTERCEPTOR, 1
+    )
+    return HTMLResponse(html)
+
+
 app.include_router(auth_router)
 app.include_router(config_router)
 app.include_router(router)

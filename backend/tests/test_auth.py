@@ -6,6 +6,7 @@ from app import auth
 from app.config import settings
 
 CSRF = {"X-Labdex-CSRF": "1"}
+NO_CSRF = {"X-Labdex-CSRF": ""}
 
 
 def test_hash_and_verify():
@@ -40,7 +41,9 @@ def test_password_mode(password_client):
     assert c.get("/api/auth/me").json() == {"mode": "password", "user": None}
     assert c.get("/api/entities").status_code == 401
 
-    assert c.post("/api/auth/login", json={"password": "pw"}).status_code == 403  # no CSRF header
+    assert (
+        c.post("/api/auth/login", json={"password": "pw"}, headers=NO_CSRF).status_code == 403
+    )  # no CSRF header
     assert c.post("/api/auth/login", json={"password": "no"}, headers=CSRF).status_code == 401
     r = c.post("/api/auth/login", json={"password": "pw"}, headers=CSRF)
     assert r.status_code == 200
@@ -48,10 +51,12 @@ def test_password_mode(password_client):
     assert "httponly" in cookie and "samesite=strict" in cookie
 
     assert c.get("/api/entities").status_code == 200
-    assert c.post("/api/scans").status_code == 403  # writes need the CSRF header
+    assert c.post("/api/scans", headers=NO_CSRF).status_code == 403  # writes need the CSRF header
     assert c.post("/api/scans", headers=CSRF).status_code == 200
 
-    assert c.post("/api/auth/logout").status_code == 403  # logout needs the CSRF header too
+    assert (
+        c.post("/api/auth/logout", headers=NO_CSRF).status_code == 403
+    )  # logout needs the CSRF header too
     assert c.get("/api/entities").status_code == 200
     c.post("/api/auth/logout", headers=CSRF)
     r = c.get("/api/entities")
@@ -106,6 +111,61 @@ def test_password_mode_needs_a_password(engine, monkeypatch):
     monkeypatch.setattr(settings, "password", None)
     with pytest.raises(RuntimeError), TestClient(app):
         pass
+
+
+# --- Request hardening (security review, S3, S8, S11, S12) ----------------------------------
+
+
+@pytest.mark.parametrize("mode", ["none", "proxy"])
+def test_writes_need_the_csrf_header_in_every_mode(client, monkeypatch, mode):
+    monkeypatch.setattr(settings, "auth", mode)
+    monkeypatch.setattr(settings, "auth_trusted_proxies", "")
+    headers = {**NO_CSRF, "Remote-User": "alice"}
+    assert client.post("/api/scans", headers=headers).status_code == 403
+    assert client.post("/api/sources/x/test", headers=headers).status_code == 403
+    assert client.get("/api/entities", headers=headers).status_code == 200
+
+
+def test_allowed_hosts(client, monkeypatch):
+    monkeypatch.setattr(settings, "allowed_hosts", "labdex.home.lan, *.example.org")
+    assert client.get("/api/health", headers={"Host": "evil.example"}).status_code == 400
+    assert client.get("/", headers={"Host": "evil.example"}).status_code == 400
+    for host in ("labdex.home.lan", "labdex.home.lan:8000", "a.example.org", "localhost:8000"):
+        assert client.get("/api/health", headers={"Host": host}).status_code == 200, host
+    assert client.get("/api/health", headers={"Host": "example.org"}).status_code == 400
+    assert client.get("/api/health", headers={"Host": "[::1]:8000"}).status_code == 200
+
+
+def test_any_host_when_not_configured(client):
+    assert client.get("/api/health", headers={"Host": "anything.lan"}).status_code == 200
+
+
+def test_security_headers(client):
+    r = client.get("/api/health")
+    assert r.headers["X-Frame-Options"] == "DENY"
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
+    assert r.headers["Referrer-Policy"] == "same-origin"
+    assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
+
+
+def test_api_docs_are_behind_the_login(password_client):
+    for path in ("/api/docs", "/api/openapi.json"):
+        assert password_client.get(path).status_code == 401
+    assert password_client.get("/openapi.json").status_code in (404, 200)  # UI fallback, no API
+    assert "openapi" not in password_client.get("/openapi.json").text[:200].lower()
+
+
+def test_proxy_mode_without_trusted_proxies_warns(monkeypatch, caplog):
+    monkeypatch.setattr(settings, "auth", "proxy")
+    monkeypatch.setattr(settings, "auth_trusted_proxies", "")
+    auth.startup_warnings()
+    assert "LABDEX_AUTH_TRUSTED_PROXIES" in caplog.text
+
+
+def test_api_docs_send_the_csrf_header(client):
+    r = client.get("/api/docs")
+    assert r.status_code == 200
+    assert "requestInterceptor" in r.text and "X-Labdex-CSRF" in r.text
 
 
 # --- Sessions and login lockout (security review, S9, S10) ----------------------------------

@@ -8,6 +8,12 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Security
+- Write requests need the UI's `X-Labdex-CSRF` header in every login mode, not only with a
+  password. Scripts that call the API with POST, PUT or DELETE must send `X-Labdex-CSRF: 1`.
+- New `LABDEX_ALLOWED_HOSTS` limits the host names Labdex answers to (DNS rebinding).
+- Security headers (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).
+- The API docs moved to `/api/docs` and `/api/openapi.json`, behind the login.
+- `LABDEX_AUTH=proxy` without `LABDEX_AUTH_TRUSTED_PROXIES` logs a warning at startup.
 - Logging out ends the session on the server side too, a new password ends all sessions, and
   sessions last 14 days instead of 30. Everyone logs in once more after the update.
 - Behind a proxy listed in `LABDEX_AUTH_TRUSTED_PROXIES`, the login pause after five wrong

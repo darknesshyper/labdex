@@ -32,5 +32,6 @@ def client(engine, monkeypatch):
 
     monkeypatch.setattr(settings, "demo", True)
     monkeypatch.setattr(settings, "scan_interval_hours", 0)
-    with TestClient(app) as c:
+    # The UI sends this header with every request; tests about it override it.
+    with TestClient(app, headers={"X-Labdex-CSRF": "1"}) as c:
         yield c
