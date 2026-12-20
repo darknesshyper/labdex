@@ -200,7 +200,7 @@ def test_secret_edge_cases_are_masked():
 
 
 def test_runbook_api_and_markdown_mask_command_line_secrets(session):
-    from app.core.export import _runbook_md
+    from app.core.export.render import _runbook_md
     from app.core.inventory import Inventory
     from app.core.runbook import build_runbook
     from app.models import Entity, EntitySnapshot, Relation, Scan
