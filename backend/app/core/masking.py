@@ -34,7 +34,8 @@ def mask_assignment(item: str) -> str:
     return f"{name}={MASK}" if is_secret_name(name) else f"{name}={mask_text(value)}"
 
 
-_URL_USERINFO = re.compile(r"([a-z][a-z0-9+.-]*://)[^/@\s]+@", re.IGNORECASE)
+# Userinfo ends at the last "@" before the host: a password may itself contain "@".
+_URL_USERINFO = re.compile(r"([a-z][a-z0-9+.-]*://)[^/?#\s]+@", re.IGNORECASE)
 
 
 def mask_url_credentials(text: str) -> str:

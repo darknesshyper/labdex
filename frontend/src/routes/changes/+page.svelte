@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api, type Change, type Scan, type ScheduleInfo, type StorageInfo } from '#lib/api.js';
+	import { api, ApiError, type Change, type Scan, type ScheduleInfo, type StorageInfo } from '#lib/api.js';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import DiffView from '#lib/components/DiffView.svelte';
 
 	let scans = $state<Scan[]>([]);
 	let changes = $state<Change[]>([]);
 	let scanning = $state(false);
+	let scanError = $state('');
 	let schedule = $state<ScheduleInfo | null>(null);
 	let interval = $state(0);
 	let saved = $state(false);
@@ -50,10 +51,14 @@
 
 	async function scan() {
 		scanning = true;
+		scanError = '';
 		try {
 			await api.scan();
 			await loadScans();
 			await goto('?', { reset: false });
+		} catch (e) {
+			scanError =
+				e instanceof ApiError && e.status === 409 ? t('changes.scan_running') : (e as Error).message;
 		} finally {
 			scanning = false;
 		}
@@ -83,6 +88,9 @@
 		>{scanning ? t('changes.scanning') : t('changes.scan_now')}</button
 	>
 </div>
+{#if scanError}
+	<p class="-mt-4 mb-4 text-sm text-red-700 dark:text-red-400" role="alert">{scanError}</p>
+{/if}
 
 <div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
 	<div class="min-w-0">
@@ -92,7 +100,7 @@
 				<select
 					value={selected?.id}
 					onchange={pick}
-					class="input py-1"
+					class="input min-w-0 py-1"
 				>
 					{#each scans as s, i (s.id)}
 						<option value={s.id}

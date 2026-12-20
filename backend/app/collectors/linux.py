@@ -65,9 +65,6 @@ class LinuxCollector:
         )
         return build_result(source, facts, details, files)
 
-    def test_connection(self, source: SourceConfig) -> bool:
-        return bool(self._runner_factory(source)("true") is not None)
-
 
 def _quote(units: list[str]) -> str:
     return " ".join(shlex.quote(u) for u in units)

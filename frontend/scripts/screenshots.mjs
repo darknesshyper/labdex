@@ -25,6 +25,7 @@ const pages = [
   ["runbooks", "/runbooks/"],
   ["security", "/security/"],
   ["sources", "/sources/"],
+  ["search", "/search/?q=postgres"],
   ["help", "/help/"],
   ...(container ? [["container", `/entity/?id=${container.id}`]] : []),
   ...(host ? [["vm", `/entity/?id=${host.id}`]] : []),

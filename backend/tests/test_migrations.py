@@ -1,5 +1,7 @@
 """#55: the schema comes from Alembic migrations, and they match the models."""
 
+import json
+
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -22,6 +24,12 @@ def _head():
     return ScriptDirectory.from_config(db.alembic_config()).get_current_head()
 
 
+def _drop_later_tables(conn):
+    """create_all() builds today's schema; a database from before migrations lacks the
+    tables that migrations after the baseline add."""
+    conn.execute(text("DROP TABLE scansource"))
+
+
 def _version(engine):
     with engine.connect() as conn:
         return conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
@@ -40,6 +48,7 @@ def test_database_from_before_migrations_is_adopted(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     SQLModel.metadata.create_all(engine)
     with engine.begin() as conn:
+        _drop_later_tables(conn)
         # Simulate an install from before a table and a column existed.
         conn.execute(text("DROP TABLE runbooksnapshot"))
         conn.execute(text("ALTER TABLE scan DROP COLUMN errors"))
@@ -91,6 +100,7 @@ def test_adoption_restores_baseline_indexes(tmp_path):
         names = [i["name"] for i in inspect(conn).get_indexes("entity")]
     assert names, "the baseline has indexes on entity"
     with engine.begin() as conn:
+        _drop_later_tables(conn)
         for name in names:
             conn.execute(text(f'DROP INDEX "{name}"'))
     db.set_engine(engine)
@@ -106,3 +116,42 @@ def test_added_column_keeps_its_unique_rule(tmp_path):
         conn.execute(text("INSERT INTO runbooktask (host_id, key) VALUES (1, 'a')"))
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(text("INSERT INTO runbooktask (host_id, key) VALUES (1, 'a')"))
+
+
+def test_scan_source_backfill(tmp_path):
+    """#131: failed sources come from the old error texts, the last success from settings."""
+    from alembic import command
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with engine.begin() as conn:
+        command.upgrade(db.alembic_config(conn), "0001")
+        errors = json.dumps(["nas: timed out", "pve: KeyError: 'host'", "lab: east: refused"])
+        conn.execute(
+            text(
+                "INSERT INTO scan (id, started_at, status, errors) VALUES "
+                "(1, '2026-01-01', 'ok', '[]'), (2, '2026-01-02', 'partial', :errors)"
+            ),
+            {"errors": errors},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO setting (key, value) VALUES "
+                "('source_last_ok:nas', '1'), ('source_last_ok:docker', '2'), "
+                "('source_last_ok:lab: east', '1'), "
+                "('source_last_ok:gone', '99'), ('scan_interval_hours', '6')"
+            )
+        )
+        command.upgrade(db.alembic_config(conn), "head")
+        rows = conn.execute(
+            text("SELECT scan_id, source, status, error FROM scansource ORDER BY scan_id, source")
+        ).all()
+        settings = [r[0] for r in conn.execute(text("SELECT key FROM setting"))]
+    assert rows == [
+        (1, "lab: east", "ok", None),
+        (1, "nas", "ok", None),
+        (2, "docker", "ok", None),
+        (2, "lab: east", "failed", "refused"),
+        (2, "nas", "failed", "timed out"),
+        (2, "pve", "failed", "KeyError: 'host'"),
+    ]
+    assert settings == ["scan_interval_hours"]

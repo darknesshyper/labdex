@@ -88,3 +88,24 @@ def test_running_scan_does_not_hide_last_result(tmp_path, session):
     rows = {r["name"]: r for r in src.source_status(session, [good, bad])}
     assert rows["good"]["state"] == "ok"
     assert rows["bad"]["state"] == "error"
+
+
+def test_each_source_result_is_stored(tmp_path, session):
+    """#131: one row per source and scan, with count and duration, not parsed from text."""
+    from sqlmodel import select
+
+    from app.core.source_results import failed_sources
+    from app.models import ScanSource
+
+    # A name with ": " in it was split wrongly when errors were parsed from text.
+    odd = SourceConfig(name="lab: east", type="demo", options={"file": "/missing.yaml"})
+    good = _demo(tmp_path, "lab", ["a", "b"])
+    scan = run_scan(session, [good, odd])
+    rows = {r.source: r for r in session.exec(select(ScanSource))}
+    assert rows["lab"].status == "ok" and rows["lab"].entities == 2
+    assert rows["lab"].seconds is not None
+    assert rows["lab: east"].status == "failed" and "missing.yaml" in rows["lab: east"].error
+    assert failed_sources(session, scan) == {"lab: east"}
+    status = {r["name"]: r for r in src.source_status(session, [good, odd])}
+    assert status["lab"]["state"] == "ok"
+    assert status["lab: east"]["state"] == "error"

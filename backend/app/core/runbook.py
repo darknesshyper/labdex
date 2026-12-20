@@ -23,84 +23,17 @@ from sqlmodel import Session, select
 
 from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
+from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
-from app.models import Entity, EntitySnapshot, Relation, RunbookSnapshot, RunbookTask, Scan
+from app.core.source_results import failed_sources
+from app.models import Entity, RunbookSnapshot, RunbookTask
 
-GUEST_KINDS = ("vm", "lxc")
-HOST_KINDS = (*GUEST_KINDS, "docker_host", "linux_host")
 # Bind sources that are part of the OS or Docker itself, not user data.
 SYSTEM_DIRS = ("/var/run", "/run", "/proc", "/sys", "/dev")
 SYSTEM_FILES = ("/etc/localtime", "/etc/timezone")
 # Program folders managed by the OS package manager; /usr/local and /opt are not.
 PACKAGE_DIRS = ("/usr", "/bin", "/sbin", "/lib", "/lib64")
 _MASKED_VAR = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=" + re.escape(MASK))
-
-
-class Inventory:
-    """The latest finished scan, indexed for runbook building."""
-
-    def __init__(self, session: Session):
-        self.scan = session.exec(
-            select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-        ).first()
-        scan_id = self.scan.id if self.scan else -1
-        # Membership by snapshot: `last_seen_scan` can point to a scan that finished later.
-        in_scan = select(EntitySnapshot.entity_id).where(EntitySnapshot.scan_id == scan_id)
-        self.entities = {
-            e.id: e for e in session.exec(select(Entity).where(Entity.id.in_(in_scan)))
-        }
-        self.attributes: dict[int, dict[str, Any]] = {
-            s.entity_id: s.attributes
-            for s in session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == scan_id))
-        }
-        self.out: dict[int, list[tuple[str, int]]] = defaultdict(list)
-        self.into: dict[int, list[tuple[str, int]]] = defaultdict(list)
-        for r in session.exec(select(Relation).where(Relation.scan_id == scan_id)):
-            if r.from_id in self.entities and r.to_id in self.entities:
-                self.out[r.from_id].append((r.type, r.to_id))
-                self.into[r.to_id].append((r.type, r.from_id))
-
-    def attrs(self, entity_id: int) -> dict[str, Any]:
-        return self.attributes.get(entity_id) or {}
-
-    def targets(self, entity_id: int, rel: str) -> list[int]:
-        return [t for r, t in self.out[entity_id] if r == rel]
-
-    def sources(self, entity_id: int, rel: str) -> list[int]:
-        return [s for r, s in self.into[entity_id] if r == rel]
-
-    def hosts(self) -> list[Entity]:
-        """Guests, plus Docker and Linux hosts that do not run on a known guest."""
-
-        def on_guest(entity_id: int) -> bool:
-            # Follow runs_on all the way up: Docker -> Linux host -> VM is still on the VM.
-            seen, stack = {entity_id}, [entity_id]
-            while stack:
-                for t in self.targets(stack.pop(), "runs_on"):
-                    if self.entities[t].kind in GUEST_KINDS:
-                        return True
-                    if t not in seen:
-                        seen.add(t)
-                        stack.append(t)
-            return False
-
-        def is_host(e: Entity) -> bool:
-            if e.kind in GUEST_KINDS:
-                return True
-            return e.kind in HOST_KINDS and not on_guest(e.id)
-
-        hosts = [e for e in self.entities.values() if is_host(e)]
-        return sorted(hosts, key=lambda e: (e.name.lower(), e.kind))
-
-    def subtree(self, host_id: int) -> list[Entity]:
-        """Everything that runs on the host, directly or through a Docker or Linux host."""
-        seen, stack = {host_id}, [host_id]
-        while stack:
-            for child in self.sources(stack.pop(), "runs_on"):
-                if child not in seen:
-                    seen.add(child)
-                    stack.append(child)
-        return [self.entities[i] for i in seen]
 
 
 def _start_order(inv: Inventory, projects: list[Entity]) -> list[Entity]:
@@ -426,13 +359,6 @@ def all_runbooks(session: Session) -> list[dict[str, Any]]:
     return [build_runbook(inv, h, stored_tasks(session, h.id)) for h in inv.hosts()]
 
 
-def failed_sources(scan: Scan | None) -> set[str]:
-    """Names of the sources a scan could not read. Errors are stored as "<source>: <message>"."""
-    if scan is None or scan.status == "ok":
-        return set()
-    return {e.split(": ", 1)[0] for e in scan.errors or []}
-
-
 def host_sources(inv: Inventory, host_id: int) -> list[str]:
     """The sources that contribute to a host's runbook: everything that runs on it, and the
     domains that route to it."""
@@ -471,13 +397,25 @@ def _aware(value: datetime) -> datetime:
 
 def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, Any]]:
     """Runbooks for the export. A host whose sources were all read in the latest scan gets a
-    fresh runbook, which is also kept as its snapshot. A host that depends on a source the
-    scan missed gets its kept runbook instead, marked with `kept_from` (and `stale` once it is
-    older than `max_age_days`); without a kept one it gets the fresh one with its warning."""
+    fresh runbook. A host that depends on a source the scan missed gets its kept runbook
+    instead, marked with `kept_from` (and `stale` once it is older than `max_age_days`);
+    without a kept one it gets the fresh one with its warning.
+
+    Only reads: the kept runbooks are updated once per scan by `refresh_runbook_snapshots`."""
+    return _runbooks(session, max_age_days, write=False)
+
+
+def refresh_runbook_snapshots(session: Session) -> None:
+    """After a scan: keep the runbook of every host whose sources were all read as the one to
+    fall back to, and drop those of hosts a complete scan no longer saw (#48, #129)."""
+    _runbooks(session, write=True)
+
+
+def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[dict[str, Any]]:
     inv = Inventory(session)
     if inv.scan is None:
         return []
-    failed = failed_sources(inv.scan)
+    failed = failed_sources(session, inv.scan)
     kept = {s.host_id: s for s in session.exec(select(RunbookSnapshot))}
     now = datetime.now(UTC)
     books: list[dict[str, Any]] = []
@@ -522,15 +460,16 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
             # Every source of this host was read: the runbook is complete, whatever happened
             # to other hosts' sources, and becomes the one to fall back to.
             book["incomplete"] = False
-            row = snap or RunbookSnapshot(
-                host_id=host.id, scan_id=inv.scan.id, scan_started_at=inv.scan.started_at
-            )
-            row.scan_id = inv.scan.id
-            row.scan_started_at = inv.scan.started_at
-            row.sources = sources
-            row.members = sorted(e.id for e in inv.subtree(host.id))
-            row.book = book
-            session.add(row)
+            if write:
+                row = snap or RunbookSnapshot(
+                    host_id=host.id, scan_id=inv.scan.id, scan_started_at=inv.scan.started_at
+                )
+                row.scan_id = inv.scan.id
+                row.scan_started_at = inv.scan.started_at
+                row.sources = sources
+                row.members = sorted(e.id for e in inv.subtree(host.id))
+                row.book = book
+                session.add(row)
         books.append(book)
 
     for host_id, snap in kept.items():
@@ -539,7 +478,8 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
         if failed & set(snap.sources):
             # The host is missing because its source could not be read, not because it is gone.
             use_kept(snap)
-        elif inv.scan.status == "ok":
+        elif inv.scan.status == "ok" and write:
             session.delete(snap)  # gone in a complete scan: it was removed
-    session.commit()
+    if write:
+        session.commit()
     return sorted(books, key=lambda b: (b["host"]["name"].lower(), b["host"]["kind"]))

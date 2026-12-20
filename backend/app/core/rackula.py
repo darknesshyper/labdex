@@ -18,9 +18,10 @@ import zipfile
 from typing import Any
 
 import yaml
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.models import Entity, EntitySnapshot, Relation, Scan
+from app.core.inventory import Inventory
+from app.models import Entity
 
 LAYOUT = "homelab"
 HOST_KINDS = ("node", "linux_host", "docker_host")
@@ -49,23 +50,11 @@ def _notes(kind: str, attrs: dict[str, Any]) -> str:
 
 
 def physical_hosts(session: Session) -> list[tuple[Entity, dict[str, Any]]]:
-    scan = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
-    if scan is None:
-        return []
-    rows = session.exec(
-        select(Entity, EntitySnapshot)
-        .join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
-        .where(EntitySnapshot.scan_id == scan.id, Entity.kind.in_(HOST_KINDS))
-    ).all()
+    inv = Inventory(session)
+    hosts = [(e, inv.attrs(e.id)) for e in inv.entities.values() if e.kind in HOST_KINDS]
     # A host that runs on something else is virtual or the same machine seen twice.
-    runs_on = set(
-        session.exec(
-            select(Relation.from_id).where(Relation.scan_id == scan.id, Relation.type == "runs_on")
-        )
-    )
-    return distinct_hosts([(e, s.attributes) for e, s in rows], runs_on)
+    runs_on = {r.from_id for r in inv.relations if r.type == "runs_on"}
+    return distinct_hosts(hosts, runs_on)
 
 
 def _short(name: str) -> str:

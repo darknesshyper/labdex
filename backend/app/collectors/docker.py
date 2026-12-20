@@ -61,9 +61,6 @@ class DockerCollector:
         result.relations += memberships
         return result
 
-    def test_connection(self, source: SourceConfig) -> bool:
-        return bool(self._client(source).ping())
-
 
 def _image_attrs(client, image_id: str) -> dict[str, Any] | None:
     """Image inspect needs IMAGES=1 on the socket proxy. Without it we still work, just less."""
