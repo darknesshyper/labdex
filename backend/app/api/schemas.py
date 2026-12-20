@@ -73,7 +73,7 @@ class Finding(BaseModel):
     severity: Literal["high", "medium", "low"]
     kind: str
     text: str
-    params: dict[str, str | int]
+    params: dict[str, str | int | None]
     entity: Ref
 
 

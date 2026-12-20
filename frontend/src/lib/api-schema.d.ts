@@ -745,7 +745,7 @@ export interface components {
             kind: string;
             /** Params */
             params: {
-                [key: string]: string | number;
+                [key: string]: string | number | null;
             };
             /**
              * Severity

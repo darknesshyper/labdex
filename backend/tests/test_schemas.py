@@ -95,3 +95,27 @@ def test_runbook_of_an_older_guest_scan_still_answers(client):
     assert r.status_code == 200, r.text
     guest = r.json()["guest"]
     assert guest["vmid"] == "900" and guest["disks"] == [] and guest["backup_jobs"] is None
+
+
+def test_finding_with_a_missing_value_still_answers(client):
+    """A docker-socket bind stored without a target gives a finding param of null."""
+    from sqlmodel import select
+
+    from app.core.inventory import latest_scan_id
+    from app.models import Entity, EntitySnapshot
+
+    with Session(db.get_engine()) as session:
+        scan_id = latest_scan_id(session)
+        ct = Entity(source="old", kind="container", external_id="c900", name="old-ct")
+        ct.first_seen_scan = ct.last_seen_scan = scan_id
+        session.add(ct)
+        session.flush()
+        binds = [{"source": "/var/run/docker.sock", "read_only": False}]
+        attrs = {"storage": {"binds": binds}}
+        session.add(EntitySnapshot(scan_id=scan_id, entity_id=ct.id, attributes=attrs, hash="x"))
+        session.commit()
+        ct_id = session.exec(select(Entity.id).where(Entity.name == "old-ct")).one()
+    r = client.get(f"/api/entities/{ct_id}")
+    assert r.status_code == 200, r.text
+    socket = [f for f in r.json()["findings"] if f["kind"] == "docker_socket"]
+    assert socket and socket[0]["params"] == {"target": None}

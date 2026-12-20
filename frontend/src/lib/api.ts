@@ -48,7 +48,7 @@ export type Finding = {
   severity: "high" | "medium" | "low";
   kind: string;
   text: string;
-  params: Record<string, string | number>;
+  params: Record<string, string | number | null>;
   entity: Pick<Entity, "id" | "kind" | "name">;
 };
 
