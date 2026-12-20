@@ -190,7 +190,9 @@ def test_port_of_a_child_process_belongs_to_its_unit():
             return "900 paperless.service\n"
         return fake_runner(None)(cmd)
 
-    source = SourceConfig(name="nas", type="linux", options={"host": "10.0.10.30"})
+    source = SourceConfig(
+        name="nas", type="linux", options={"host": "10.0.10.30", "user": "labdex"}
+    )
     _, paperless = LinuxCollector(runner_factory=lambda s: run).collect(source).entities
     assert paperless.attributes["runtime"]["ports"] == ["127.0.0.1:8000"]
 

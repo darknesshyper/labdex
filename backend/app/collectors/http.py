@@ -10,22 +10,21 @@ from typing import Any
 
 import requests
 
-from app.config import SourceConfig
-
 TIMEOUT = 10
 
 
-def session(source: SourceConfig, *, basic_auth: bool = False) -> requests.Session:
-    """A session that honours `verify_ssl`, and with `basic_auth` the `username`/`password`."""
+def session(o: Any, *, basic_auth: bool = False) -> requests.Session:
+    """A session that honours `verify_ssl`, and with `basic_auth` the `username`/`password`
+    of the parsed options `o`."""
     s = requests.Session()
-    s.verify = source.options.get("verify_ssl", True)
-    if basic_auth and source.options.get("username"):
-        s.auth = (source.options["username"], source.options.get("password", ""))
+    s.verify = o.verify_ssl
+    if basic_auth and getattr(o, "username", None):
+        s.auth = (o.username, o.password or "")
     return s
 
 
-def base_url(source: SourceConfig) -> str:
-    return source.options["url"].rstrip("/")
+def base_url(o: Any) -> str:
+    return o.url.rstrip("/")
 
 
 def get_json(s: requests.Session, url: str, **kwargs: Any) -> Any:

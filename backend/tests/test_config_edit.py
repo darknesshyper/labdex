@@ -261,19 +261,32 @@ def test_unknown_options_cannot_be_set_from_the_ui(client, cfg):
 
 
 def test_hand_written_extras_are_kept_but_not_changed(client, cfg):
-    cfg.write_text(
-        ORIGINAL.replace(
-            "      verify_ssl: false\n", "      verify_ssl: false\n      extra: kept\n", 1
-        )
+    # known_hosts_file is an option only config.yaml sets: Labdex writes to that file.
+    linux = (
+        "  - name: nas\n    type: linux\n    options:\n      host: 10.0.10.30\n"
+        "      user: labdex\n      known_hosts_file: /data/ssh/kh\n"
     )
+    cfg.write_text(ORIGINAL.replace("\n# Height", linux + "\n# Height", 1))
+    data = _get(client)
+    nas = next(s for s in data["sources"] if s["name"] == "nas")
+    assert nas["options"]["known_hosts_file"] == "/data/ssh/kh"
+    body = {"version": data["version"], "name": "nas", "type": "linux"}
+    changed = {**nas["options"], "known_hosts_file": "/data/labdex.db"}
+    r = client.put("/api/config/sources/nas", json={**body, "options": changed})
+    assert r.status_code == 200, r.text
+    nas_options = next(s for s in settings.load_sources() if s.name == "nas").options
+    assert nas_options["known_hosts_file"] == "/data/ssh/kh"
+
+
+def test_unknown_option_is_named(client, cfg):
     data = _get(client)
     pve = data["sources"][0]
     body = {"version": data["version"], "name": "pve", "type": "proxmox"}
     r = client.put(
-        "/api/config/sources/pve", json={**body, "options": {**pve["options"], "extra": "changed"}}
+        "/api/config/sources/pve", json={**body, "options": {**pve["options"], "hots": "x"}}
     )
-    assert r.status_code == 200
-    assert settings.load_sources()[0].options["extra"] == "kept"
+    assert r.status_code == 422
+    assert "options.hots" in r.json()["detail"]
 
 
 def test_export_dir_from_the_ui_only_inside_the_data_dir(client, cfg):
@@ -344,7 +357,7 @@ def _put_pve(client, cfg, **extra):
     return client.put("/api/config/sources/pve", json=body)
 
 
-def test_existing_unknown_secret_is_kept_not_changed(client, cfg):
+def test_unknown_secret_option_is_refused_not_changed(client, cfg):
     cfg.write_text(
         ORIGINAL.replace(
             "      verify_ssl: false\n",
@@ -352,9 +365,12 @@ def test_existing_unknown_secret_is_kept_not_changed(client, cfg):
             1,
         )
     )
+    before = cfg.read_text()
     r = _put_pve(client, cfg, secrets={"custom_api_key": "changed"})
-    assert r.status_code == 200, r.text
-    assert settings.load_sources()[0].options["custom_api_key"] == "old-value"
+    # Not an option of the type (#133): the file cannot be saved until it is removed by hand,
+    # and the UI never writes the new value.
+    assert r.status_code == 422 and "options.custom_api_key" in r.json()["detail"]
+    assert cfg.read_text() == before
 
 
 def test_disabled_as_yaml11_no_stays_disabled(client, cfg):

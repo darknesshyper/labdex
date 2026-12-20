@@ -6,18 +6,28 @@ from pathlib import Path
 from typing import ClassVar
 
 import yaml
+from pydantic import ConfigDict
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig
 
 DEFAULT_FILE = Path(__file__).resolve().parents[3] / "demo" / "homelab.yaml"
 
 
+class DemoOptions(SourceOptions):
+    # The demo ignores other options; tests use them to check that options never leak.
+    model_config = ConfigDict(extra="allow")
+
+    file: str | None = opt(None, ui=False)
+
+
 class DemoCollector:
     type: ClassVar[str] = "demo"
+    Options: ClassVar[type[SourceOptions]] = DemoOptions
 
     def collect(self, source: SourceConfig) -> CollectResult:
-        path = Path(source.options.get("file", DEFAULT_FILE))
+        path = Path(parse(DemoOptions, source).file or DEFAULT_FILE)
         raw = yaml.safe_load(path.read_text())
         result = CollectResult()
         for e in raw["entities"]:

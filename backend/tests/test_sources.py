@@ -71,7 +71,7 @@ def test_empty_source_is_ok_after_scan(tmp_path, session):
 
 
 def test_scan_error_keeps_missing_option_hint(session):
-    # The AdGuard collector reads options["url"] before any request: a KeyError.
+    # The AdGuard options have no url: "options.url: Field required" before any request.
     broken = SourceConfig(name="broken", type="adguard_home", options={})
     run_scan(session, [broken])
     row = src.source_status(session, [broken])[0]

@@ -107,6 +107,9 @@ touched before you push. For a single failing test, run only that test while you
    source; a web API is read with the GET helpers in `http.py`.
    Put it in the existing module of its family (a reverse proxy in `proxy.py`, a DNS server
    in `dns.py`); a new family gets its own module in `app/collectors/`.
+   Its options are a pydantic model named in `Options` (see `options.py`): it checks
+   `config.yaml` on load, builds the form of the config editor and marks secret fields.
+   Read options with `parse(...)`, never from `source.options` directly.
 2. Register it in `app/collectors/__init__.py` (`REGISTRY`).
 3. Options example in `config.example.yaml`.
 4. Demo data in `demo/homelab.yaml` so it shows with `LABDEX_DEMO=1`.

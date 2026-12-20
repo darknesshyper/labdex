@@ -14,6 +14,7 @@ import requests
 
 from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
+from app.collectors.options import SourceOptions, UrlAuthOptions, opt, optional_secret, parse
 from app.config import SourceConfig
 
 
@@ -97,14 +98,26 @@ def adguard_result(rewrites: list[dict], dhcp: dict | None) -> CollectResult:
     return CollectResult(entities=entities)
 
 
+class AdGuardOptions(UrlAuthOptions):
+    url: str = opt(placeholder="http://10.0.10.2:3000")
+
+
+class PiholeOptions(SourceOptions):
+    url: str = opt(placeholder="http://10.0.10.3")
+    password: str | None = optional_secret()
+    verify_ssl: bool = True
+
+
 class AdGuardCollector:
     """AdGuard Home. Uses the web UI account (basic auth); the API has no read-only role, so give
     Labdex its own user if you can and keep the URL on a trusted network."""
 
     type: ClassVar[str] = "adguard_home"
+    Options: ClassVar[type[SourceOptions]] = AdGuardOptions
 
     def _session(self, source: SourceConfig) -> tuple[requests.Session, str]:
-        return http.session(source, basic_auth=True), http.base_url(source)
+        o = parse(AdGuardOptions, source)
+        return http.session(o, basic_auth=True), http.base_url(o)
 
     def collect(self, source: SourceConfig) -> CollectResult:
         s, base = self._session(source)
@@ -159,10 +172,12 @@ class PiholeCollector:
     """Pi-hole v6. Use an app password (Settings > Web interface / API); Labdex only reads."""
 
     type: ClassVar[str] = "pihole"
+    Options: ClassVar[type[SourceOptions]] = PiholeOptions
 
     def _login(self, source: SourceConfig) -> tuple[requests.Session, str]:
-        s, base = http.session(source), http.base_url(source)
-        password = source.options.get("password")
+        o = parse(PiholeOptions, source)
+        s, base = http.session(o), http.base_url(o)
+        password = o.password
         if password:
             r = s.post(f"{base}/api/auth", json={"password": password}, timeout=http.TIMEOUT)
             r.raise_for_status()

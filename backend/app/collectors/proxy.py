@@ -17,6 +17,7 @@ import requests
 
 from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
+from app.collectors.options import SourceOptions, UrlAuthOptions, opt, parse, secret
 from app.config import SourceConfig
 from app.core.masking import MASK
 
@@ -189,14 +190,31 @@ def traefik_domains(routers: list[dict], services: list[dict]) -> CollectResult:
     return domains.result()
 
 
+class TraefikOptions(UrlAuthOptions):
+    pass
+
+
+class NpmOptions(SourceOptions):
+    url: str = opt(placeholder="http://10.0.10.21:81")
+    email: str
+    password: str = secret()
+    verify_ssl: bool = True
+
+
+class CaddyOptions(UrlAuthOptions):
+    url: str = opt(placeholder="http://10.0.10.21:2019")
+
+
 class TraefikCollector:
     """Reads Traefik's API (`api.insecure` or behind basic auth). Read-only by design."""
 
     type: ClassVar[str] = "traefik"
+    Options: ClassVar[type[SourceOptions]] = TraefikOptions
 
     def collect(self, source: SourceConfig) -> CollectResult:
-        base = http.base_url(source)
-        s = http.session(source, basic_auth=True)
+        o = parse(TraefikOptions, source)
+        base = http.base_url(o)
+        s = http.session(o, basic_auth=True)
         return traefik_domains(
             _get_pages(s, f"{base}/api/http/routers"), _get_pages(s, f"{base}/api/http/services")
         )
@@ -236,13 +254,15 @@ class NpmCollector:
     on proxy hosts and certificates; the API has no read-only token of its own."""
 
     type: ClassVar[str] = "nginx_proxy_manager"
+    Options: ClassVar[type[SourceOptions]] = NpmOptions
 
     def _login(self, source: SourceConfig) -> tuple[requests.Session, str]:
-        base = http.base_url(source)
-        s = http.session(source)
+        o = parse(NpmOptions, source)
+        base = http.base_url(o)
+        s = http.session(o)
         r = s.post(
             f"{base}/api/tokens",
-            json={"identity": source.options["email"], "secret": source.options["password"]},
+            json={"identity": o.email, "secret": o.password},
             timeout=http.TIMEOUT,
         )
         r.raise_for_status()
@@ -315,8 +335,10 @@ class CaddyCollector:
     expose it on a private network; Labdex only ever sends GET."""
 
     type: ClassVar[str] = "caddy"
+    Options: ClassVar[type[SourceOptions]] = CaddyOptions
 
     def collect(self, source: SourceConfig) -> CollectResult:
+        o = parse(CaddyOptions, source)
         return caddy_domains(
-            http.get_json(http.session(source, basic_auth=True), f"{http.base_url(source)}/config/")
+            http.get_json(http.session(o, basic_auth=True), f"{http.base_url(o)}/config/")
         )

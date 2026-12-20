@@ -20,7 +20,7 @@ from app.models import Entity, Scan
 # First match wins. The codes are translated in the UI (sources.hint.*).
 _HINTS: list[tuple[str, re.Pattern[str]]] = [
     ("unknown_type", re.compile(r"Unknown source type")),
-    ("missing_option", re.compile(r"^KeyError\b|KeyError: '")),
+    ("missing_option", re.compile(r"^KeyError\b|KeyError: '|: Field required")),
     ("ssh_host_key", re.compile(r"BadHostKey|host key|not found in known_hosts", re.IGNORECASE)),
     ("ssh_auth", re.compile(r"AuthenticationException|Authentication failed", re.IGNORECASE)),
     ("auth", re.compile(r"\b(401|403)\b|Unauthorized|Forbidden|permission", re.IGNORECASE)),

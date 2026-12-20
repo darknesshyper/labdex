@@ -8,6 +8,7 @@ import re
 from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.collectors.options import SourceOptions, opt, parse, secret
 from app.config import SourceConfig
 from app.core.guest import backup_jobs_for, guest_details
 from app.core.masking import mask_text
@@ -78,19 +79,28 @@ def agent_enabled(config: dict) -> bool:
     return value.startswith("1") or "enabled=1" in value
 
 
+class ProxmoxOptions(SourceOptions):
+    host: str = opt(placeholder="10.0.10.5")
+    user: str = opt(suggest="labdex@pve")
+    token_name: str = opt(suggest="labdex")
+    token_value: str = secret()
+    verify_ssl: bool = True
+
+
 class ProxmoxCollector:
     type: ClassVar[str] = "proxmox"
+    Options: ClassVar[type[SourceOptions]] = ProxmoxOptions
 
     def _api(self, source: SourceConfig):
         from proxmoxer import ProxmoxAPI
 
-        o = source.options
+        o = parse(ProxmoxOptions, source)
         return ProxmoxAPI(
-            o["host"],
-            user=o["user"],
-            token_name=o["token_name"],
-            token_value=o["token_value"],
-            verify_ssl=o.get("verify_ssl", True),
+            o.host,
+            user=o.user,
+            token_name=o.token_name,
+            token_value=o.token_value,
+            verify_ssl=o.verify_ssl,
         )
 
     def _guest_ips(self, guest_api, kind: str, status: str, config: dict) -> dict:

@@ -24,6 +24,8 @@ All notable changes to Labdex are listed here. The format follows
 - The result of each source is stored per scan (status, error, number of items, duration);
   the database is migrated on startup. Source names containing ": " no longer confuse
   which runbooks count as complete (#131).
+- Source options in `config.yaml` are checked on load: a missing option, a wrong value
+  or an unknown option (typo) is named. An unknown source type is now an error too (#133).
 
 ## [0.1.0] - 2026-12-19
 

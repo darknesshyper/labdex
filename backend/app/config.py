@@ -57,6 +57,21 @@ def expand_env(options: dict[str, Any], where: str) -> dict[str, Any]:
     return out
 
 
+def check_options(source: SourceConfig, where: str) -> None:
+    """The source type exists and its options fit the collector's model (#133)."""
+    from app.collectors import REGISTRY
+    from app.collectors.options import OptionsError, parse
+
+    collector = REGISTRY.get(source.type)
+    if collector is None:
+        known = ", ".join(sorted(t for t in REGISTRY if t != "demo"))
+        raise ConfigError(f"{where} ({source.name}): type: unknown, use one of {known}")
+    try:
+        parse(collector.Options, source)
+    except OptionsError as exc:
+        raise ConfigError(f"{where} ({source.name}): {exc}") from None
+
+
 class SourceConfig(BaseModel):
     """One data source, e.g. a Proxmox cluster or a Docker host."""
 
@@ -156,7 +171,9 @@ class Settings(BaseSettings):
                 raise ConfigError(
                     f"{self.config_file}: source {i} must be a mapping with name and type (text keys)"
                 )
-            sources[-1].options = expand_env(sources[-1].options, f"{self.config_file}: source {i}")
+            where = f"{self.config_file}: source {i}"
+            sources[-1].options = expand_env(sources[-1].options, where)
+            check_options(sources[-1], where)
         names = [s.name for s in sources]
         if dupes := sorted({n for n in names if names.count(n) > 1}):
             raise ConfigError(

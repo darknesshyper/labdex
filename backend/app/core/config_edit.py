@@ -26,6 +26,8 @@ from pydantic import BaseModel, Field, ValidationError
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
+from app.collectors import REGISTRY
+from app.collectors.options import FieldKind, form_fields, secret_keys
 from app.config import (
     SECRET_ENV_PREFIX,
     SECRET_OPTION,
@@ -37,8 +39,6 @@ from app.config import (
 )
 from app.core.masking import mask_url_credentials
 
-FieldKind = Literal["text", "secret", "bool", "int", "map"]
-
 
 class FieldSpec(BaseModel):
     key: str
@@ -48,51 +48,11 @@ class FieldSpec(BaseModel):
     placeholder: str = ""
 
 
-def _f(key: str, kind: FieldKind = "text", **kw: Any) -> FieldSpec:
-    return FieldSpec(key=key, kind=kind, **kw)
-
-
-_URL_AUTH = [_f("username"), _f("password", "secret"), _f("verify_ssl", "bool", default=True)]
-
-# The options each source type understands. The UI builds its forms from this; labels and
-# help texts live in the UI translations (config.field.<key>, config.type.<type>).
+# The options each source type understands, from the collectors' option models (#133). The UI
+# builds its forms from this; labels and help texts live in the UI translations
+# (config.field.<key>, config.type.<type>).
 SCHEMA: dict[str, list[FieldSpec]] = {
-    "proxmox": [
-        _f("host", required=True, placeholder="10.0.10.5"),
-        _f("user", required=True, default="labdex@pve"),
-        _f("token_name", required=True, default="labdex"),
-        _f("token_value", "secret", required=True),
-        _f("verify_ssl", "bool", default=True),
-    ],
-    "docker": [
-        _f("url", required=True, placeholder="tcp://10.0.10.21:2375"),
-        _f("address", placeholder="10.0.10.21"),
-        _f("path_map", "map"),
-    ],
-    "linux": [
-        _f("host", required=True, placeholder="10.0.10.30"),
-        _f("user", required=True, default="labdex"),
-        _f("key_file", default="/data/ssh/id_ed25519"),
-        _f("port", "int", default=22),
-        _f("address"),
-        _f("trust_on_first_use", "bool", default=True),
-        _f("include_all_services", "bool", default=False),
-        _f("sudo_ss", "bool", default=False),
-    ],
-    "traefik": [_f("url", required=True, placeholder="http://10.0.10.21:8080"), *_URL_AUTH],
-    "nginx_proxy_manager": [
-        _f("url", required=True, placeholder="http://10.0.10.21:81"),
-        _f("email", required=True),
-        _f("password", "secret", required=True),
-        _f("verify_ssl", "bool", default=True),
-    ],
-    "caddy": [_f("url", required=True, placeholder="http://10.0.10.21:2019"), *_URL_AUTH],
-    "adguard_home": [_f("url", required=True, placeholder="http://10.0.10.2:3000"), *_URL_AUTH],
-    "pihole": [
-        _f("url", required=True, placeholder="http://10.0.10.3"),
-        _f("password", "secret"),
-        _f("verify_ssl", "bool", default=True),
-    ],
+    t: [FieldSpec(**f) for f in form_fields(c.Options)] for t, c in REGISTRY.items() if t != "demo"
 }
 
 # Options that say where a source lives. Stored secrets are only reused while these stay the
@@ -103,8 +63,8 @@ _ENV_REF = re.compile(r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$")
 
 
 def is_secret(source_type: str, key: str) -> bool:
-    spec = next((f for f in SCHEMA.get(source_type, []) if f.key == key), None)
-    return (spec is not None and spec.kind == "secret") or bool(SECRET_OPTION.search(key))
+    model = REGISTRY[source_type].Options if source_type in REGISTRY else None
+    return (model is not None and key in secret_keys(model)) or bool(SECRET_OPTION.search(key))
 
 
 class Conflict(Exception):

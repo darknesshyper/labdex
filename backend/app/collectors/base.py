@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
+from app.collectors.options import SourceOptions
 from app.config import SourceConfig
 
 # (kind, external_id) identifies an entity within one source.
@@ -38,5 +39,7 @@ class CollectResult:
 
 class Collector(Protocol):
     type: ClassVar[str]
+    # The pydantic model of its options (app/collectors/options.py).
+    Options: ClassVar[type[SourceOptions]]
 
     def collect(self, source: SourceConfig) -> CollectResult: ...

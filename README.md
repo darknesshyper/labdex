@@ -45,7 +45,7 @@ Open http://localhost:8000.
 4. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
 5. `docker compose -f compose.example.yaml up -d`
 
-Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. `GET /api/setup` returns the same state.
+Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. Each source's options are checked when the file is loaded: a missing required option, a value of the wrong kind or an option the source type does not know (a typo) is named in the message. `GET /api/setup` returns the same state.
 
 ### Settings
 
@@ -184,7 +184,7 @@ With a login (or `LABDEX_CONFIG_EDIT=true`) the same page adds, edits and delete
 
 - Labdex writes every change back to `config.yaml`. Comments and order stay, the previous file is kept as `config.yaml.bak`, and a change is refused if the file was edited by hand since the page loaded it.
 - Each source type has a form and a **How to set this up** box with the commands to run on the other side (Proxmox token, socket proxy, SSH user, sudoers rule). For Linux hosts Labdex can create its own SSH key and fills the public key into those commands.
-- Passwords and tokens are write-only: the page only shows whether one is stored. To keep them out of the file, write `${LABDEX_SECRET_NAME}` as the value and set that variable in the container; Labdex reads it at scan time. This works for password and token options only. The page accepts only `LABDEX_SECRET_*` variables, so a page user cannot pick other variables of the container; in `config.yaml` any variable works except Labdex's own other `LABDEX_*` settings. When you change a source's host or URL, enter its password or token again; the stored one is not sent to a new address. From the UI, key files and the export folder must lie in the data directory, Compose folders must be mounted under `/hostfs`, and options the form does not know can only be added in `config.yaml`.
+- Passwords and tokens are write-only: the page only shows whether one is stored. To keep them out of the file, write `${LABDEX_SECRET_NAME}` as the value and set that variable in the container; Labdex reads it at scan time. This works for password and token options only. The page accepts only `LABDEX_SECRET_*` variables, so a page user cannot pick other variables of the container; in `config.yaml` any variable works except Labdex's own other `LABDEX_*` settings. When you change a source's host or URL, enter its password or token again; the stored one is not sent to a new address. From the UI, key files and the export folder must lie in the data directory, Compose folders must be mounted under `/hostfs`, and options the form does not show (such as `known_hosts_file`) can only be set in `config.yaml`.
 - **Test connection** in the form tests the source as typed, before saving. For a Linux host it does not add the host key to `known_hosts`; the first scan does. No restart is needed: the next scan reads the new file.
 
 ### Scans and history

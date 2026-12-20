@@ -12,7 +12,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
+from pydantic import Field
+
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig, settings
 from app.core.masking import MASK, SECRET_PATTERN
 
@@ -45,15 +48,30 @@ def facts_script(sudo_ss: bool = False) -> str:
 PACKAGE_DIRS = ("/lib/systemd/", "/usr/lib/systemd/", "/run/systemd/")
 
 
+class LinuxOptions(SourceOptions):
+    host: str = opt(placeholder="10.0.10.30")
+    user: str = opt(suggest="labdex")
+    key_file: str | None = opt(None, suggest="/data/ssh/id_ed25519")
+    port: int = Field(22, ge=1, le=65535)
+    address: str | None = None
+    trust_on_first_use: bool = True
+    include_all_services: bool = False
+    sudo_ss: bool = False
+    # Where accepted host keys are kept; only config.yaml may move it (it is written to).
+    known_hosts_file: str | None = opt(None, ui=False)
+
+
 class LinuxCollector:
     type: ClassVar[str] = "linux"
+    Options: ClassVar[type[SourceOptions]] = LinuxOptions
 
     def __init__(self, runner_factory: Callable[[SourceConfig], Runner] | None = None):
         self._runner_factory = runner_factory or ssh_runner
 
     def collect(self, source: SourceConfig) -> CollectResult:
+        o = parse(LinuxOptions, source)
         run = self._runner_factory(source)
-        facts = parse_facts(run(facts_script(bool(source.options.get("sudo_ss", False)))))
+        facts = parse_facts(run(facts_script(o.sudo_ss)))
         pids = sorted({p["pid"] for p in facts["ports"] if p["pid"]})
         facts["pid_units"] = parse_pid_units(run(pid_units_script(pids))) if pids else {}
         units = facts["units"]
@@ -78,25 +96,25 @@ def ssh_runner(source: SourceConfig) -> Runner:
     """
     import paramiko
 
-    o = source.options
-    known_hosts = Path(o.get("known_hosts_file", settings.data_dir / "ssh" / "known_hosts"))
+    o = parse(LinuxOptions, source)
+    known_hosts = Path(o.known_hosts_file or settings.data_dir / "ssh" / "known_hosts")
     known_hosts.parent.mkdir(parents=True, exist_ok=True)
     known_hosts.touch(exist_ok=True)
 
     client = paramiko.SSHClient()
     client.load_host_keys(str(known_hosts))
-    if o.get("trust_on_first_use", True):
+    if o.trust_on_first_use:
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     else:
         client.set_missing_host_key_policy(paramiko.RejectPolicy())
     client.connect(
-        o["host"],
-        port=int(o.get("port", 22)),
-        username=o["user"],
-        key_filename=o.get("key_file"),
+        o.host,
+        port=o.port,
+        username=o.user,
+        key_filename=o.key_file,
         timeout=10,
         allow_agent=False,
-        look_for_keys=o.get("key_file") is None,
+        look_for_keys=o.key_file is None,
     )
     client.save_host_keys(str(known_hosts))
 
@@ -226,13 +244,14 @@ def build_result(
     details: dict[str, dict[str, str]],
     files: dict[str, list[dict[str, str]]],
 ) -> CollectResult:
+    o = parse(LinuxOptions, source)
     hostname = facts["hostname"] or source.name
     host = CollectedEntity(
         kind="linux_host",
         external_id=hostname,
         name=hostname,
         attributes={
-            "address": source.options.get("address") or source.options.get("host"),
+            "address": o.address or o.host,
             "os": facts["os"],
             "kernel": facts["kernel"],
             "listening_ports": [{k: v for k, v in p.items() if k != "pid"} for p in facts["ports"]],
@@ -240,7 +259,7 @@ def build_result(
         },
     )
     result = CollectResult(entities=[host])
-    include_all = bool(source.options.get("include_all_services", False))
+    include_all = o.include_all_services
     for unit in facts["units"]:
         d = details.get(unit, {})
         fragment = d.get("FragmentPath") or ""

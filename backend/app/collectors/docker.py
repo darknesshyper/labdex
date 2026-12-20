@@ -6,6 +6,7 @@ import logging
 from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig
 from app.core.compose import read_compose_file
 from app.core.masking import mask_env
@@ -13,16 +14,25 @@ from app.core.masking import mask_env
 log = logging.getLogger(__name__)
 
 
+class DockerOptions(SourceOptions):
+    url: str = opt(
+        "unix:///var/run/docker.sock", required=True, placeholder="tcp://10.0.10.21:2375"
+    )
+    address: str | None = opt(None, placeholder="10.0.10.21")
+    path_map: dict[str, str] | None = None
+
+
 class DockerCollector:
     type: ClassVar[str] = "docker"
+    Options: ClassVar[type[SourceOptions]] = DockerOptions
 
     def _client(self, source: SourceConfig):
         import docker
 
-        url = source.options.get("url", "unix:///var/run/docker.sock")
-        return docker.DockerClient(base_url=url, timeout=10)
+        return docker.DockerClient(base_url=parse(DockerOptions, source).url, timeout=10)
 
     def collect(self, source: SourceConfig) -> CollectResult:
+        o = parse(DockerOptions, source)
         client = self._client(source)
         info = client.info()
         host_id = info.get("Name") or source.name
@@ -32,7 +42,7 @@ class DockerCollector:
             external_id=host_id,
             name=host_id,
             attributes={
-                "address": source.options.get("address"),
+                "address": o.address,
                 "docker_version": info.get("ServerVersion"),
                 "os": info.get("OperatingSystem"),
                 "cpus": info.get("NCPU"),
@@ -54,9 +64,7 @@ class DockerCollector:
             result.entities.append(entity)
             result.relations.append(CollectedRelation(entity.key, host.key, "runs_on"))
         result.relations += compose_dependencies(containers)
-        projects, memberships = compose_projects(
-            [e for e, _ in containers], source.options.get("path_map") or {}
-        )
+        projects, memberships = compose_projects([e for e, _ in containers], o.path_map or {})
         result.entities += projects
         result.relations += memberships
         return result
