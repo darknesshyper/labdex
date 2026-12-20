@@ -81,3 +81,17 @@ def test_many_deletions_vacuum(tmp_path, session):
         _age(session, run_scan(session, [src]), 400)
     assert prune_scans(session, keep_days=180, keep_min=2) == 21
     assert _count(session, Scan) == 2
+
+
+def test_source_results_go_with_their_scan_but_the_last_read_stays(tmp_path, session):
+    from app.models import ScanSource
+
+    read = run_scan(session, [_source(tmp_path, "docker", ["a"])])
+    broken = SourceConfig(name="docker", type="demo", options={"file": "/missing.yaml"})
+    for _ in range(3):
+        run_scan(session, [broken])
+    for s in session.exec(select(Scan)).all():
+        _age(session, s, 400)
+    prune_scans(session, keep_days=180, keep_min=1)
+    scans = {r.scan_id for r in session.exec(select(ScanSource))}
+    assert scans == {read.id, max(s.id for s in session.exec(select(Scan)))}

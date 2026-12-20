@@ -18,6 +18,12 @@ All notable changes to Labdex are listed here. The format follows
   starting a second one (#128).
 - The last complete runbook of each host is kept after every scan, not only when the
   export runs or is downloaded; downloads no longer change it (#129).
+- Changes page no longer scrolls sideways on a phone when a scan has a long label.
+
+### Changed
+- The result of each source is stored per scan (status, error, number of items, duration);
+  the database is migrated on startup. Source names containing ": " no longer confuse
+  which runbooks count as complete (#131).
 
 ## [0.1.0] - 2026-12-19
 

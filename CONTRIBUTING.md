@@ -18,7 +18,7 @@ Thanks for helping. Bug reports, new data sources, translations and fixes are al
 
 ## Development setup
 
-You need Python 3.12+ with [uv](https://docs.astral.sh/uv/) and Node.js 22.
+You need Python 3.13 (`backend/.python-version`; 3.12 still works) with [uv](https://docs.astral.sh/uv/) and Node.js 22.
 
 ```bash
 # Backend with demo data on :8000
@@ -35,6 +35,15 @@ CI runs these on every pull request; please run them before you push:
 ```bash
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
 cd frontend && npm run check && npm run i18n:check && npm run build
+```
+
+End-to-end tests (Playwright, in `frontend/e2e/`) click through the main flows in a real
+browser: inventory, search, runbooks, scans, the config editor, exports, login and the
+first start. They start their own backend with the demo homelab and need the built UI:
+
+```bash
+cd frontend && npx playwright install chromium   # once
+npm run build && npm run e2e
 ```
 
 Pull requests that touch the UI get a comment with screenshots of the main pages.

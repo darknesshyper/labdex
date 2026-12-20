@@ -12,10 +12,9 @@ from typing import Any, ClassVar
 
 import requests
 
+from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
 from app.config import SourceConfig
-
-TIMEOUT = 10
 
 
 def _record_type(answer: str) -> str:
@@ -82,18 +81,6 @@ def dhcp_leases(server: str, leases: list[dict[str, Any]]) -> list[CollectedEnti
     return [result[k] for k in sorted(result)]
 
 
-def _session(source: SourceConfig) -> tuple[requests.Session, str]:
-    s = requests.Session()
-    s.verify = source.options.get("verify_ssl", True)
-    return s, source.options["url"].rstrip("/")
-
-
-def _get(session: requests.Session, url: str, **kwargs: Any) -> Any:
-    r = session.get(url, timeout=TIMEOUT, **kwargs)
-    r.raise_for_status()
-    return r.json()
-
-
 # --- AdGuard Home ----------------------------------------------------------------------------
 
 
@@ -117,24 +104,16 @@ class AdGuardCollector:
     type: ClassVar[str] = "adguard_home"
 
     def _session(self, source: SourceConfig) -> tuple[requests.Session, str]:
-        s, base = _session(source)
-        if source.options.get("username"):
-            s.auth = (source.options["username"], source.options.get("password", ""))
-        return s, base
+        return http.session(source, basic_auth=True), http.base_url(source)
 
     def collect(self, source: SourceConfig) -> CollectResult:
         s, base = self._session(source)
-        rewrites = _get(s, f"{base}/control/rewrite/list")
+        rewrites = http.get_json(s, f"{base}/control/rewrite/list")
         try:
-            dhcp = _get(s, f"{base}/control/dhcp/status")
+            dhcp = http.get_json(s, f"{base}/control/dhcp/status")
         except requests.HTTPError:  # DHCP off or not available on this platform
             dhcp = None
         return adguard_result(rewrites, dhcp)
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        s, base = self._session(source)
-        _get(s, f"{base}/control/status")
-        return True
 
 
 # --- Pi-hole ---------------------------------------------------------------------------------
@@ -182,10 +161,10 @@ class PiholeCollector:
     type: ClassVar[str] = "pihole"
 
     def _login(self, source: SourceConfig) -> tuple[requests.Session, str]:
-        s, base = _session(source)
+        s, base = http.session(source), http.base_url(source)
         password = source.options.get("password")
         if password:
-            r = s.post(f"{base}/api/auth", json={"password": password}, timeout=TIMEOUT)
+            r = s.post(f"{base}/api/auth", json={"password": password}, timeout=http.TIMEOUT)
             r.raise_for_status()
             session = r.json().get("session") or {}
             if not session.get("valid"):
@@ -198,27 +177,21 @@ class PiholeCollector:
         # Pi-hole allows only a few sessions at once; free ours again.
         if "X-FTL-SID" in s.headers:
             try:
-                s.delete(f"{base}/api/auth", timeout=TIMEOUT)
+                s.delete(f"{base}/api/auth", timeout=http.TIMEOUT)
             except requests.RequestException:
                 pass
 
     def collect(self, source: SourceConfig) -> CollectResult:
         s, base = self._login(source)
         try:
-            hosts = _config_list(_get(s, f"{base}/api/config/dns/hosts"), "hosts")
-            cnames = _config_list(_get(s, f"{base}/api/config/dns/cnameRecords"), "cnameRecords")
+            hosts = _config_list(http.get_json(s, f"{base}/api/config/dns/hosts"), "hosts")
+            cnames = _config_list(
+                http.get_json(s, f"{base}/api/config/dns/cnameRecords"), "cnameRecords"
+            )
             try:
-                leases = _get(s, f"{base}/api/dhcp/leases").get("leases")
+                leases = http.get_json(s, f"{base}/api/dhcp/leases").get("leases")
             except requests.HTTPError:
                 leases = None
         finally:
             self._logout(s, base)
         return pihole_result(hosts, cnames, leases)
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        s, base = self._login(source)
-        try:
-            _get(s, f"{base}/api/info/version")
-        finally:
-            self._logout(s, base)
-        return True

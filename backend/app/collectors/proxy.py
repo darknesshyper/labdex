@@ -15,11 +15,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 import requests
 
+from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
 from app.config import SourceConfig
 from app.core.masking import MASK
-
-TIMEOUT = 10
 
 
 def _mask_userinfo(url: str) -> str:
@@ -104,27 +103,13 @@ class _Domains:
         )
 
 
-def _session(source: SourceConfig) -> requests.Session:
-    s = requests.Session()
-    s.verify = source.options.get("verify_ssl", True)
-    if source.options.get("username"):
-        s.auth = (source.options["username"], source.options.get("password", ""))
-    return s
-
-
-def _get(session: requests.Session, url: str) -> Any:
-    r = session.get(url, timeout=TIMEOUT)
-    r.raise_for_status()
-    return r.json()
-
-
 def _get_pages(session: requests.Session, url: str, max_pages: int = 1000) -> list:
     """Traefik pages list endpoints (100 items by default) and names the next page in
     X-Next-Page. Any failing page fails the whole call, so no partial inventory is stored."""
     items: list = []
     page = 1
     for _ in range(max_pages):
-        r = session.get(url, params={"page": page, "per_page": 100}, timeout=TIMEOUT)
+        r = session.get(url, params={"page": page, "per_page": 100}, timeout=http.TIMEOUT)
         r.raise_for_status()
         items += r.json() or []
         next_page = r.headers.get("X-Next-Page", "")
@@ -210,14 +195,11 @@ class TraefikCollector:
     type: ClassVar[str] = "traefik"
 
     def collect(self, source: SourceConfig) -> CollectResult:
-        base = source.options["url"].rstrip("/")
-        s = _session(source)
+        base = http.base_url(source)
+        s = http.session(source, basic_auth=True)
         return traefik_domains(
             _get_pages(s, f"{base}/api/http/routers"), _get_pages(s, f"{base}/api/http/services")
         )
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        return bool(_get(_session(source), f"{source.options['url'].rstrip('/')}/api/version"))
 
 
 # --- Nginx Proxy Manager -------------------------------------------------------------------
@@ -256,13 +238,12 @@ class NpmCollector:
     type: ClassVar[str] = "nginx_proxy_manager"
 
     def _login(self, source: SourceConfig) -> tuple[requests.Session, str]:
-        base = source.options["url"].rstrip("/")
-        s = requests.Session()
-        s.verify = source.options.get("verify_ssl", True)
+        base = http.base_url(source)
+        s = http.session(source)
         r = s.post(
             f"{base}/api/tokens",
             json={"identity": source.options["email"], "secret": source.options["password"]},
-            timeout=TIMEOUT,
+            timeout=http.TIMEOUT,
         )
         r.raise_for_status()
         token = r.json().get("token")
@@ -273,10 +254,7 @@ class NpmCollector:
 
     def collect(self, source: SourceConfig) -> CollectResult:
         s, base = self._login(source)
-        return npm_domains(_get(s, f"{base}/api/nginx/proxy-hosts?expand=certificate"))
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        return bool(self._login(source))
+        return npm_domains(http.get_json(s, f"{base}/api/nginx/proxy-hosts?expand=certificate"))
 
 
 # --- Caddy ---------------------------------------------------------------------------------
@@ -339,9 +317,6 @@ class CaddyCollector:
     type: ClassVar[str] = "caddy"
 
     def collect(self, source: SourceConfig) -> CollectResult:
-        return caddy_domains(_get(_session(source), f"{source.options['url'].rstrip('/')}/config/"))
-
-    def test_connection(self, source: SourceConfig) -> bool:
-        return isinstance(
-            _get(_session(source), f"{source.options['url'].rstrip('/')}/config/"), dict
+        return caddy_domains(
+            http.get_json(http.session(source, basic_auth=True), f"{http.base_url(source)}/config/")
         )

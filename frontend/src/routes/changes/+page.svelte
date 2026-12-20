@@ -100,7 +100,7 @@
 				<select
 					value={selected?.id}
 					onchange={pick}
-					class="input py-1"
+					class="input min-w-0 py-1"
 				>
 					{#each scans as s, i (s.id)}
 						<option value={s.id}

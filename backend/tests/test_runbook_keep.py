@@ -122,11 +122,14 @@ def test_failed_proxy_keeps_the_routes(tmp_path, session):
 
 
 def _scan(session, status, errors, entities, relations):
-    from app.models import Entity, EntitySnapshot, Relation, Scan
+    from app.models import Entity, EntitySnapshot, Relation, Scan, ScanSource
 
     scan = Scan(status=status, errors=errors)
     session.add(scan)
     session.flush()
+    for error in errors:
+        name, _, message = error.partition(": ")
+        session.add(ScanSource(scan_id=scan.id, source=name, status="failed", error=message))
     ids = {}
     for source, kind, name in entities:
         e = session.exec(
