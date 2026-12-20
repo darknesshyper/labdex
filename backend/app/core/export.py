@@ -27,9 +27,10 @@ from app.config import ExportConfig, settings
 from app.core.guest import RECREATE_NOTE, guest_tables
 from app.core.handbook import build_handbook
 from app.core.impact import dependents
+from app.core.inventory import Inventory, latest_scan
 from app.core.network import network_overview
 from app.core.runbook import export_runbooks
-from app.models import Entity, EntitySnapshot, Note, Relation, Scan
+from app.models import Entity, Note, Relation
 
 log = logging.getLogger("labdex.export")
 
@@ -137,28 +138,15 @@ def _mermaid_label(text: str) -> str:
 
 def build_export(session: Session) -> dict[str, str]:
     """Relative path -> Markdown for the latest finished scan; empty if there is none."""
-    scan = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
+    inv = Inventory(session)
+    scan = inv.scan
     if scan is None:
         return {}
-    # Membership comes from the scan's snapshots: `last_seen_scan` can already point to a
-    # scan that finished later.
-    in_scan = select(EntitySnapshot.entity_id).where(EntitySnapshot.scan_id == scan.id)
-    entities = session.exec(
-        select(Entity).where(Entity.id.in_(in_scan)).order_by(Entity.kind, Entity.name)
-    ).all()
-    by_id = {e.id: e for e in entities}
-    attributes = {
-        s.entity_id: s.attributes
-        for s in session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == scan.id))
-    }
+    entities = inv.by_kind_and_name()
+    by_id = inv.entities
+    attributes = inv.attributes
     notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown.strip()}
-    relations = [
-        r
-        for r in session.exec(select(Relation).where(Relation.scan_id == scan.id))
-        if r.from_id in by_id and r.to_id in by_id
-    ]
+    relations = inv.shown_relations()
 
     # Stable, unique file names per kind: name, plus the source if two share it.
     paths: dict[int, str] = {}
@@ -260,9 +248,7 @@ def build_export(session: Session) -> dict[str, str]:
 
 def handbook_file(session: Session) -> str | None:
     """Only the offline handbook (#97), without rendering the Markdown pages (#129)."""
-    scan = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
+    scan = latest_scan(session)
     books = export_runbooks(session, settings.runbook_max_age_days) if scan else []
     if not books:
         return None
@@ -596,9 +582,7 @@ _export_lock = threading.Lock()
 
 def _export(session: Session, config: ExportConfig) -> None:
     try:
-        scan = session.exec(
-            select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-        ).first()
+        scan = latest_scan(session)
         if scan is None or scan.status == "failed":
             return  # nothing was observed; keep the published documentation as it is
         files = build_export(session)

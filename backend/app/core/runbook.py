@@ -23,85 +23,17 @@ from sqlmodel import Session, select
 
 from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
+from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
 from app.core.source_results import failed_sources
-from app.models import Entity, EntitySnapshot, Relation, RunbookSnapshot, RunbookTask, Scan
+from app.models import Entity, RunbookSnapshot, RunbookTask
 
-GUEST_KINDS = ("vm", "lxc")
-HOST_KINDS = (*GUEST_KINDS, "docker_host", "linux_host")
 # Bind sources that are part of the OS or Docker itself, not user data.
 SYSTEM_DIRS = ("/var/run", "/run", "/proc", "/sys", "/dev")
 SYSTEM_FILES = ("/etc/localtime", "/etc/timezone")
 # Program folders managed by the OS package manager; /usr/local and /opt are not.
 PACKAGE_DIRS = ("/usr", "/bin", "/sbin", "/lib", "/lib64")
 _MASKED_VAR = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=" + re.escape(MASK))
-
-
-class Inventory:
-    """The latest finished scan, indexed for runbook building."""
-
-    def __init__(self, session: Session):
-        self.scan = session.exec(
-            select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-        ).first()
-        scan_id = self.scan.id if self.scan else -1
-        # Membership by snapshot: `last_seen_scan` can point to a scan that finished later.
-        in_scan = select(EntitySnapshot.entity_id).where(EntitySnapshot.scan_id == scan_id)
-        self.entities = {
-            e.id: e for e in session.exec(select(Entity).where(Entity.id.in_(in_scan)))
-        }
-        self.attributes: dict[int, dict[str, Any]] = {
-            s.entity_id: s.attributes
-            for s in session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == scan_id))
-        }
-        self.out: dict[int, list[tuple[str, int]]] = defaultdict(list)
-        self.into: dict[int, list[tuple[str, int]]] = defaultdict(list)
-        for r in session.exec(select(Relation).where(Relation.scan_id == scan_id)):
-            if r.from_id in self.entities and r.to_id in self.entities:
-                self.out[r.from_id].append((r.type, r.to_id))
-                self.into[r.to_id].append((r.type, r.from_id))
-
-    def attrs(self, entity_id: int) -> dict[str, Any]:
-        return self.attributes.get(entity_id) or {}
-
-    def targets(self, entity_id: int, rel: str) -> list[int]:
-        return [t for r, t in self.out[entity_id] if r == rel]
-
-    def sources(self, entity_id: int, rel: str) -> list[int]:
-        return [s for r, s in self.into[entity_id] if r == rel]
-
-    def hosts(self) -> list[Entity]:
-        """Guests, plus Docker and Linux hosts that do not run on a known guest."""
-
-        def on_guest(entity_id: int) -> bool:
-            # Follow runs_on all the way up: Docker -> Linux host -> VM is still on the VM.
-            seen, stack = {entity_id}, [entity_id]
-            while stack:
-                for t in self.targets(stack.pop(), "runs_on"):
-                    if self.entities[t].kind in GUEST_KINDS:
-                        return True
-                    if t not in seen:
-                        seen.add(t)
-                        stack.append(t)
-            return False
-
-        def is_host(e: Entity) -> bool:
-            if e.kind in GUEST_KINDS:
-                return True
-            return e.kind in HOST_KINDS and not on_guest(e.id)
-
-        hosts = [e for e in self.entities.values() if is_host(e)]
-        return sorted(hosts, key=lambda e: (e.name.lower(), e.kind))
-
-    def subtree(self, host_id: int) -> list[Entity]:
-        """Everything that runs on the host, directly or through a Docker or Linux host."""
-        seen, stack = {host_id}, [host_id]
-        while stack:
-            for child in self.sources(stack.pop(), "runs_on"):
-                if child not in seen:
-                    seen.add(child)
-                    stack.append(child)
-        return [self.entities[i] for i in seen]
 
 
 def _start_order(inv: Inventory, projects: list[Entity]) -> list[Entity]:

@@ -12,6 +12,7 @@ from sqlmodel import Session, func, select
 
 from app.collectors import get_collector
 from app.config import SourceConfig
+from app.core.inventory import latest_scan
 from app.core.scan import error_text
 from app.core.source_results import last_read, source_error
 from app.models import Entity, Scan
@@ -43,9 +44,7 @@ def hint_for(error: str) -> str | None:
 
 def source_status(session: Session, sources: list[SourceConfig]) -> list[dict[str, Any]]:
     # A scan in progress has no result yet: report the last finished one.
-    latest = session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
-    ).first()
+    latest = latest_scan(session)
     rows = []
     for source in sources:
         seen = session.exec(

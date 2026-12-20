@@ -34,7 +34,8 @@ def test_runbook_content(client):
 
 
 def test_start_order_follows_cross_project_dependencies(session):
-    from app.core.runbook import Inventory, _start_order
+    from app.core.inventory import Inventory
+    from app.core.runbook import _start_order
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")
@@ -134,7 +135,7 @@ def test_paths_match_on_folder_boundaries():
 
 
 def test_docker_on_linux_on_vm_is_not_its_own_host(session):
-    from app.core.runbook import Inventory
+    from app.core.inventory import Inventory
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")
@@ -200,7 +201,8 @@ def test_secret_edge_cases_are_masked():
 
 def test_runbook_api_and_markdown_mask_command_line_secrets(session):
     from app.core.export import _runbook_md
-    from app.core.runbook import Inventory, build_runbook
+    from app.core.inventory import Inventory
+    from app.core.runbook import build_runbook
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")
