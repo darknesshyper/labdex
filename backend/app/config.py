@@ -176,6 +176,7 @@ class Settings(BaseSettings):
     password: str | None = None
     auth_proxy_header: str = "Remote-User"
     auth_trusted_proxies: str = ""  # comma-separated IPs/CIDRs allowed to set the header
+    api_token: str | None = None  # a read-only API token (app/tokens.py), besides those in the UI
     secure_cookies: bool = False  # set when TLS ends at a proxy and Labdex sees plain http
     # Host names Labdex answers to (comma-separated, `*.example.com` allowed). Empty: any.
     # Setting it stops DNS rebinding from a web page opened in a browser on your network.

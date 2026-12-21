@@ -293,3 +293,20 @@ class SourceTestFailed(BaseModel):
 
 
 SourceTest = SourceTestOk | SourceTestFailed
+
+
+# -- API tokens ---------------------------------------------------------------------------
+class ApiTokenOut(BaseModel):
+    id: int
+    name: str
+    created_at: Timestamp
+    last_used_at: Timestamp | None
+
+
+class ApiTokens(BaseModel):
+    env: bool  # LABDEX_API_TOKEN is set
+    tokens: list[ApiTokenOut]
+
+
+class NewApiToken(ApiTokenOut):
+    token: str  # shown once

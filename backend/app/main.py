@@ -18,6 +18,8 @@ from app.config import ConfigError, settings
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.schedule import Schedule
 from app.db import DataDirError, get_engine, init_db
+from app.tokens import check_env_token
+from app.tokens import router as tokens_router
 from app.version import VERSION
 
 log = logging.getLogger("labdex")
@@ -43,6 +45,7 @@ async def lifespan(app: FastAPI):
     if settings.auth == "password" and not (settings.password_hash or settings.password):
         # Fail closed: a login mode without a password must not start unprotected.
         raise RuntimeError("LABDEX_AUTH=password needs LABDEX_PASSWORD_HASH or LABDEX_PASSWORD")
+    check_env_token()
     startup_warnings()
     try:
         init_db()
@@ -86,6 +89,7 @@ def api_docs() -> HTMLResponse:
 
 
 app.include_router(auth_router)
+app.include_router(tokens_router)
 app.include_router(config_router)
 app.include_router(router)
 
