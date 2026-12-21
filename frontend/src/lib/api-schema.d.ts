@@ -854,7 +854,8 @@ export interface components {
             /**
              * @default {
              *       "bridges": [],
-             *       "storages": []
+             *       "storages": [],
+             *       "unreadable": []
              *     }
              */
             needs: components["schemas"]["GuestNeeds"];
@@ -928,6 +929,11 @@ export interface components {
              * @default []
              */
             storages: components["schemas"]["NeededStorage"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
         } & {
             [key: string]: unknown;
         };

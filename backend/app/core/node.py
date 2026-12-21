@@ -123,17 +123,24 @@ def interface_rows(interfaces: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
-def guest_needs(guest: dict[str, Any], node: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+def guest_needs(guest: dict[str, Any], node: dict[str, Any]) -> dict[str, Any]:
     """The storages and bridges of `node` that this guest uses, for its runbook. Something the
-    guest names but the node does not list is left out: the guest's own config still shows it."""
+    guest names but the node does not list is left out: the guest's own config still shows it.
+    A part the scan could not read is named in `unreadable`; an older scan has no parts at all."""
     storages = {d.get("storage") for d in guest.get("disks") or []}
     bridges = {
         m.group(1)
         for value in (guest.get("network") or {}).values()
         if (m := re.search(r"(?:^|,)bridge=([^,]+)", str(value)))
     }
-    rows = (node.get("node_storage") or {}).get("storages") or []
-    interfaces = (node.get("node_network") or {}).get("interfaces") or []
+    storage, network = node.get("node_storage") or {}, node.get("node_network") or {}
+    rows = storage.get("storages") or []
+    interfaces = network.get("interfaces") or []
+    unreadable = []
+    if storages - {None} and "storages" in storage.get("unreadable", []):
+        unreadable.append("storages")
+    if bridges and "interfaces" in network.get("unreadable", []):
+        unreadable.append("bridges")
     return {
         "storages": [
             {k: s.get(k) for k in ("name", "kind", "location", "content")}
@@ -145,4 +152,11 @@ def guest_needs(guest: dict[str, Any], node: dict[str, Any]) -> dict[str, list[d
             for i in interfaces
             if i["name"] in bridges
         ],
+        "unreadable": unreadable,
     }
+
+
+def keep_needs(needs: dict[str, Any], earlier: dict[str, Any]) -> None:
+    """Fill what this scan could not read from an earlier runbook, and say so in `kept`."""
+    needs["kept"] = [part for part in needs.get("unreadable", []) if earlier.get(part)]
+    needs.update({part: earlier[part] for part in needs["kept"]})

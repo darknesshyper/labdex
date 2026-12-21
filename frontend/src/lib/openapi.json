@@ -678,7 +678,8 @@
             "$ref": "#/components/schemas/GuestNeeds",
             "default": {
               "bridges": [],
-              "storages": []
+              "storages": [],
+              "unreadable": []
             }
           },
           "network": {
@@ -817,6 +818,14 @@
               "$ref": "#/components/schemas/NeededStorage"
             },
             "title": "Storages",
+            "type": "array"
+          },
+          "unreadable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreadable",
             "type": "array"
           }
         },

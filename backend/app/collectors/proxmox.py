@@ -144,7 +144,7 @@ class ProxmoxCollector:
         ]
 
     @staticmethod
-    def _node_details(node_api, definitions: list[dict]) -> dict:
+    def _node_details(node_api, definitions: list[dict] | None) -> dict:
         """Storage and network of a node. A part that cannot be read is None and named in
         `unreadable`, so it does not look like "none"."""
         unreadable: list[str] = []
@@ -158,11 +158,15 @@ class ProxmoxCollector:
                 return None
 
         storage = {
-            "storages": read("storages", lambda r: storage_rows(r, definitions), node_api.storage),
+            "storages": read(
+                "storages", lambda r: storage_rows(r, definitions or []), node_api.storage
+            ),
             "zfs_pools": read("zfs_pools", zfs_rows, node_api.disks.zfs),
             # Without SMART: reading it can wake up sleeping disks on every scan.
             "disks": read("disks", disk_rows, node_api.disks.list, skipsmart=1),
         }
+        if definitions is None and storage["storages"]:
+            unreadable.append("locations")
         if unreadable:
             storage["unreadable"] = unreadable
             unreadable = []
@@ -183,7 +187,7 @@ class ProxmoxCollector:
             storage_definitions = api.storage.get() or []
         except Exception as exc:  # noqa: BLE001 - only the location of each storage is missing
             log.warning("Storage definitions unavailable: %s", exc)
-            storage_definitions = []
+            storage_definitions = None
         for node in api.nodes.get():
             n = CollectedEntity(
                 kind="node",

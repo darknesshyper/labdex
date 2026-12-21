@@ -153,6 +153,14 @@
 						{/if}
 					{/each}
 
+					{#if g.needs?.unreadable?.length}
+						<p class="mt-3 text-sm text-amber-700 dark:text-amber-400">
+							{t('runbook.needs_unreadable', {
+								parts: g.needs.unreadable.map((p) => fieldLabel(p)).join(', ')
+							})}
+						</p>
+					{/if}
+
 					{#if Object.keys(g.settings).length}
 						<h3 class={sub}>{t('runbook.guest_settings')}</h3>
 						<dl class="grid grid-cols-1 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-[11rem_1fr]">
