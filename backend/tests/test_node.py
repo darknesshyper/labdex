@@ -191,3 +191,19 @@ def test_unreadable_needs_are_kept_from_the_earlier_runbook():
     assert needs["storages"] == complete["storages"] and needs["kept"] == ["storages"]
     titles = [title for title, _ in guest_tables({"needs": needs, "backup_jobs": []})]
     assert "from an earlier scan" in titles[0] and "earlier" not in titles[1]
+
+
+def test_unreadable_locations_are_kept_or_named():
+    guest = {"disks": [{"storage": "tank"}], "network": {}}
+    complete = guest_needs(guest, collect(ROUTES))
+    denied = collect({**ROUTES, "storage": PermissionError("403 Permission check failed")})
+    needs = guest_needs(guest, denied)
+    assert needs["storages"][0]["location"] is None and needs["unreadable"] == ["locations"]
+
+    def title(needs):
+        return guest_tables({"needs": needs, "backup_jobs": []})[0][0]
+
+    assert "could not read the locations" in title(needs)
+    keep_needs(needs, complete)
+    assert needs["storages"][0]["location"] == "rpool/data" and needs["kept"] == ["locations"]
+    assert "locations from an earlier scan" in title(needs)

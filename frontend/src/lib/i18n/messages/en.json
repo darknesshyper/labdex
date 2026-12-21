@@ -182,6 +182,7 @@
     "expires": "Expires",
     "owner": "Owner",
     "docs": "Docs",
+    "locations": "Storage locations",
     "bridges": "Bridges",
     "storages": "Storages",
     "zfs_pools": "ZFS pools",

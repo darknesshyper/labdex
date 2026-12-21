@@ -229,6 +229,10 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
             title += " (from an earlier scan, not readable in the last one)"
         elif part in needs.get("unreadable", []):
             return title, [{"note": "Labdex could not read this from the node."}]
+        elif part == "storages" and "locations" in needs.get("kept", []):
+            title += " (locations from an earlier scan, not readable in the last one)"
+        elif part == "storages" and "locations" in needs.get("unreadable", []):
+            title += " (Labdex could not read the locations)"
         return title, needs.get(part) or []
 
     tables = [

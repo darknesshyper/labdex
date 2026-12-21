@@ -182,6 +182,7 @@
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
     "docs": "Doku",
+    "locations": "Speicherorte",
     "bridges": "Bridges",
     "storages": "Storages",
     "zfs_pools": "ZFS-Pools",
