@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.dns_server import restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
@@ -334,6 +335,10 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "guest": guest,
         "packages": packages,
         "steps": steps,
+        "dns_servers": [
+            {"id": d.id, "name": d.name, **restore_plan(inv.attrs(d.id))}
+            for d in by_kind["dns_server"]
+        ],
         "backup": backup,
         "routes": routes,
         "tasks": tasks,

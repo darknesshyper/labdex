@@ -227,6 +227,22 @@ class RunbookImpact(Ref):
     depth: int
 
 
+class DnsTable(BaseModel):
+    key: str
+    rows: list[dict[str, Any]]
+
+
+class DnsRestore(BaseModel):
+    """What to enter again on a DNS server that runs on this host."""
+
+    id: int
+    name: str
+    product: str | None = None
+    tables: list[DnsTable]
+    custom_rules: str | None = None
+    unreadable: list[str] = []
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
@@ -236,6 +252,7 @@ class Runbook(BaseModel):
     guest: Guest | None
     packages: list[str]
     steps: list[ComposeStep | ServiceStep]
+    dns_servers: list[DnsRestore] = []  # runbooks kept from an older version have none
     backup: list[BackupItem]
     routes: list[RouteItem]
     tasks: list[RunbookTask]

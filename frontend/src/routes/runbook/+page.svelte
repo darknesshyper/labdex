@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, type Runbook, type RunbookTask } from '#lib/api.js';
+	import CodeBlock from '#lib/components/CodeBlock.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
-	import { composeError, fieldLabel, formatValue, kindLabel } from '#lib/format.js';
+	import { composeError, fieldLabel, formatValue, kindLabel, sectionLabel } from '#lib/format.js';
 	import { has, i18n, t } from '#lib/i18n/index.svelte.js';
 	import { load } from '#lib/load.svelte.js';
 
@@ -311,6 +312,45 @@
 					</ul>
 				</section>
 			{/if}
+
+			{#each book.dns_servers ?? [] as server (server.id)}
+				<section class={card}>
+					<h2 class={heading}>{t('runbook.dns_title', { name: server.name })}</h2>
+					<p class="text-sm">{t('runbook.dns_intro', { product: server.product ?? server.name })}</p>
+					{#each server.tables as table (table.key)}
+						<h3 class={sub}>{fieldLabel(table.key)}</h3>
+						<div class="overflow-x-auto">
+							<table class="w-full text-left font-mono text-xs">
+								<thead class="text-subtle">
+									<tr>
+										{#each Object.keys(table.rows[0]) as col (col)}
+											<th class={th}>{fieldLabel(col)}</th>
+										{/each}
+									</tr>
+								</thead>
+								<tbody>
+									{#each table.rows as row, i (i)}
+										<tr>
+											{#each Object.entries(row) as [col, cell] (col)}
+												<td class="pr-4 break-words">{formatValue(col, cell)}</td>
+											{/each}
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/each}
+					{#if server.custom_rules}
+						<h3 class={sub}>{t('field.custom_rules')}</h3>
+						<CodeBlock code={server.custom_rules} />
+					{/if}
+					{#if server.unreadable?.length}
+						<p class="mt-3 text-sm text-amber-700 dark:text-amber-400">
+							{t('runbook.dns_unreadable', { parts: server.unreadable.map(sectionLabel).join(', ') })}
+						</p>
+					{/if}
+				</section>
+			{/each}
 
 			{#if book.routes.length}
 				<section class={card}>

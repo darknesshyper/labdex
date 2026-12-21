@@ -155,6 +155,8 @@
 											</div>
 										{/each}
 									</div>
+								{:else if field === 'custom_rules' && typeof value === 'string'}
+									<CodeBlock code={value} />
 								{:else if isTable(value)}
 									<div class="overflow-x-auto">
 									<table class="w-full text-left font-mono text-xs">

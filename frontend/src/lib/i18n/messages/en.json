@@ -97,7 +97,10 @@
     "dhcp": "DHCP",
     "docs": "Documentation",
     "node_storage": "Storage",
-    "node_network": "Network"
+    "node_network": "Network",
+    "filters": "Filters",
+    "dns_settings": "DNS settings",
+    "dns_clients": "DNS clients"
   },
   "field": {
     "reference": "Image",
@@ -201,7 +204,27 @@
     "bond_mode": "Bond mode",
     "comment": "Comment",
     "kind": "Type",
-    "attached_to": "Attached to"
+    "attached_to": "Attached to",
+    "product": "Product",
+    "block_lists": "Blocklists",
+    "allow_lists": "Allowlists",
+    "custom_rules": "Custom rules",
+    "rules_count": "Rules",
+    "updated_on": "Last updated",
+    "domains": "Allowed and denied domains",
+    "groups": "Groups",
+    "action": "Action",
+    "clients": "Clients",
+    "ids": "Addresses and IDs",
+    "own_settings": "Own settings",
+    "filtering": "Filtering",
+    "parental": "Parental control",
+    "safe_browsing": "Safe browsing",
+    "blocked_services": "Blocked services",
+    "tags": "Tags",
+    "dns_settings": "DNS settings",
+    "key": "Setting",
+    "value": "Value"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -214,7 +237,8 @@
     "compose_project": "Compose projects",
     "linux_host": "Linux hosts",
     "dns_record": "DNS records",
-    "dhcp_lease": "DHCP leases"
+    "dhcp_lease": "DHCP leases",
+    "dns_server": "DNS servers"
   },
   "relation": {
     "runs_on": {
@@ -335,7 +359,10 @@
     "not_found_text": "There is no runbook for this entry. Runbooks exist for hosts, VMs and LXCs in the latest scan.",
     "to_list": "All runbooks",
     "guest_needs_storage": "Storage it needs on the node",
-    "guest_needs_bridges": "Bridges it needs on the node"
+    "guest_needs_bridges": "Bridges it needs on the node",
+    "dns_title": "Restore DNS server {name}",
+    "dns_intro": "Enter these again in {product}:",
+    "dns_unreadable": "Labdex could not read: {parts}"
   },
   "security": {
     "title": "Security hints",
@@ -410,7 +437,7 @@
           "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
           "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
           "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs.",
-          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases."
+          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases, blocklists, own rules and upstream servers."
         }
       },
       "secrets": {

@@ -8,9 +8,9 @@ from typing import Any
 # Keys that identify an item in a list of objects, so items can be compared one by one.
 ITEM_KEYS = ("path", "name", "target", "url", "port")
 
-# Readings that differ in every scan, such as how full a storage is. They are stored and shown,
-# but are not a change of the homelab.
-VOLATILE_KEYS = frozenset({"used_gb", "total_gb"})
+# Readings that move on their own, such as how full a storage is or when a blocklist was last
+# updated. They are stored and shown, but are not a change of the homelab.
+VOLATILE_KEYS = frozenset({"used_gb", "total_gb", "rules_count", "updated_on"})
 
 
 def _stable(value: Any) -> Any:

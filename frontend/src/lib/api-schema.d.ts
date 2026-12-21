@@ -708,6 +708,36 @@ export interface components {
             working_dir: string | null;
         };
         /**
+         * DnsRestore
+         * @description What to enter again on a DNS server that runs on this host.
+         */
+        DnsRestore: {
+            /** Custom Rules */
+            custom_rules?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Product */
+            product?: string | null;
+            /** Tables */
+            tables: components["schemas"]["DnsTable"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
+        };
+        /** DnsTable */
+        DnsTable: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * Entity
          * @description A stable node across scans, identified by source + kind + external_id.
          */
@@ -1098,6 +1128,11 @@ export interface components {
         Runbook: {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
+            /**
+             * Dns Servers
+             * @default []
+             */
+            dns_servers: components["schemas"]["DnsRestore"][];
             guest: components["schemas"]["Guest"] | null;
             host: components["schemas"]["Ref"];
             /** Impact */
