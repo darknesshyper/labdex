@@ -38,6 +38,7 @@
   --kind-compose-project: #9333ea;
   --kind-dns-record: #0e7490;
   --kind-dhcp-lease: #64748b;
+  --kind-backup-store: #a16207;
   color-scheme: light;
 }
 
@@ -53,6 +54,7 @@
   --kind-compose-project: #c084fc;
   --kind-dns-record: #22d3ee;
   --kind-dhcp-lease: #94a3b8;
+  --kind-backup-store: #facc15;
   --color-bg: #09090b;
   --color-surface: #111113;
   --color-surface-2: #1f1f23;

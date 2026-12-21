@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.backups import guest_backups, restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
@@ -248,7 +249,23 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "command": create_command(host.kind, vmid, details),
                 "backup_jobs": a.get("backup_jobs"),  # None: could not be read
                 "snapshots": a.get("snapshots") or [],
+                "pbs": None,  # no Proxmox Backup Server in this scan
             }
+            backups = (guest_backups(inv) or {}).get(host.id)
+            if backups is not None:
+                restore = restore_plan(host.kind, vmid, backups, details.get("disks") or [])
+                guest["pbs"] = {
+                    "backups": backups.rows,
+                    "incomplete": backups.incomplete,
+                    "restore": restore,
+                }
+                if restore and restore["encrypted"]:
+                    task(
+                        "backup_key",
+                        "backup_key",
+                        "The backups of this guest are encrypted: keep a copy of the encryption "
+                        "key outside Proxmox. Without it they cannot be restored.",
+                    )
             if host.kind == "lxc":
                 task(
                     "lxc_template",
@@ -265,7 +282,9 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     device=key,
                     value=value,
                 )
-            if has_active_backup(guest["backup_jobs"]) is not True:
+            started = _aware(inv.scan.started_at) if inv.scan else datetime.now(UTC)
+            backed_up = backups is not None and backups.is_recent(started)
+            if has_active_backup(guest["backup_jobs"]) is not True and not backed_up:
                 task(
                     "proxmox_backup",
                     "proxmox_backup",
@@ -360,13 +379,14 @@ def all_runbooks(session: Session) -> list[dict[str, Any]]:
 
 
 def host_sources(inv: Inventory, host_id: int) -> list[str]:
-    """The sources that contribute to a host's runbook: everything that runs on it, and the
-    domains that route to it."""
+    """The sources that contribute to a host's runbook: everything that runs on it, the domains
+    that route to it and the backup servers that hold its backups."""
     members = {e.id for e in inv.subtree(host_id)}
     sources = {inv.entities[i].source for i in members}
     for d in inv.entities.values():
         if d.kind == "domain" and members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)
+    sources.update(inv.entities[i].source for i in inv.sources(host_id, "backs_up"))
     return sorted(sources)
 
 

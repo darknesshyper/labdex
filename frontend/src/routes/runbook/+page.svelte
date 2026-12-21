@@ -121,6 +121,19 @@
 							{g.notes}
 						</blockquote>
 					{/if}
+					{#if g.pbs?.restore}
+						{@const r = g.pbs.restore}
+						<h3 class={sub}>{t('runbook.restore')}</h3>
+						<p class="mb-2 text-sm">
+							{t(r.namespace ? 'runbook.restore_intro_ns' : 'runbook.restore_intro', {
+								date: formatValue('backup_on', r.backup_on),
+								datastore: r.datastore,
+								namespace: r.namespace
+							})}
+							{#if r.encrypted}{t('runbook.restore_encrypted')}{/if}
+						</p>
+						<pre class="{code} mb-4">{r.command}</pre>
+					{/if}
 					<p class="mb-2 text-sm">{t('runbook.guest_intro')}</p>
 					<pre class={code}>{g.command}</pre>
 
@@ -192,6 +205,33 @@
 						</ul>
 					{:else}
 						<p class="text-sm text-amber-700 dark:text-amber-400">{t('runbook.guest_no_backups')}</p>
+					{/if}
+
+					{#if g.pbs}
+						<h3 class={sub}>{t('runbook.pbs')}</h3>
+						{#if g.pbs.backups.length}
+							<ul class="space-y-1 text-sm">
+								{#each g.pbs.backups as b (`${b.source}/${b.datastore}/${b.name}`)}
+									<li>
+										<span class="font-mono">{b.datastore}: {b.name}</span>
+										· {formatValue('last_backup_on', b.last_backup_on)}
+										<span class={b.verify_state === 'failed' ? 'text-red-700 dark:text-red-400' : 'text-muted'}>
+											({formatValue('verify_state', b.verify_state)})</span
+										>
+										<span class="text-muted">
+											· {t('runbook.pbs_count', { count: b.backup_count ?? 0 })}
+											{#if b.retention}· {t('runbook.pbs_keeps', { rule: b.retention })}{/if}
+											{#if b.encrypted}· {t('runbook.pbs_encrypted')}{/if}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						{:else if !g.pbs.incomplete}
+							<p class="text-sm text-amber-700 dark:text-amber-400">{t('runbook.pbs_none')}</p>
+						{/if}
+						{#if g.pbs.incomplete}
+							<p class="text-sm text-muted">{t('runbook.pbs_incomplete')}</p>
+						{/if}
 					{/if}
 
 					{#if g.snapshots.length}

@@ -126,6 +126,39 @@ class Snapshot(BaseModel):
     description: str | None = None
 
 
+class GuestBackup(BaseModel):
+    """A backup group on a Proxmox Backup Server."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    datastore: str
+    source: str
+    namespace: str = ""
+    comment: str | None = None
+    last_backup_on: str | None = None
+    verify_state: str | None = None
+    restore_on: str | None = None
+    backup_count: int | None = None
+    backup_bytes: int | None = None
+    encrypted: bool = False
+    retention: str | None = None
+
+
+class RestorePlan(BaseModel):
+    command: str
+    datastore: str
+    namespace: str
+    backup_on: str
+    encrypted: bool
+
+
+class BackupServerState(BaseModel):
+    backups: list[GuestBackup]
+    incomplete: bool  # something could not be read or matched
+    restore: RestorePlan | None
+
+
 class Guest(BaseModel):
     """How to recreate a Proxmox VM or LXC; stored attributes of older scans may lack parts."""
 
@@ -141,6 +174,7 @@ class Guest(BaseModel):
     notes: str | None = None
     backup_jobs: list[BackupJob] | None  # None: could not be read
     snapshots: list[Snapshot]
+    pbs: BackupServerState | None = None  # None: no backup server in the scan
 
 
 class StepFile(BaseModel):

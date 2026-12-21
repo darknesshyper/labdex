@@ -176,7 +176,26 @@
     "static": "Static",
     "expires": "Expires",
     "owner": "Owner",
-    "docs": "Docs"
+    "docs": "Docs",
+    "unreadable": "Not readable",
+    "used_gb": "Used (GB)",
+    "total_gb": "Total (GB)",
+    "comment": "Comment",
+    "path": "Path",
+    "gc_schedule": "Garbage collection",
+    "prune_jobs": "Prune jobs",
+    "verify_jobs": "Verify jobs",
+    "backups": "Backups",
+    "namespace": "Namespace",
+    "max_depth": "Levels below",
+    "schedule": "Schedule",
+    "keeps": "Keeps",
+    "last_backup_on": "Last backup",
+    "verify_state": "Verification",
+    "restore_on": "Restore from",
+    "backup_count": "Backups kept",
+    "backup_bytes": "Size",
+    "encrypted": "Encrypted"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -189,7 +208,8 @@
     "compose_project": "Compose projects",
     "linux_host": "Linux hosts",
     "dns_record": "DNS records",
-    "dhcp_lease": "DHCP leases"
+    "dhcp_lease": "DHCP leases",
+    "backup_store": "Backup datastores"
   },
   "relation": {
     "runs_on": {
@@ -215,6 +235,10 @@
     "resolves_to": {
       "out": "Resolves to",
       "in": "Named by"
+    },
+    "backs_up": {
+      "out": "Backs up",
+      "in": "Backed up to"
     }
   },
   "compose_error": {
@@ -281,7 +305,8 @@
       "backup": "Check that every path in the backup list is in a working backup.",
       "lxc_template": "Note which template this LXC was created from (for example debian-12-standard); Proxmox does not keep it.",
       "passthrough": "Check that the device passed through as {device} ({value}) exists on the node you rebuild on.",
-      "proxmox_backup": "No enabled Proxmox backup job is known to include this guest. Add one, or note how it is backed up."
+      "proxmox_backup": "No enabled Proxmox backup job is known to include this guest. Add one, or note how it is backed up.",
+      "backup_key": "The backups of this guest are encrypted: keep a copy of the encryption key outside Proxmox. Without it they cannot be restored."
     },
     "incomplete": "The last scan could not read every source, so parts of this host may be missing. Fix the source and scan again before you rely on this runbook.",
     "impact": "Down while rebuilding",
@@ -308,7 +333,17 @@
     "guest_backups_unknown": "Labdex could not read the backup jobs from Proxmox (the token needs Sys.Audit).",
     "not_found": "Runbook not found",
     "not_found_text": "There is no runbook for this entry. Runbooks exist for hosts, VMs and LXCs in the latest scan.",
-    "to_list": "All runbooks"
+    "to_list": "All runbooks",
+    "restore": "Restore from backup",
+    "restore_intro": "The newest usable backup is from {date}, in datastore {datastore}. Replace <pbs-storage> with the name of the backup server under Datacenter → Storage in Proxmox.",
+    "restore_intro_ns": "The newest usable backup is from {date}, in datastore {datastore}, namespace {namespace}. Replace <pbs-storage> with the name of the backup server under Datacenter → Storage in Proxmox; that storage must use the same namespace.",
+    "restore_encrypted": "It is encrypted: that storage needs the encryption key.",
+    "pbs": "Backups on the backup server",
+    "pbs_none": "The backup server has no backup of this guest.",
+    "pbs_incomplete": "Labdex could not read every backup or tell which guest it belongs to, so this list may be incomplete.",
+    "pbs_count": "{count} kept",
+    "pbs_keeps": "retention: {rule}",
+    "pbs_encrypted": "encrypted"
   },
   "security": {
     "title": "Security hints",
@@ -327,7 +362,11 @@
       "proxy_bypass": "Port {ports} is published on all interfaces although a proxy route exists: it can be reached without the proxy.",
       "unpinned_image": "Image {image} has no version tag: a rebuild can pull something else.",
       "old_image": "Image built on {date}, more than a year ago.",
-      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host."
+      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host.",
+      "no_backup": "No backup of this guest on the backup server, and no backup job includes it.",
+      "backup_not_on_server": "A backup job writes this guest to {storage}, but the backup server has no backup of it.",
+      "old_backup": "The newest backup is from {date}, more than a week ago.",
+      "backup_verify_failed": "The newest backup ({date}) failed verification: it may not be restorable."
     },
     "load_failed": "Could not load security hints: {error}"
   },
@@ -369,7 +408,7 @@
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom.",
           "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
           "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
-          "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
+          "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
@@ -383,7 +422,8 @@
           "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
           "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
           "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs.",
-          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases."
+          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases.",
+          "5": "Proxmox Backup Server: an API token with the DatastoreAudit role. Labdex shows the last backup, verification and retention per VM and LXC, and adds the restore command to the runbook. Datastores are not drawn in the topology."
         }
       },
       "secrets": {
@@ -431,7 +471,7 @@
       "missing_option": "A required option is missing in config.yaml. Compare with config.example.yaml.",
       "ssh_host_key": "The host key differs from data/ssh/known_hosts. If the host was reinstalled, remove its line there.",
       "ssh_auth": "SSH login failed. Check the user and that the public key is in its authorized_keys.",
-      "auth": "Access denied. Check the token or password and its permissions (Proxmox: PVEAuditor role).",
+      "auth": "Access denied. Check the token or password and its permissions (Proxmox VE: PVEAuditor role; Backup Server: DatastoreAudit role for user and token).",
       "tls": "The certificate could not be verified. Use a trusted certificate or set verify_ssl: false for this source.",
       "dns": "The host name could not be resolved from inside the Labdex container. Try the IP address.",
       "refused": "Nothing answers on that port. Check host, port and that the service listens on that address.",
@@ -529,7 +569,8 @@
       "nginx_proxy_manager": "Nginx Proxy Manager",
       "caddy": "Caddy",
       "adguard_home": "AdGuard Home",
-      "pihole": "Pi-hole"
+      "pihole": "Pi-hole",
+      "proxmox_backup": "Proxmox Backup Server"
     },
     "field": {
       "host": "Host or IP",
@@ -564,7 +605,8 @@
       "nginx_proxy_manager": "In NPM create a user that is not an admin: item visibility All Items, Proxy Hosts and Certificates View Only, no 2FA. URL is the admin UI, port 81.",
       "caddy": "Labdex reads Caddy's admin API (default port 2019). Make it listen on a private address, never on the internet.",
       "adguard_home": "Use the URL of the web UI and a login. With two synced instances, add only the one that runs DHCP.",
-      "pihole": "Pi-hole v6: create an app password under Settings → Web interface / API and enter it as password."
+      "pihole": "Pi-hole v6: create an app password under Settings → Web interface / API and enter it as password.",
+      "proxmox_backup": "On the backup server, create a read-only user and API token. User and token both need the role. Use the secret from the generate-token command as token secret."
     },
     "copy_failed": "Copy failed, select the text"
   },
@@ -595,5 +637,10 @@
   },
   "load": {
     "failed": "Could not load the data: {error}"
+  },
+  "verify_state": {
+    "ok": "verified",
+    "failed": "verification failed",
+    "unverified": "not verified"
   }
 }

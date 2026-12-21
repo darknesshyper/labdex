@@ -8,6 +8,14 @@ sources:
       token_name: labdex
       token_value: "your-token"   # API token with the PVEAuditor role
       verify_ssl: false
+  # - name: pbs
+  #   type: proxmox_backup
+  #   options:
+  #     host: 10.0.10.61            # port 8007 unless you add one
+  #     user: labdex@pbs
+  #     token_name: labdex
+  #     token_value: "your-token"   # user and token both need the DatastoreAudit role
+  #     verify_ssl: false
   - name: docker-01
     type: docker
     options:

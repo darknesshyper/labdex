@@ -60,6 +60,9 @@ test.describe('every page', () => {
 		await expect(
 			page.getByRole('listitem').filter({ hasText: 'Port 2283 is published on all interfaces' })
 		).toContainText('immich-server');
+		await expect(
+			page.getByRole('listitem').filter({ hasText: 'No backup of this guest on the backup server' })
+		).toContainText('adguard');
 	});
 
 	test('an unknown entry or runbook says so instead of staying empty', async ({ page }) => {

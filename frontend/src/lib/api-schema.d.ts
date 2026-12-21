@@ -670,6 +670,14 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** BackupServerState */
+        BackupServerState: {
+            /** Backups */
+            backups: components["schemas"]["GuestBackup"][];
+            /** Incomplete */
+            incomplete: boolean;
+            restore: components["schemas"]["RestorePlan"] | null;
+        };
         /** ComposeBlock */
         ComposeBlock: {
             /** Path */
@@ -837,6 +845,7 @@ export interface components {
             passthrough: {
                 [key: string]: unknown;
             };
+            pbs?: components["schemas"]["BackupServerState"] | null;
             /**
              * Settings
              * @default {}
@@ -848,6 +857,44 @@ export interface components {
             snapshots: components["schemas"]["Snapshot"][];
             /** Vmid */
             vmid: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * GuestBackup
+         * @description A backup group on a Proxmox Backup Server.
+         */
+        GuestBackup: {
+            /** Backup Bytes */
+            backup_bytes?: number | null;
+            /** Backup Count */
+            backup_count?: number | null;
+            /** Comment */
+            comment?: string | null;
+            /** Datastore */
+            datastore: string;
+            /**
+             * Encrypted
+             * @default false
+             */
+            encrypted: boolean;
+            /** Last Backup On */
+            last_backup_on?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Namespace
+             * @default
+             */
+            namespace: string;
+            /** Restore On */
+            restore_on?: string | null;
+            /** Retention */
+            retention?: string | null;
+            /** Source */
+            source: string;
+            /** Verify State */
+            verify_state?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -1023,6 +1070,19 @@ export interface components {
             entity: components["schemas"]["Ref"];
             /** Type */
             type: string;
+        };
+        /** RestorePlan */
+        RestorePlan: {
+            /** Backup On */
+            backup_on: string;
+            /** Command */
+            command: string;
+            /** Datastore */
+            datastore: string;
+            /** Encrypted */
+            encrypted: boolean;
+            /** Namespace */
+            namespace: string;
         };
         /** RouteItem */
         RouteItem: {

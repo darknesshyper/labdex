@@ -176,7 +176,26 @@
     "static": "Statisch",
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
-    "docs": "Doku"
+    "docs": "Doku",
+    "unreadable": "Nicht lesbar",
+    "used_gb": "Belegt (GB)",
+    "total_gb": "Gesamt (GB)",
+    "comment": "Kommentar",
+    "path": "Pfad",
+    "gc_schedule": "Garbage Collection",
+    "prune_jobs": "Prune-Jobs",
+    "verify_jobs": "Verify-Jobs",
+    "backups": "Backups",
+    "namespace": "Namespace",
+    "max_depth": "Ebenen darunter",
+    "schedule": "Zeitplan",
+    "keeps": "Behält",
+    "last_backup_on": "Letztes Backup",
+    "verify_state": "Prüfung",
+    "restore_on": "Wiederherstellen aus",
+    "backup_count": "Vorhandene Backups",
+    "backup_bytes": "Größe",
+    "encrypted": "Verschlüsselt"
   },
   "kind": {
     "node": "Proxmox-Nodes",
@@ -189,7 +208,8 @@
     "compose_project": "Compose-Projekte",
     "linux_host": "Linux-Hosts",
     "dns_record": "DNS-Einträge",
-    "dhcp_lease": "DHCP-Leases"
+    "dhcp_lease": "DHCP-Leases",
+    "backup_store": "Backup-Datastores"
   },
   "relation": {
     "runs_on": {
@@ -215,6 +235,10 @@
     "resolves_to": {
       "out": "Zeigt auf",
       "in": "Namen"
+    },
+    "backs_up": {
+      "out": "Sichert",
+      "in": "Gesichert in"
     }
   },
   "compose_error": {
@@ -281,7 +305,8 @@
       "backup": "Prüfen, ob jeder Pfad der Backup-Liste in einem funktionierenden Backup liegt.",
       "lxc_template": "Notieren, aus welchem Template dieser LXC erstellt wurde (z. B. debian-12-standard); Proxmox merkt sich das nicht.",
       "passthrough": "Prüfen, ob das als {device} durchgereichte Gerät ({value}) auf dem Node vorhanden ist, auf dem du neu aufbaust.",
-      "proxmox_backup": "Kein aktiver Proxmox-Backup-Job sichert diesen Gast nachweislich. Lege einen an oder notiere, wie er gesichert wird."
+      "proxmox_backup": "Kein aktiver Proxmox-Backup-Job sichert diesen Gast nachweislich. Lege einen an oder notiere, wie er gesichert wird.",
+      "backup_key": "Die Backups dieses Gasts sind verschlüsselt: Bewahre eine Kopie des Schlüssels außerhalb von Proxmox auf. Ohne ihn lassen sie sich nicht wiederherstellen."
     },
     "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt.",
     "impact": "Ausfall während des Neuaufbaus",
@@ -308,7 +333,17 @@
     "guest_backups_unknown": "Labdex konnte die Backup-Jobs nicht aus Proxmox lesen (das Token braucht Sys.Audit).",
     "not_found": "Runbook nicht gefunden",
     "not_found_text": "Für diesen Eintrag gibt es kein Runbook. Runbooks gibt es für Hosts, VMs und LXCs aus dem letzten Scan.",
-    "to_list": "Alle Runbooks"
+    "to_list": "Alle Runbooks",
+    "restore": "Aus Backup wiederherstellen",
+    "restore_intro": "Das neueste brauchbare Backup ist vom {date} und liegt im Datastore {datastore}. Ersetze <pbs-storage> durch den Namen des Backup-Servers unter Rechenzentrum → Storage in Proxmox.",
+    "restore_intro_ns": "Das neueste brauchbare Backup ist vom {date} und liegt im Datastore {datastore}, Namespace {namespace}. Ersetze <pbs-storage> durch den Namen des Backup-Servers unter Rechenzentrum → Storage in Proxmox; dieser Storage muss denselben Namespace verwenden.",
+    "restore_encrypted": "Es ist verschlüsselt: Dieser Storage braucht den Schlüssel.",
+    "pbs": "Backups auf dem Backup-Server",
+    "pbs_none": "Auf dem Backup-Server liegt kein Backup dieses Gasts.",
+    "pbs_incomplete": "Labdex konnte nicht alle Backups lesen oder einem Gast zuordnen, die Liste kann also unvollständig sein.",
+    "pbs_count": "{count} vorhanden",
+    "pbs_keeps": "Aufbewahrung: {rule}",
+    "pbs_encrypted": "verschlüsselt"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -327,7 +362,11 @@
       "proxy_bypass": "Port {ports} ist auf allen Schnittstellen veröffentlicht, obwohl eine Proxy-Route existiert: er ist am Proxy vorbei erreichbar.",
       "unpinned_image": "Image {image} hat keinen Versions-Tag: ein Neuaufbau kann etwas anderes ziehen.",
       "old_image": "Image gebaut am {date}, vor über einem Jahr.",
-      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern."
+      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern.",
+      "no_backup": "Kein Backup dieses Gasts auf dem Backup-Server, und kein Backup-Job enthält ihn.",
+      "backup_not_on_server": "Ein Backup-Job schreibt diesen Gast nach {storage}, aber auf dem Backup-Server liegt kein Backup davon.",
+      "old_backup": "Das neueste Backup ist vom {date}, also älter als eine Woche.",
+      "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
@@ -369,7 +408,7 @@
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
-          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
+          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
@@ -383,7 +422,8 @@
           "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs.",
-          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge und Leases."
+          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge und Leases.",
+          "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie."
         }
       },
       "secrets": {
@@ -431,7 +471,7 @@
       "missing_option": "In der config.yaml fehlt eine Pflichtangabe. Vergleiche mit config.example.yaml.",
       "ssh_host_key": "Der Host-Schlüssel weicht von data/ssh/known_hosts ab. Wurde der Host neu installiert, lösche dort seine Zeile.",
       "ssh_auth": "SSH-Anmeldung fehlgeschlagen. Prüfe den Benutzer und ob der öffentliche Schlüssel in seiner authorized_keys steht.",
-      "auth": "Zugriff verweigert. Prüfe Token oder Passwort und die Rechte (Proxmox: Rolle PVEAuditor).",
+      "auth": "Zugriff verweigert. Prüfe Token oder Passwort und die Rechte (Proxmox VE: Rolle PVEAuditor; Backup Server: Rolle DatastoreAudit für Benutzer und Token).",
       "tls": "Das Zertifikat konnte nicht geprüft werden. Nutze ein vertrauenswürdiges Zertifikat oder setze verify_ssl: false für diese Quelle.",
       "dns": "Der Hostname lässt sich im Labdex-Container nicht auflösen. Versuche die IP-Adresse.",
       "refused": "Auf dem Port antwortet nichts. Prüfe Host, Port und ob der Dienst auf dieser Adresse lauscht.",
@@ -529,7 +569,8 @@
       "nginx_proxy_manager": "Nginx Proxy Manager",
       "caddy": "Caddy",
       "adguard_home": "AdGuard Home",
-      "pihole": "Pi-hole"
+      "pihole": "Pi-hole",
+      "proxmox_backup": "Proxmox Backup Server"
     },
     "field": {
       "host": "Host oder IP",
@@ -564,7 +605,8 @@
       "nginx_proxy_manager": "In NPM einen Benutzer ohne Admin-Rolle anlegen: Item Visibility All Items, Proxy Hosts und Certificates View Only, keine 2FA. Die URL ist die Admin-Oberfläche, Port 81.",
       "caddy": "Labdex liest die Admin-API von Caddy (Standard-Port 2019). Sie nur auf einer privaten Adresse lauschen lassen, nie im Internet.",
       "adguard_home": "URL der Weboberfläche und ein Login. Bei zwei synchronisierten Instanzen nur die eintragen, die DHCP macht.",
-      "pihole": "Pi-hole v6: Unter Settings → Web interface / API ein App-Passwort anlegen und als Passwort eintragen."
+      "pihole": "Pi-hole v6: Unter Settings → Web interface / API ein App-Passwort anlegen und als Passwort eintragen.",
+      "proxmox_backup": "Lege auf dem Backup-Server einen Benutzer mit Leserechten und einen API-Token an. Benutzer und Token brauchen beide die Rolle. Das Secret aus dem Befehl generate-token ist das Token-Secret."
     },
     "copy_failed": "Kopieren ging nicht, Text markieren"
   },
@@ -595,5 +637,10 @@
   },
   "load": {
     "failed": "Die Daten konnten nicht geladen werden: {error}"
+  },
+  "verify_state": {
+    "ok": "geprüft",
+    "failed": "Prüfung fehlgeschlagen",
+    "unverified": "nicht geprüft"
   }
 }

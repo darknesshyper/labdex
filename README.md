@@ -152,6 +152,36 @@ Labdex reads which domain goes where and links each upstream to the container, s
 
 Matching works best when upstreams use container names or the Docker host's address with a published port; container bridge IPs work too as long as they are unique across your Docker hosts.
 
+### Proxmox Backup Server
+
+Shows for each VM and LXC when it was last backed up, whether that backup was verified, how long backups are kept and which one to restore.
+
+```yaml
+- name: pbs
+  type: proxmox_backup
+  options:
+    host: 10.0.10.61                # port 8007 unless you add one
+    user: labdex@pbs
+    token_name: labdex
+    token_value: "..."
+    verify_ssl: false
+```
+
+On the backup server, create a user and a token. Both need the **DatastoreAudit** role: it lists backups but cannot read what is in them.
+
+```bash
+proxmox-backup-manager user create labdex@pbs --comment "Labdex, read-only"
+proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id labdex@pbs
+proxmox-backup-manager user generate-token labdex@pbs labdex
+proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id 'labdex@pbs!labdex'
+```
+
+- **Datastores** are entries of their own, with usage, prune and verify jobs and every backup group in all namespaces. They are not drawn in the topology.
+- **Runbooks** start with the `qmrestore` or `pct restore` command for the newest backup that did not fail verification, and remind you to keep the encryption key if the backup is encrypted.
+- **Security hints** name guests without a backup, with a newest backup older than eight days, or whose newest backup failed verification. If part of the backups cannot be read, Labdex does not claim that one is missing.
+- Backups are matched by VMID. If two Proxmox clusters in Labdex use the same VMID, the backup's comment has to be the guest name, which is what Proxmox writes there by default. If the server also holds backups of a cluster Labdex does not read, compare the comment before you restore.
+- A new backup every night is not reported as a change.
+
 ### DNS and DHCP (AdGuard Home, Pi-hole)
 
 Local DNS records and DHCP leases complete the picture of names and addresses. Each record and lease is linked to the VM, LXC, Linux host or Docker host with that IP (in that order); a CNAME is linked to the record of its target. Both show up in the inventory and on entity pages, not in the topology diagram, where they would crowd everything else.
@@ -308,7 +338,7 @@ Ports 80 and 443 are not reported, since that is usually the proxy itself. Ports
 
 ## Roadmap
 
-Next up after the first release: [Proxmox Backup Server](https://github.com/darknesshyper/labdex/issues/60), [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s), [read-only API tokens](https://github.com/darknesshyper/labdex/issues/63), [search](https://github.com/darknesshyper/labdex/issues/64) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
+Next up after the first release: [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s), [read-only API tokens](https://github.com/darknesshyper/labdex/issues/63), [search](https://github.com/darknesshyper/labdex/issues/64) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
 
 ## Development
 

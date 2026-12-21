@@ -26,6 +26,15 @@ test.describe('rebuild runbooks', () => {
 		await expect(services.getByText("DB_PASSWORD: '********'")).toBeVisible();
 	});
 
+	test('starts with the restore command when the backup server has a backup', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /docker-01/ }).click();
+		await expect(page.getByRole('heading', { name: 'Restore from backup' })).toBeVisible();
+		await expect(page.getByText(/^qmrestore <pbs-storage>:backup\/vm\/101\/\S+Z 101$/)).toBeVisible();
+		await expect(page.getByText(/homelab: vm\/101/)).toBeVisible();
+		await expect(page.getByLabel(/keep a copy of the encryption key/)).toBeVisible();
+	});
+
 	test('a ticked task stays ticked and lowers the open count', async ({ page }) => {
 		await page.goto('/runbook/?id=3');
 		const tasks = page.locator('section', { has: page.getByRole('heading', { name: 'Open tasks' }) });

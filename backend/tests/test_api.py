@@ -1,7 +1,7 @@
 def test_demo_topology_and_notes(client):
     topo = client.get("/api/topology").json()
-    assert len(topo["nodes"]) == 24
-    assert len(topo["edges"]) == 23
+    assert len(topo["nodes"]) == 25
+    assert len(topo["edges"]) == 25
 
     entity = next(n for n in topo["nodes"] if n["name"] == "vaultwarden")
     r = client.put(f"/api/entities/{entity['id']}/note", json={"markdown": "Backup: nightly"})

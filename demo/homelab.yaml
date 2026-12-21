@@ -226,6 +226,23 @@ entities:
   - {kind: dns_record, id: proxy.lan, attributes: {dns: {server: adguard_home, types: [CNAME], answers: [docker-01.lan]}}}
   - {kind: dhcp_lease, id: "bc:24:11:5e:0a:21", name: docker-01, attributes: {dhcp: {server: adguard_home, ip: 10.0.10.21, mac: "bc:24:11:5e:0a:21", hostname: docker-01, static: true, expires: null}}}
   - {kind: dhcp_lease, id: "3c:22:fb:91:4d:07", name: macbook, attributes: {dhcp: {server: adguard_home, ip: 10.0.10.143, mac: "3c:22:fb:91:4d:07", hostname: macbook, static: false, expires: "2026-12-02T08:00:00Z"}}}
+  # Proxmox Backup Server. "now-19h" is resolved at scan time.
+  - kind: backup_store
+    id: homelab
+    attributes:
+      address: 10.0.10.61
+      description: Nightly backups
+      path: /mnt/datastore/homelab
+      used_gb: 611.0
+      total_gb: 1829.0
+      gc_schedule: daily
+      prune_jobs:
+        - {name: keep-homelab, namespace: "", max_depth: null, schedule: "03:30", keeps: "7 daily, 4 weekly, 6 monthly", active: true}
+      verify_jobs:
+        - {name: verify-weekly, namespace: "", schedule: "sat 05:00"}
+      backups:
+        - {name: vm/101, comment: docker-01, last_backup_on: now-19h, verify_state: ok, restore_on: now-19h, backup_count: 17, backup_bytes: 68719476736, encrypted: true}
+        - {name: vm/103, comment: nas-backup, last_backup_on: now-960h, verify_state: failed, restore_on: now-984h, backup_count: 5, backup_bytes: 34359738368, encrypted: false}
 relations:
   - {from: adguard, from_kind: linux_host, to: "102", type: runs_on}
   - {from: adguard/AdGuardHome.service, to: adguard, to_kind: linux_host, type: runs_on}

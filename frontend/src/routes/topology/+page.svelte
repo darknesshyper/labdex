@@ -22,7 +22,8 @@
 		if (!all) return;
 		// Compose projects are grouping, not infrastructure: they have their own pages.
 		// DNS records and DHCP leases would flood the graph; they are listed in the inventory.
-		const hidden = new Set(['compose_project', 'dns_record', 'dhcp_lease']);
+		// A backup datastore links to every guest and would draw a line to each of them.
+		const hidden = new Set(['compose_project', 'dns_record', 'dhcp_lease', 'backup_store']);
 		const shown = new Set(all.nodes.filter((n) => !hidden.has(n.kind)).map((n) => n.id));
 		const topo = {
 			nodes: all.nodes.filter((n) => shown.has(n.id)),

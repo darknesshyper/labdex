@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import yaml
 from pydantic import ConfigDict
@@ -22,6 +24,18 @@ class DemoOptions(SourceOptions):
     file: str | None = opt(None, ui=False)
 
 
+def _relative_times(value: Any) -> Any:
+    """`now-19h` -> that time, so the backups of the demo do not grow old with the file."""
+    if isinstance(value, dict):
+        return {k: _relative_times(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_relative_times(v) for v in value]
+    if isinstance(value, str) and (m := re.fullmatch(r"now-(\d+)h", value)):
+        then = datetime.now(UTC) - timedelta(hours=int(m.group(1)))
+        return then.strftime("%Y-%m-%dT%H:00:00Z")
+    return value
+
+
 class DemoCollector:
     type: ClassVar[str] = "demo"
     Options: ClassVar[type[SourceOptions]] = DemoOptions
@@ -36,7 +50,7 @@ class DemoCollector:
                     kind=e["kind"],
                     external_id=e["id"],
                     name=e.get("name", e["id"]),
-                    attributes=e.get("attributes", {}),
+                    attributes=_relative_times(e.get("attributes", {})),
                 )
             )
         kinds: dict[str, str] = {}
