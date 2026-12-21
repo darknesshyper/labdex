@@ -243,10 +243,10 @@ class Settings(BaseSettings):
 
     def load_notify(self) -> NotifyConfig | None:
         raw = None if self.demo else self._raw_config().get("notify")
-        if not raw:
+        if raw is None:
             return None
         where = f"{self.config_file}: notify"
-        if not isinstance(raw, dict) or not isinstance(raw.get("targets") or [], list):
+        if not isinstance(raw, dict) or not isinstance(raw.get("targets"), list | None):
             raise ConfigError(f"{where}: expected 'targets:' with a list (entries start with -)")
         targets = [
             expand_env(t, where, f"targets.{i}.", also=("url",)) if isinstance(t, dict) else t
