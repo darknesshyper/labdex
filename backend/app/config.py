@@ -170,6 +170,9 @@ class Settings(BaseSettings):
     # Edit config.yaml from the web UI without login (issue #119). With login it is always on.
     config_edit: bool = False
 
+    # Serve /metrics for Prometheus (issue #92). With a login it needs an API token.
+    metrics: bool = False
+
     # Login (see app/auth.py): none, password or proxy (forward-auth header).
     auth: Literal["none", "password", "proxy"] = "none"
     password_hash: str | None = None

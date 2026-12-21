@@ -62,6 +62,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
 | `LABDEX_API_TOKEN` | none | A read-only API token for scripts, see [API tokens](#api-tokens) |
+| `LABDEX_METRICS` | off | `1` turns on `/metrics` for Prometheus, see [Metrics](#metrics) |
 | `LABDEX_CONFIG_EDIT` | off | `true` allows editing `config.yaml` on the sources page without a login (with a login it is always on) |
 | `LABDEX_ALLOWED_HOSTS` | any | Host names Labdex answers to, comma-separated (`labdex.home.lan,*.example.org`). Set it to stop web pages from reaching Labdex through DNS rebinding; `localhost` always works |
 
@@ -305,6 +306,33 @@ rest:
       - name: Labdex security hints
         value_template: "{{ value_json | length }}"
 ```
+
+## Metrics
+
+With `LABDEX_METRICS=1`, Prometheus can watch Labdex itself at `/metrics`. With a login, it needs an [API token](#api-tokens):
+
+```yaml
+scrape_configs:
+  - job_name: labdex
+    scheme: https
+    authorization:
+      credentials_file: /etc/prometheus/labdex_token   # leave out without a login
+    static_configs:
+      - targets: [labdex.home.lan]
+```
+
+| Metric | Meaning |
+| --- | --- |
+| `labdex_last_scan_timestamp_seconds`, `labdex_last_scan_duration_seconds` | When the last scan finished and how long it took |
+| `labdex_last_scan_status{status}` | `1` for the result of the last scan: `ok`, `partial` or `failed` |
+| `labdex_scan_running` | `1` while a scan runs |
+| `labdex_source_up{source}` | `0` if the last scan could not read the source |
+| `labdex_source_last_success_timestamp_seconds{source}`, `labdex_source_duration_seconds{source}` | When the source was last read, and how long the last scan took to read it |
+| `labdex_entities{kind}` | Entries in the last scan |
+| `labdex_scans_stored`, `labdex_database_size_bytes` | Size of the history |
+| `labdex_build_info{version}` | The running version |
+
+Two alerts that make sense: `labdex_source_up == 0`, and `time() - labdex_last_scan_timestamp_seconds > 2 * 86400` with the default interval of 24 hours.
 
 ## Upgrading
 

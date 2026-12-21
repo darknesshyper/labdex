@@ -299,6 +299,7 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "same-origin",
 }
+METRICS_PATH = "/metrics"
 DOCS_PATH = "/api/docs"  # Swagger UI loads its scripts from a CDN, so it gets no CSP
 
 
@@ -327,7 +328,7 @@ def startup_warnings() -> None:
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
-    """Checks the Host header, guards /api/* and adds security headers to every response.
+    """Checks the Host header, guards /api/* and /metrics, and adds security headers to every response.
 
     Write requests need the X-Labdex-CSRF header in every login mode: a foreign web page
     cannot set it without a CORS preflight, which Labdex never allows. The UI files stay
@@ -349,7 +350,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if not _host_allowed(request):
             return JSONResponse({"detail": "Host not allowed (LABDEX_ALLOWED_HOSTS)"}, 400)
         path = request.url.path
-        if not path.startswith("/api/"):
+        if not path.startswith("/api/") and path != METRICS_PATH:
             return await call_next(request)
         if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != "1":
             return JSONResponse({"detail": "Missing CSRF header"}, status_code=403)
