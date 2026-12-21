@@ -4,7 +4,7 @@ from app.collectors.proxmox import ProxmoxCollector
 from app.config import SourceConfig
 from app.core.diff import attributes_hash, diff_attributes
 from app.core.guest import guest_tables
-from app.core.node import guest_needs, interface_rows, storage_rows
+from app.core.node import guest_needs, interface_rows, keep_needs, storage_rows
 from tests.test_proxmox import _Endpoint
 
 GB = 2**30
@@ -150,7 +150,8 @@ def test_guest_needs_only_what_it_uses():
     assert [b["name"] for b in needs["bridges"]] == ["vmbr0"]
     titles = [title for title, _ in guest_tables({"needs": needs, "backup_jobs": []})]
     assert titles[:2] == ["Storage it needs on the node", "Bridges it needs on the node"]
-    assert guest_needs(guest, {}) == {"storages": [], "bridges": []}  # older scan
+    older_scan = guest_needs(guest, {})
+    assert older_scan == {"storages": [], "bridges": [], "unreadable": []}
 
 
 def test_interfaces_with_an_address_of_their_own_are_kept():
@@ -162,3 +163,31 @@ def test_interfaces_with_an_address_of_their_own_are_kept():
     )
     assert [r["name"] for r in rows] == ["bond0", "eno2"]
     assert rows[0]["attached_to"] == "eno3 eno4"
+
+
+def test_missing_storage_definitions_are_named():
+    a = collect({**ROUTES, "storage": PermissionError("403 Permission check failed")})
+    assert a["node_storage"]["storages"][0]["location"] is None
+    assert a["node_storage"]["unreadable"] == ["locations"]
+
+
+def test_a_setting_named_like_a_reading_is_still_a_change():
+    old, new = ({"config": {"env": {"total_gb": v}}} for v in ("10", "20"))
+    assert attributes_hash(old) != attributes_hash(new)
+    assert diff_attributes(old, new) == {"config.env.total_gb": {"old": "10", "new": "20"}}
+
+
+def test_unreadable_needs_are_kept_from_the_earlier_runbook():
+    guest = {"disks": [{"storage": "tank"}], "network": {"net0": "virtio=AA,bridge=vmbr0"}}
+    denied = PermissionError("403 Permission check failed")
+    complete = guest_needs(guest, collect(ROUTES))
+    routes = {**ROUTES, "nodes/pve/storage": denied, "nodes/pve/network": denied}
+    needs = guest_needs(guest, collect(routes))
+    assert needs == {"storages": [], "bridges": [], "unreadable": ["storages", "bridges"]}
+    tables = dict(guest_tables({"needs": needs, "backup_jobs": []}))
+    assert "could not read" in str(tables["Storage it needs on the node"])
+
+    keep_needs(needs, {**complete, "bridges": []})
+    assert needs["storages"] == complete["storages"] and needs["kept"] == ["storages"]
+    titles = [title for title, _ in guest_tables({"needs": needs, "backup_jobs": []})]
+    assert "from an earlier scan" in titles[0] and "earlier" not in titles[1]

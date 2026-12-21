@@ -14,12 +14,13 @@ ITEM_KEYS = ("path", "name", "target", "url", "port")
 VOLATILE_KEYS = frozenset({"used_gb", "total_gb"})
 
 
-def _stable(value: Any) -> Any:
-    """The value without volatile readings, at any depth."""
+def _stable(value: Any, row: bool = False) -> Any:
+    """The value without volatile readings, at any depth. They only occur in rows, the objects of
+    a list: the same key elsewhere is a setting, such as an environment variable."""
     if isinstance(value, dict):
-        return {k: _stable(v) for k, v in value.items() if k not in VOLATILE_KEYS}
+        return {k: _stable(v) for k, v in value.items() if not (row and k in VOLATILE_KEYS)}
     if isinstance(value, list):
-        return [_stable(v) for v in value]
+        return [_stable(v, row=True) for v in value]
     return value
 
 

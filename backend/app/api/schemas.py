@@ -152,6 +152,7 @@ class GuestNeeds(BaseModel):
 
     storages: list[NeededStorage] = []
     bridges: list[NeededBridge] = []
+    unreadable: list[str] = []
 
 
 class Guest(BaseModel):

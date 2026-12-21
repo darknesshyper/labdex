@@ -223,9 +223,17 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
         return datetime.fromtimestamp(int(ts), UTC).strftime("%Y-%m-%d %H:%M") if ts else None
 
     needs = guest.get("needs") or {}  # runbooks kept from an older version have none
+
+    def needed(part: str, title: str) -> tuple[str, list[dict[str, Any]]]:
+        if part in needs.get("kept", []):
+            title += " (from an earlier scan, not readable in the last one)"
+        elif part in needs.get("unreadable", []):
+            return title, [{"note": "Labdex could not read this from the node."}]
+        return title, needs.get(part) or []
+
     tables = [
-        ("Storage it needs on the node", needs.get("storages") or []),
-        ("Bridges it needs on the node", needs.get("bridges") or []),
+        needed("storages", "Storage it needs on the node"),
+        needed("bridges", "Bridges it needs on the node"),
         ("Settings", [{"key": k, "value": v} for k, v in guest.get("settings", {}).items()]),
         (
             "Disks and mounts",

@@ -179,6 +179,7 @@
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
     "docs": "Doku",
+    "bridges": "Bridges",
     "storages": "Storages",
     "zfs_pools": "ZFS-Pools",
     "disks": "Festplatten",
@@ -334,6 +335,7 @@
     "not_found": "Runbook nicht gefunden",
     "not_found_text": "Für diesen Eintrag gibt es kein Runbook. Runbooks gibt es für Hosts, VMs und LXCs aus dem letzten Scan.",
     "to_list": "Alle Runbooks",
+    "needs_unreadable": "Labdex konnte das nicht vom Node lesen: {parts}",
     "guest_needs_storage": "Benötigter Speicher auf dem Node",
     "guest_needs_bridges": "Benötigte Bridges auf dem Node"
   },

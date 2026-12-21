@@ -202,3 +202,35 @@ def test_export_does_not_write_to_the_database(tmp_path, session):
     assert "Kept from" not in files["runbook/dockera.md"]
     assert handbook == files["handbook.html"]
     assert writes == []
+
+
+def test_a_part_the_source_could_not_read_is_kept(tmp_path, session):
+    """The Proxmox source answers, but not for the storages of the node."""
+
+    def scan(node_storage):
+        disk = {"key": "scsi0", "storage": "tank", "value": "tank:vm-101-disk-0"}
+        guest = {
+            "settings": {},
+            "disks": [disk],
+            "network": {},
+            "passthrough": {},
+            "cloud_init": {},
+        }
+        data = {
+            "entities": [
+                {"kind": "node", "id": "pve", "attributes": {"node_storage": node_storage}},
+                {"kind": "vm", "id": "101", "attributes": {"vmid": 101, "guest": guest}},
+            ],
+            "relations": [{"from": "101", "to": "pve", "type": "runs_on"}],
+        }
+        path = tmp_path / "pve.yaml"
+        path.write_text(yaml.safe_dump(data))
+        run_scan(session, [SourceConfig(name="pve", type="demo", options={"file": str(path)})])
+        return build_export(session)["runbook/101.md"]
+
+    assert "rpool/data" in scan({"storages": [{"name": "tank", "location": "rpool/data"}]})
+    for _ in range(2):  # also when the kept runbook itself already carries the part over
+        page = scan({"storages": None, "unreadable": ["storages"]})
+        assert "rpool/data" in page and "from an earlier scan" in page
+    page = scan({"storages": [{"name": "tank", "location": "tank2/data"}]})
+    assert "tank2/data" in page and "from an earlier scan" not in page
