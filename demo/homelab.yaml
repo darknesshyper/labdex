@@ -267,7 +267,7 @@ entities:
         cache_size: 4194304
       dns_clients:
         clients:
-          - {name: macbook, ids: [10.0.10.143], own_settings: true, filtering: true, parental: false, safe_browsing: true, blocked_services: [], upstreams: [], tags: [device_laptop]}
+          - {name: macbook, ids: [10.0.10.143], own_settings: true, filtering: true, parental: false, safe_browsing: true, own_blocked_services: false, blocked_services: [], upstreams: [], tags: [device_laptop]}
   - {kind: dns_record, id: docker-01.lan, attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.21]}}}
   - {kind: dns_record, id: adguard.lan, attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.2]}}}
   - {kind: dns_record, id: "*.home.example", attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.21]}}}

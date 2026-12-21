@@ -221,6 +221,7 @@
     "filtering": "Filterung",
     "parental": "Jugendschutz",
     "safe_browsing": "Sicheres Surfen",
+    "own_blocked_services": "Eigene Dienstsperren",
     "blocked_services": "Gesperrte Dienste",
     "tags": "Tags",
     "dns_settings": "DNS-Einstellungen",

@@ -148,7 +148,7 @@ STATUS = {
     "filters": [
         {
             "id": 1,
-            "name": "Main",
+            "name": "Main https://user:hunter2@lists.example.com/a.txt",
             "url": "https://lists.example.com/a.txt?token=hunter2",
             "enabled": True,
             "rules_count": 100,
@@ -214,6 +214,7 @@ def test_adguard_server_with_lists_rules_and_settings(monkeypatch):
     assert set(a["dns_settings"]) == {"upstream_dns", "cache_size"}
     client = a["dns_clients"]["clients"][0]
     assert client["own_settings"] is True and client["blocked_services"] == ["tiktok"]
+    assert client["own_blocked_services"] is True
     assert "found-by-itself" not in str(a)
     assert "hunter2" not in str(a)
     assert "unreadable" not in a
@@ -238,7 +239,7 @@ def test_list_updates_are_no_change_but_new_rules_are():
     new = {"filters": adguard_filters({**STATUS, "user_rules": rules, "filters": []})}
     diff = diff_attributes(old, new)
     assert "+||new.example.org^" in diff["filters.custom_rules"]["lines"]
-    assert diff["filters.block_lists[Main]"]["new"] is None
+    assert diff[f"filters.block_lists[{old['filters']['block_lists'][0]['name']}]"]["new"] is None
 
 
 def test_very_long_rules_are_cut_with_a_note():
@@ -290,6 +291,8 @@ def test_server_runs_on_the_machine_behind_its_address():
     machines = [
         ent("lxc", "102", ips=["10.0.10.2"]),
         ent("vm", "proxy", ips=["10.0.10.9"]),
+        # Read over SSH by a name that leads to the proxy.
+        ent("linux_host", "proxy-ssh", address="adguard.home.example"),
         ent("dns_record", "dns.lan", dns={"answers": ["10.0.10.2"]}),
         ent("dns_record", "adguard.home.example", dns={"answers": ["10.0.10.9"]}),
         ent("domain", "adguard.home.example"),
@@ -305,6 +308,7 @@ def test_server_runs_on_the_machine_behind_its_address():
 
     assert runs_on("10.0.10.2") == ["102"]
     assert runs_on("dns.lan") == ["102"]
+    assert runs_on("dns.lan.") == ["102"]
     assert runs_on("alias.lan") == ["102"]
     assert runs_on("loop-a.lan") == []
     # Behind a reverse proxy the name leads to the proxy, which is not where the server runs.
@@ -326,3 +330,32 @@ def test_runbook_and_export_tell_what_to_enter_again(session):
         assert "||telemetry.example.net^" in text
         assert "58214" not in text  # a reading, nothing to enter
     assert "||telemetry.example.net^\n" in files["dns_server/adguard-dns.md"]
+
+
+def test_restore_plan_names_the_filter_switch_and_keeps_unreadable_parts():
+    from app.core.dns_server import adguard_filters, keep_plan, restore_plan, unreadable_note
+
+    off = {"filters": adguard_filters({**STATUS, "enabled": False}), "dns_settings": {"a": 1}}
+    earlier = restore_plan(off)
+    assert earlier["tables"][0]["rows"] == [{"key": "filtering_enabled", "value": False}]
+    assert [t["key"] for t in restore_plan({"filters": {"groups": []}})["tables"]] == []
+    assert unreadable_note(earlier) is None
+
+    plan = restore_plan({"dns_settings": {"a": 2}, "unreadable": ["filters", "dns_clients"]})
+    keep_plan(plan, earlier)
+    assert [t["key"] for t in plan["tables"]] == ["filtering", "dns_settings", "block_lists"]
+    assert plan["tables"][1]["rows"] == [{"key": "a", "value": 2}]  # what was read stays
+    assert "||ads.example.org^" in plan["custom_rules"]
+    assert unreadable_note(plan) == (
+        "Labdex could not read: filters, dns_clients. Shown from an earlier scan: filters."
+    )
+
+
+def test_masking_a_long_rule_takes_no_time():
+    from time import perf_counter
+
+    from app.core.dns_server import rules_text
+
+    start = perf_counter()
+    assert rules_text(["a" * 100_000, "token=hunter2"]) == "a" * 100_000 + "\ntoken=********"
+    assert perf_counter() - start < 5  # quadratic: many minutes

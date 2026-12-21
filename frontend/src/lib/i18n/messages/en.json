@@ -221,6 +221,7 @@
     "filtering": "Filtering",
     "parental": "Parental control",
     "safe_browsing": "Safe browsing",
+    "own_blocked_services": "Own blocked services",
     "blocked_services": "Blocked services",
     "tags": "Tags",
     "dns_settings": "DNS settings",

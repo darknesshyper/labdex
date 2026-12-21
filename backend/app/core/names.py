@@ -36,6 +36,11 @@ def resolve_names(
             answers = (e.attributes.get("dns") or {}).get("answers") or []
             answers_of.setdefault(e.name.lower(), []).extend(answers)
 
+    def host_name(name: str | None) -> str | None:
+        """A name to look up, unless it is one of the reverse proxy: that leads to the proxy."""
+        name = (name or "").lower().rstrip(".")
+        return name if name and name not in proxied else None
+
     def machine(address: str | None) -> GlobalKey | None:
         # Stop at the first level that knows the address: if two guests share it, guessing the
         # host instead would link the name to the wrong machine.
@@ -49,11 +54,11 @@ def resolve_names(
     def machines_behind(name: str, seen: frozenset[str] = frozenset()) -> set[GlobalKey]:
         """The machines a DNS name leads to, also through aliases (CNAME)."""
         found = set()
-        for answer in answers_of.get(name, []):
+        for answer in filter(None, map(host_name, answers_of.get(name, []))):
             if target := machine(answer):
                 found.add(target)
-            elif (alias := answer.lower()) not in seen and alias not in proxied:
-                found |= machines_behind(alias, seen | {name})
+            elif answer not in seen:
+                found |= machines_behind(answer, seen | {name})
         return found
 
     links: list[tuple[GlobalKey, GlobalKey, str]] = []
@@ -71,9 +76,9 @@ def resolve_names(
             if target:
                 links.append((key, target, "resolves_to"))
         elif e.kind == "dns_server":
-            address = str(e.attributes.get("address") or "").lower()
+            address = host_name(e.attributes.get("address"))
             target = machine(address)
-            if target is None and address not in proxied:
+            if target is None and address:
                 found = machines_behind(address)
                 target = found.pop() if len(found) == 1 else None
             if target:

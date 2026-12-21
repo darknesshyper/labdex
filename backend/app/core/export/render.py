@@ -17,7 +17,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import settings
-from app.core.dns_server import TABLE_TITLES
+from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables
 from app.core.handbook import build_handbook
 from app.core.impact import dependents
@@ -346,8 +346,8 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
             lines += ["", f"### {title}", "", _table(table["rows"])]
         if server["custom_rules"]:
             lines += ["", "### Custom rules", "", _fence(server["custom_rules"])]
-        if server["unreadable"]:
-            lines += ["", f"> Labdex could not read: {', '.join(server['unreadable'])}"]
+        if note := unreadable_note(server):
+            lines += ["", f"> {note}"]
     if book["routes"]:
         lines += ["", "## Reverse proxy routes", ""]
         lines += [_table(book["routes"])]

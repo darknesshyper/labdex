@@ -234,3 +234,24 @@ def test_a_part_the_source_could_not_read_is_kept(tmp_path, session):
         assert "rpool/data" in page and "from an earlier scan" in page
     page = scan({"storages": [{"name": "tank", "location": "tank2/data"}]})
     assert "tank2/data" in page and "from an earlier scan" not in page
+
+
+def test_dns_settings_survive_a_scan_that_could_not_read_them(tmp_path, session):
+    def scan(**attributes):
+        data = {
+            "entities": [
+                {"kind": "linux_host", "id": "dns-host", "attributes": {}},
+                {"kind": "dns_server", "id": "ag", "attributes": attributes},
+            ],
+            "relations": [{"from": "ag", "to": "dns-host", "type": "runs_on"}],
+        }
+        path = tmp_path / "dns.yaml"
+        path.write_text(yaml.safe_dump(data))
+        run_scan(session, [SourceConfig(name="dns", type="demo", options={"file": str(path)})])
+        files = build_export(session)
+        return files["runbook/dns-host.md"], files["handbook.html"]
+
+    scan(filters={"active": True, "custom_rules": "||ads.example.org^"})
+    for _ in range(2):
+        for page in scan(unreadable=["filters"]):
+            assert "||ads.example.org^" in page and "Shown from an earlier scan" in page
