@@ -400,7 +400,8 @@
           "0": "Notizen an einem Eintrag bleiben über Scans hinweg erhalten, auch wenn der Eintrag eine Weile verschwindet.",
           "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
           "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
-          "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml."
+          "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml.",
+          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen."
         }
       }
     },
@@ -595,5 +596,22 @@
   },
   "load": {
     "failed": "Die Daten konnten nicht geladen werden: {error}"
+  },
+  "tokens": {
+    "title": "API-Tokens",
+    "intro": "Damit lesen Skripte und Programme wie Home Assistant Labdex ohne Login. Ein Token kann nur lesen, nie etwas ändern, und sieht die Einstellungen aus config.yaml nicht.",
+    "name": "Name des neuen Tokens",
+    "name_example": "z. B. Home Assistant",
+    "create": "Token erstellen",
+    "token": "Token",
+    "created": "Token für {name}. Kopiere es jetzt, Labdex zeigt es nicht noch einmal an.",
+    "hide": "Fertig",
+    "created_at": "erstellt {date}",
+    "last_used": "zuletzt benutzt {date}",
+    "never_used": "nie benutzt",
+    "revoke": "Widerrufen",
+    "revoke_name": "{name} widerrufen",
+    "revoke_confirm": "Wirklich widerrufen?",
+    "env": "Ein weiteres Token ist über LABDEX_API_TOKEN gesetzt."
   }
 }

@@ -7,6 +7,7 @@
 		type SourceStatus,
 		type SourceTest
 	} from '#lib/api.js';
+	import ApiTokens from '#lib/components/ApiTokens.svelte';
 	import ConfigSections from '#lib/components/ConfigSections.svelte';
 	import Notifications from '#lib/components/Notifications.svelte';
 	import SourceForm from '#lib/components/SourceForm.svelte';
@@ -320,3 +321,4 @@
 {/if}
 
 <Notifications />
+<ApiTokens />

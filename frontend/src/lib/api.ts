@@ -10,6 +10,8 @@ export type RunbookGuest = Schemas["Guest"];
 export type Runbook = Schemas["Runbook"];
 export type NetworkInfo = Schemas["NetworkInfo"];
 export type SourceStatus = Schemas["SourceStatus"];
+export type ApiToken = Schemas["ApiTokenOut"];
+export type NewApiToken = Schemas["NewApiToken"];
 export type SourceTest = Schemas["SourceTestOk"] | Schemas["SourceTestFailed"];
 
 /** An error answer from the API; `status` is the HTTP status code. */
@@ -186,6 +188,10 @@ export const api = {
       body: JSON.stringify({ password }),
     }),
   logout: () => request("/auth/logout", { method: "POST" }),
+  tokens: () => request<Schemas["ApiTokens"]>("/auth/tokens"),
+  createToken: (name: string) =>
+    request<NewApiToken>("/auth/tokens", { method: "POST", body: JSON.stringify({ name }) }),
+  revokeToken: (id: number) => request(`/auth/tokens/${id}`, { method: "DELETE" }),
   entities: () => request<Entity[]>("/entities"),
   entity: (id: number) => request<EntityDetail>(`/entities/${id}`),
   topology: () => request<Topology>("/topology"),
