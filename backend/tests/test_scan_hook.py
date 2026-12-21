@@ -1,5 +1,6 @@
 """#91: start a scan through a webhook."""
 
+import threading
 import time
 
 import pytest
@@ -36,18 +37,22 @@ def test_off_without_a_token(client):
 def test_the_hook_runs_a_scan_in_the_background(client, session, monkeypatch):
     monkeypatch.setattr(settings, "scan_hook_token", TOKEN)
     monkeypatch.setattr(hook_routes, "_last_start", None)
+    schedule, done = client.app.state.schedule, threading.Event()
+    scan = schedule.job
 
-    def scans():
-        session.rollback()
-        return session.exec(select(func.count()).where(Scan.status == "ok")).one()
+    def job():
+        scan()
+        done.set()
 
-    before = scans()
+    monkeypatch.setattr(schedule, "job", job)
+    finished = select(func.count()).where(Scan.status == "ok")
+    before = session.exec(finished).one()
+    session.rollback()
     r = TestClient(client.app).post(URL, headers=BEARER)
     assert (r.status_code, r.json()) == (202, {"status": "started"})
-    deadline = time.monotonic() + 10
-    while (scans() == before or pipeline.scan_running()) and time.monotonic() < deadline:
-        time.sleep(0.02)
-    assert scans() == before + 1
+    # The tests share one database connection, so nothing may use it until the scan is done.
+    assert done.wait(10)
+    assert session.exec(finished).one() == before + 1
 
 
 @pytest.mark.parametrize("value", [None, "Bearer", "Bearer wrong", f"Basic {TOKEN}", TOKEN])
