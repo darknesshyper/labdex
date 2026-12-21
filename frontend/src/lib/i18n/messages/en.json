@@ -176,7 +176,11 @@
     "static": "Static",
     "expires": "Expires",
     "owner": "Owner",
-    "docs": "Docs"
+    "docs": "Docs",
+    "issuer": "Issuer",
+    "names": "Valid for",
+    "covers_domain": "Covers this domain",
+    "check": "Certificate check"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -327,7 +331,9 @@
       "proxy_bypass": "Port {ports} is published on all interfaces although a proxy route exists: it can be reached without the proxy.",
       "unpinned_image": "Image {image} has no version tag: a rebuild can pull something else.",
       "old_image": "Image built on {date}, more than a year ago.",
-      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host."
+      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host.",
+      "certificate_expired": "The certificate expired on {date}: browsers refuse the page.",
+      "certificate_expires": "The certificate expires on {date}: check whether its renewal works."
     },
     "load_failed": "Could not load security hints: {error}"
   },
@@ -382,7 +388,7 @@
           "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent.",
           "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
           "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
-          "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs.",
+          "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs. For HTTPS domains Labdex also reads who issued the certificate and when it expires, and warns 14 days before.",
           "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases."
         }
       },
@@ -547,14 +553,16 @@
       "sudo_ss": "Match ports to root services (needs the sudoers rule)",
       "username": "User name",
       "password": "Password",
-      "email": "E-mail"
+      "email": "E-mail",
+      "check_certificates": "Read the certificates of the domains"
     },
     "help": {
       "address": "Lets Labdex link this host to its Proxmox VM or LXC.",
       "path_map": "Host folder with Compose files and where it is mounted read-only in the Labdex container. Only for the host Labdex runs on. Set from here, the folder in the container must be under /hostfs.",
       "key_file": "Private key inside the container. Create one in “How to set this up”.",
       "verify_ssl": "Turn off for self-signed certificates on your LAN.",
-      "trust_on_first_use": "Off refuses hosts whose key is not in data/ssh/known_hosts yet."
+      "trust_on_first_use": "Off refuses hosts whose key is not in data/ssh/known_hosts yet.",
+      "check_certificates": "Labdex starts a TLS connection to every HTTPS domain on port 443 to see who issued its certificate and when it expires."
     },
     "setup": {
       "proxmox": "On a Proxmox node, create a read-only user and API token. Use the secret from the last command as token secret.",
@@ -595,5 +603,10 @@
   },
   "load": {
     "failed": "Could not load the data: {error}"
+  },
+  "tls_check": {
+    "unreachable": "Not reachable from Labdex on port 443",
+    "handshake_failed": "TLS handshake failed",
+    "unreadable": "Certificate not readable"
   }
 }

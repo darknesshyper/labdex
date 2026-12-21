@@ -176,7 +176,11 @@
     "static": "Statisch",
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
-    "docs": "Doku"
+    "docs": "Doku",
+    "issuer": "Aussteller",
+    "names": "Gültig für",
+    "covers_domain": "Gilt für diese Domain",
+    "check": "Zertifikatsprüfung"
   },
   "kind": {
     "node": "Proxmox-Nodes",
@@ -327,7 +331,9 @@
       "proxy_bypass": "Port {ports} ist auf allen Schnittstellen veröffentlicht, obwohl eine Proxy-Route existiert: er ist am Proxy vorbei erreichbar.",
       "unpinned_image": "Image {image} hat keinen Versions-Tag: ein Neuaufbau kann etwas anderes ziehen.",
       "old_image": "Image gebaut am {date}, vor über einem Jahr.",
-      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern."
+      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern.",
+      "certificate_expired": "Das Zertifikat ist am {date} abgelaufen: Browser verweigern die Seite.",
+      "certificate_expires": "Das Zertifikat läuft am {date} ab: Prüfe, ob die Erneuerung funktioniert."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
@@ -382,7 +388,7 @@
           "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent.",
           "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
-          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs.",
+          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
           "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge und Leases."
         }
       },
@@ -547,14 +553,16 @@
       "sudo_ss": "Ports Root-Diensten zuordnen (braucht die sudoers-Regel)",
       "username": "Benutzername",
       "password": "Passwort",
-      "email": "E-Mail"
+      "email": "E-Mail",
+      "check_certificates": "Zertifikate der Domains lesen"
     },
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
       "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
-      "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt."
+      "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt.",
+      "check_certificates": "Labdex baut zu jeder HTTPS-Domain eine TLS-Verbindung auf Port 443 auf, um Aussteller und Ablaufdatum ihres Zertifikats zu lesen."
     },
     "setup": {
       "proxmox": "Auf einem Proxmox-Node einen Nur-Lese-Benutzer und API-Token anlegen. Das Secret aus dem letzten Befehl ist das Token-Secret.",
@@ -595,5 +603,10 @@
   },
   "load": {
     "failed": "Die Daten konnten nicht geladen werden: {error}"
+  },
+  "tls_check": {
+    "unreachable": "Von Labdex aus auf Port 443 nicht erreichbar",
+    "handshake_failed": "TLS-Handshake fehlgeschlagen",
+    "unreadable": "Zertifikat nicht lesbar"
   }
 }

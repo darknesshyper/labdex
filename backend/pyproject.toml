@@ -17,6 +17,7 @@ dependencies = [
     "paramiko>=5.1.0",
     "alembic>=1.14",
     "ruamel-yaml>=0.18",
+    "cryptography>=43",
 ]
 
 [dependency-groups]
