@@ -62,6 +62,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_RUNBOOK_MAX_AGE_DAYS` | `14` | When a runbook kept from an older scan is marked as outdated |
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
+| `LABDEX_API_TOKEN` | none | A read-only API token for scripts, see [API tokens](#api-tokens) |
 | `LABDEX_CONFIG_EDIT` | off | `true` allows editing `config.yaml` on the sources page without a login (with a login it is always on) |
 | `LABDEX_ALLOWED_HOSTS` | any | Host names Labdex answers to, comma-separated (`labdex.home.lan,*.example.org`). Set it to stop web pages from reaching Labdex through DNS rebinding; `localhost` always works |
 
@@ -278,6 +279,33 @@ docker run --rm -it ghcr.io/darknesshyper/labdex:latest python -m app.auth
 `LABDEX_PASSWORD` (plain text) works too, but the hash keeps the password out of your Compose file. Labdex refuses to start in `password` mode without one of them. Sessions last 14 days in an HttpOnly, SameSite=Strict cookie signed with a key in the data folder (`session.key`); logging out ends that session, and a new password ends all of them. Write requests also need a header that only the Labdex UI sends. After five wrong passwords from one address, logins from it pause for a minute; behind a proxy listed in `LABDEX_AUTH_TRUSTED_PROXIES` the address comes from its `X-Forwarded-For`, so one person's typos do not lock out everyone. If TLS ends at your proxy, set `LABDEX_SECURE_COOKIES=true` so the cookie is only sent over HTTPS.
 
 **Forward auth:** Labdex trusts the header named in `LABDEX_AUTH_PROXY_HEADER` (default `Remote-User`). Anyone who can reach Labdex directly could send that header too, so make Labdex reachable only through the proxy, or list the proxy's address in `LABDEX_AUTH_TRUSTED_PROXIES` (comma-separated IPs or CIDRs, e.g. `172.18.0.0/16`). Without that list Labdex logs a warning at startup.
+
+### API tokens
+
+With a login (`password` or `proxy`), scripts and tools such as Home Assistant read Labdex with a token instead of a session. Create and revoke tokens under **API tokens** on the Sources page, where you also see when each one was last used. Labdex shows a token once and stores only its hash.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" https://labdex.home.lan/api/entities
+```
+
+- A token only works for GET requests. It cannot start a scan, change anything, or read `config.yaml` settings and the token list. `/api/docs` lists all routes.
+- It does read everything else in Labdex, such as the inventory, runbooks and exports, so treat it like a password.
+- Tokens keep working after a password change. Revoke those you no longer trust.
+- To set a token without the UI, use `LABDEX_API_TOKEN` with at least 32 characters, for example from `openssl rand -hex 32`.
+- With forward auth, the proxy asks for its own login first, so let the script reach Labdex directly and set `LABDEX_AUTH_TRUSTED_PROXIES`, or anyone on that path can pretend to be logged in. If you exempt API requests from the login in the proxy instead, that route must remove the `Remote-User` header a client sends.
+
+A sensor for Home Assistant with the number of security hints:
+
+```yaml
+rest:
+  - resource: https://labdex.home.lan/api/security
+    headers:
+      Authorization: !secret labdex_token   # "Bearer labdex_..."
+    scan_interval: 3600
+    sensor:
+      - name: Labdex security hints
+        value_template: "{{ value_json | length }}"
+```
 
 ## Upgrading
 

@@ -26,6 +26,15 @@ def test_session_token_is_signed(tmp_path, monkeypatch):
     assert auth.read_session("nonsense") is None
 
 
+def test_logging_out_leaves_other_sessions_of_the_same_second_alone(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(auth.time, "time", lambda: 1_800_000_000.0)
+    first, second = auth.make_session(), auth.make_session()
+    auth.revoke_session(first)
+    assert auth.read_session(first) is None
+    assert auth.read_session(second) == "admin"
+
+
 @pytest.fixture
 def password_client(client, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "data_dir", tmp_path)
