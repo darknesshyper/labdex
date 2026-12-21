@@ -1,3 +1,4 @@
+from app.collectors.linux import mask_unit_line
 from app.core.diff import diff_attributes
 
 
@@ -26,6 +27,20 @@ def test_diff_item_added_or_removed():
         {"files": [{"path": "/a", "content": "x"}, {"path": "/b", "content": "y"}]},
     )
     assert d == {"files[/b]": {"old": None, "new": {"path": "/b", "content": "y"}}}
+
+
+def test_unit_file_diff_is_by_line_and_stays_masked():
+    old, new = (
+        {"files": [{"path": "/etc/systemd/system/app.service", "content": text}]}
+        for text in (
+            "[Service]\n" + mask_unit_line("Environment=API_TOKEN=made-up-1") + "\nUser=app\n",
+            "[Service]\n" + mask_unit_line("Environment=API_TOKEN=made-up-2") + "\nUser=root\n",
+        )
+    )
+    d = diff_attributes(old, new)
+    assert "made-up" not in str(d)
+    lines = d["files[/etc/systemd/system/app.service].content"]["lines"]
+    assert [x for x in lines if x[0] in "+-"] == ["-User=app", "+User=root"]
 
 
 def test_scans_list_counts_changes(client):

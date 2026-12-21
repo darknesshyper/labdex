@@ -10,6 +10,19 @@
 			: typeof v === 'string'
 				? v
 				: JSON.stringify(v);
+	/** Text of a file: its content as a string, or a whole file entry ({path, content, ...}). */
+	const fileText = (v: unknown): string | null => {
+		if (typeof v === 'string') return v.includes('\n') ? v : null;
+		const content = (v as { content?: unknown } | null)?.content;
+		return typeof content === 'string' ? content : null;
+	};
+	/** Lines of a changed file. A file that is new or gone shows all its lines as + or -. */
+	const fileLines = (d: FieldDiff): string[] | null => {
+		if (d.lines) return d.lines;
+		const [text, sign] =
+			d.old == null ? [fileText(d.new), '+'] : d.new == null ? [fileText(d.old), '-'] : [null, ''];
+		return text === null ? null : text.replace(/\n$/, '').split('\n').map((l) => sign + l);
+	};
 	const lineClass = (line: string) =>
 		line.startsWith('+')
 			? 'text-emerald-700 dark:text-emerald-400'
@@ -22,11 +35,12 @@
 
 <dl class="space-y-1 font-mono text-xs">
 	{#each Object.entries(diff) as [field, d] (field)}
+		{@const lines = fileLines(d)}
 		<div>
 			<dt class="text-muted">{field}</dt>
 			<dd class="ml-4 break-all">
-				{#if d.lines}
-					<pre class="overflow-x-auto rounded border border-line bg-surface-2 p-2">{#each d.lines as line, i (i)}<span
+				{#if lines}
+					<pre class="max-h-96 overflow-auto rounded border border-line bg-surface-2 p-2">{#each lines as line, i (i)}<span
 								class={lineClass(line)}>{line}</span
 							>{'\n'}{/each}</pre>
 				{:else if d.added || d.removed}

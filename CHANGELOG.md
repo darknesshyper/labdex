@@ -7,6 +7,9 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- A Compose or unit file that is new or gone shows its lines in the changes view, like a changed one (#90).
+
 ## [0.2.0] - 2026-12-20
 
 ### Security
