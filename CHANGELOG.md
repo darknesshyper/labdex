@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Security hint for containers that mount a sensitive host folder (`/`, `/etc`, `/root`, `/boot`, `/var/lib/docker`) read-write (#160).
 - Notifications after a scan with changes or new security hints, to ntfy, Gotify, Discord, Slack or a webhook, set under `notify:` in `config.yaml` (#62).
 - Compare any two scans on the changes page, or with `GET /api/changes?from=&to=` (#99).
 

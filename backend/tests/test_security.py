@@ -28,6 +28,26 @@ def test_privileged_socket_and_host_network():
     assert len([f for f in container_findings({"storage": {"binds": []}}, False, NOW)]) == 0
 
 
+def test_sensitive_mounts():
+    writable = kinds({"storage": {"binds": [{"source": "/", "target": "/host"}]}})
+    assert writable["sensitive_mount"][0] == "high"
+    assert writable["sensitive_mount"][3] == {"source": "/", "target": "/host"}
+
+    for source in ("/etc", "/root", "/boot", "/var/lib/docker"):
+        found = kinds({"storage": {"binds": [{"source": source, "target": "/mnt"}]}})
+        assert found["sensitive_mount"][0] == "medium"
+        assert found["sensitive_mount"][3] == {"source": source, "target": "/mnt"}
+
+    # A trailing slash still names the same folder.
+    trailing = {"storage": {"binds": [{"source": "/etc/", "target": "/mnt"}]}}
+    assert "sensitive_mount" in kinds(trailing)
+    # Read-only mounts and folders below the sensitive paths are harmless.
+    read_only = {"storage": {"binds": [{"source": "/etc", "target": "/mnt", "read_only": True}]}}
+    assert kinds(read_only) == {}
+    below = {"storage": {"binds": [{"source": "/etc/localtime", "target": "/etc/localtime"}]}}
+    assert kinds(below) == {}
+
+
 def test_ports_depend_on_proxy_route():
     attrs = {
         "network": {

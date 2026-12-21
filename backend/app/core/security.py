@@ -14,6 +14,14 @@ from app.models import Entity, EntitySnapshot, Relation, Scan
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 DOCKER_SOCKETS = ("/var/run/docker.sock", "/run/docker.sock")
+# Host folders whose writable mount gives a container host-level power, by severity.
+SENSITIVE_MOUNTS = {
+    "/": "high",
+    "/etc": "medium",
+    "/root": "medium",
+    "/boot": "medium",
+    "/var/lib/docker": "medium",
+}
 ALL_INTERFACES = ("0.0.0.0", "::", "")
 # Ports a reverse proxy itself publishes; flagging them would only add noise.
 PROXY_PORTS = {80, 443}
@@ -50,6 +58,20 @@ def container_findings(
     if runtime.get("privileged"):
         found.append(("high", "privileged", "Runs privileged: full access to the host.", {}))
     for bind in storage.get("binds") or []:
+        raw_source = bind.get("source") or ""
+        source = raw_source.rstrip("/") or ("/" if raw_source else "")
+        if source in SENSITIVE_MOUNTS and not bind.get("read_only"):
+            found.append(
+                (
+                    SENSITIVE_MOUNTS[source],
+                    "sensitive_mount",
+                    (
+                        f"Host folder {source} mounted read-write at {bind.get('target')}: "
+                        "the container can change it on the host."
+                    ),
+                    {"source": source, "target": bind.get("target")},
+                )
+            )
         if bind.get("source") in DOCKER_SOCKETS and not bind.get("read_only"):
             found.append(
                 (

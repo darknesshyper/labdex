@@ -326,7 +326,8 @@
       "open_port": "Port {ports} is published on all interfaces without a proxy route.",
       "proxy_bypass": "Port {ports} is published on all interfaces although a proxy route exists: it can be reached without the proxy.",
       "unpinned_image": "Image {image} has no version tag: a rebuild can pull something else.",
-      "old_image": "Image built on {date}, more than a year ago."
+      "old_image": "Image built on {date}, more than a year ago.",
+      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host."
     },
     "load_failed": "Could not load security hints: {error}"
   },

@@ -300,8 +300,8 @@ The "Security" page (and a box on each container's page, `GET /api/security`) li
 
 | Severity | Hint |
 | --- | --- |
-| High | Privileged container; Docker socket mounted read-write |
-| Medium | Host network; port published on all interfaces without a reverse-proxy route |
+| High | Privileged container; Docker socket mounted read-write; host root folder (`/`) mounted read-write |
+| Medium | Host network; sensitive host folder (`/etc`, `/root`, `/boot`, `/var/lib/docker`) mounted read-write; port published on all interfaces without a reverse-proxy route |
 | Low | Port published on all interfaces although a proxy route exists (bypass); image without version tag or digest (`latest`); image built more than a year before the scan |
 
 Ports 80 and 443 are not reported, since that is usually the proxy itself. Ports bound to a single address (e.g. `127.0.0.1`) are not reported either.

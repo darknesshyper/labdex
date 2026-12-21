@@ -326,7 +326,8 @@
       "open_port": "Port {ports} ist auf allen Schnittstellen veröffentlicht, ohne Proxy-Route.",
       "proxy_bypass": "Port {ports} ist auf allen Schnittstellen veröffentlicht, obwohl eine Proxy-Route existiert: er ist am Proxy vorbei erreichbar.",
       "unpinned_image": "Image {image} hat keinen Versions-Tag: ein Neuaufbau kann etwas anderes ziehen.",
-      "old_image": "Image gebaut am {date}, vor über einem Jahr."
+      "old_image": "Image gebaut am {date}, vor über einem Jahr.",
+      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
