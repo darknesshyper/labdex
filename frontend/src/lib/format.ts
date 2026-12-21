@@ -35,6 +35,7 @@ function date(s: string): string {
 }
 
 export function formatValue(key: string, v: unknown): string {
+  if (isEmpty(v)) return "–";
   if (key === "origin") return t(v === "custom" ? "origin.custom" : "origin.package");
   if (key === "ips_source" && has(`ips_source.${v}`)) return t(`ips_source.${v}`);
   if (key === "matched" && !v) return t("proxy.unmatched");

@@ -25,6 +25,7 @@ from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
+from app.core.node import guest_needs
 from app.core.source_results import failed_sources
 from app.models import Entity, RunbookSnapshot, RunbookTask
 
@@ -248,6 +249,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "command": create_command(host.kind, vmid, details),
                 "backup_jobs": a.get("backup_jobs"),  # None: could not be read
                 "snapshots": a.get("snapshots") or [],
+                "needs": guest_needs(details, inv.attrs(node) if node is not None else {}),
             }
             if host.kind == "lxc":
                 task(

@@ -1,6 +1,27 @@
 # A fictional homelab for screenshots, the public demo and UI development.
 entities:
-  - {kind: node, id: pve1, attributes: {status: online, cpus: 8, memory_bytes: 34359738368}}
+  - kind: node
+    id: pve1
+    attributes:
+      status: online
+      cpus: 8
+      memory_bytes: 34359738368
+      node_storage:
+        storages:
+          - {name: local, kind: dir, location: /var/lib/vz, content: "backup, iso, vztmpl", shared: false, active: true, used_gb: 21.4, total_gb: 93.9}
+          - {name: local-lvm, kind: lvmthin, location: pve/data, content: "images, rootdir", shared: false, active: true, used_gb: 142.7, total_gb: 337.9}
+          - {name: pbs, kind: pbs, location: "10.0.10.61:homelab", content: backup, shared: true, active: true, used_gb: 611.0, total_gb: 1829.0}
+          - {name: tank, kind: zfspool, location: tank, content: "images, rootdir", shared: false, active: true, used_gb: 1204.5, total_gb: 3596.0}
+        zfs_pools:
+          - {name: tank, status: ONLINE, size_gb: 3712.0, used_gb: 1204.5}
+        disks:
+          - {device: /dev/nvme0n1, model: Example NVMe 500GB, serial: DEMO-NVME-0001, kind: nvme, size_gb: 465.8, used_for: LVM}
+          - {device: /dev/sda, model: Example HDD 4TB, serial: DEMO-HDD-0001, kind: hdd, size_gb: 3726.0, used_for: ZFS}
+          - {device: /dev/sdb, model: Example HDD 4TB, serial: DEMO-HDD-0002, kind: hdd, size_gb: 3726.0, used_for: ZFS}
+      node_network:
+        interfaces:
+          - {name: vmbr0, kind: bridge, addresses: [10.0.10.5/24], gateway: 10.0.10.1, attached_to: enp3s0, vlan: null, vlan_aware: true, bond_mode: null, comment: Trunk to the main switch}
+          - {name: vmbr0.20, kind: vlan, addresses: [10.0.20.5/24], gateway: null, attached_to: vmbr0, vlan: "20", vlan_aware: false, bond_mode: null, comment: Storage network}
   - kind: vm
     id: "101"
     name: docker-01

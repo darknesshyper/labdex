@@ -124,6 +124,32 @@
 					<p class="mb-2 text-sm">{t('runbook.guest_intro')}</p>
 					<pre class={code}>{g.command}</pre>
 
+					{#each [{ label: 'runbook.guest_needs_storage', rows: g.needs?.storages ?? [] }, { label: 'runbook.guest_needs_bridges', rows: g.needs?.bridges ?? [] }] as { label, rows } (label)}
+						{#if rows.length}
+							<h3 class={sub}>{t(label)}</h3>
+							<div class="overflow-x-auto">
+								<table class="w-full text-left font-mono text-xs">
+									<thead class="text-subtle">
+										<tr>
+											{#each Object.keys(rows[0]) as col (col)}
+												<th class={th}>{fieldLabel(col)}</th>
+											{/each}
+										</tr>
+									</thead>
+									<tbody>
+										{#each rows as row (row.name)}
+											<tr>
+												{#each Object.entries(row) as [col, cell] (col)}
+													<td class="pr-4">{formatValue(col, cell)}</td>
+												{/each}
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						{/if}
+					{/each}
+
 					{#if Object.keys(g.settings).length}
 						<h3 class={sub}>{t('runbook.guest_settings')}</h3>
 						<dl class="grid grid-cols-1 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-[11rem_1fr]">

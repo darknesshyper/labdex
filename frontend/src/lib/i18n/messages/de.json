@@ -95,7 +95,9 @@
     "tls": "TLS",
     "dns": "DNS",
     "dhcp": "DHCP",
-    "docs": "Dokumentation"
+    "docs": "Dokumentation",
+    "node_storage": "Speicher",
+    "node_network": "Netzwerk"
   },
   "field": {
     "reference": "Image",
@@ -176,7 +178,30 @@
     "static": "Statisch",
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
-    "docs": "Doku"
+    "docs": "Doku",
+    "storages": "Storages",
+    "zfs_pools": "ZFS-Pools",
+    "disks": "Festplatten",
+    "interfaces": "Schnittstellen",
+    "unreadable": "Nicht lesbar",
+    "location": "Ort",
+    "content": "Inhalt",
+    "shared": "Geteilt",
+    "used_gb": "Belegt (GB)",
+    "total_gb": "Gesamt (GB)",
+    "size_gb": "Größe (GB)",
+    "device": "Gerät",
+    "model": "Modell",
+    "serial": "Seriennummer",
+    "used_for": "Verwendet für",
+    "addresses": "Adressen",
+    "gateway": "Gateway",
+    "vlan": "VLAN",
+    "vlan_aware": "VLAN-fähig",
+    "bond_mode": "Bond-Modus",
+    "comment": "Kommentar",
+    "kind": "Typ",
+    "attached_to": "Hängt an"
   },
   "kind": {
     "node": "Proxmox-Nodes",
@@ -308,7 +333,9 @@
     "guest_backups_unknown": "Labdex konnte die Backup-Jobs nicht aus Proxmox lesen (das Token braucht Sys.Audit).",
     "not_found": "Runbook nicht gefunden",
     "not_found_text": "Für diesen Eintrag gibt es kein Runbook. Runbooks gibt es für Hosts, VMs und LXCs aus dem letzten Scan.",
-    "to_list": "Alle Runbooks"
+    "to_list": "Alle Runbooks",
+    "guest_needs_storage": "Benötigter Speicher auf dem Node",
+    "guest_needs_bridges": "Benötigte Bridges auf dem Node"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -379,7 +406,7 @@
       "sources": {
         "title": "Unterstützte Quellen",
         "items": {
-          "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent.",
+          "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent. Ein Node zeigt auch seine Storages, ZFS-Pools, Festplatten, Bridges und VLANs.",
           "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs.",

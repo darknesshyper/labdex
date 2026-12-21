@@ -35,6 +35,15 @@ test.describe('inventory and entity pages', () => {
 		);
 	});
 
+	test('a Proxmox node shows its storage and network', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: /^pve1/ }).first().click();
+		await expect(page.getByRole('heading', { name: 'Storage', exact: true })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'local-lvm' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'ONLINE' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'vmbr0.20' })).toBeVisible();
+	});
+
 	test('never shows a secret: environment values stay masked', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('link', { name: /^immich-server/ }).click();

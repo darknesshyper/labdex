@@ -60,6 +60,10 @@ def _e(value: Any) -> str:
 
 
 def _cell(value: Any) -> str:
+    if value is None or value == []:
+        return "–"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     if isinstance(value, list):
         return ", ".join(_e(v) for v in value)
     if isinstance(value, dict):

@@ -222,7 +222,10 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
     def when(ts: Any) -> str | None:
         return datetime.fromtimestamp(int(ts), UTC).strftime("%Y-%m-%d %H:%M") if ts else None
 
+    needs = guest.get("needs") or {}  # runbooks kept from an older version have none
     tables = [
+        ("Storage it needs on the node", needs.get("storages") or []),
+        ("Bridges it needs on the node", needs.get("bridges") or []),
         ("Settings", [{"key": k, "value": v} for k, v in guest.get("settings", {}).items()]),
         (
             "Disks and mounts",
