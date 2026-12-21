@@ -46,6 +46,16 @@ def resolve_names(
                 return found
         return None
 
+    def machines_behind(name: str, seen: frozenset[str] = frozenset()) -> set[GlobalKey]:
+        """The machines a DNS name leads to, also through aliases (CNAME)."""
+        found = set()
+        for answer in answers_of.get(name, []):
+            if target := machine(answer):
+                found.add(target)
+            elif (alias := answer.lower()) not in seen and alias not in proxied:
+                found |= machines_behind(alias, seen | {name})
+        return found
+
     links: list[tuple[GlobalKey, GlobalKey, str]] = []
     for source, e in entities:
         key = (source, e.kind, e.external_id)
@@ -64,7 +74,7 @@ def resolve_names(
             address = str(e.attributes.get("address") or "").lower()
             target = machine(address)
             if target is None and address not in proxied:
-                found = {machine(a) for a in answers_of.get(address, [])} - {None}
+                found = machines_behind(address)
                 target = found.pop() if len(found) == 1 else None
             if target:
                 links.append((key, target, "runs_on"))

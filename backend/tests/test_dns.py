@@ -251,6 +251,9 @@ def test_very_long_rules_are_cut_with_a_note():
     assert lines[-1] == f"! Labdex: {len(rules) - len(lines) + 1} more lines not stored"
     assert rules_text(["", ""]) is None
 
+    # The limit counts bytes, and a line that does not fit is left out as a whole.
+    assert rules_text(["ü" * MAX_RULES, "b"]) == "! Labdex: 2 more lines not stored"
+
 
 def test_pihole_lists_domains_and_groups():
     from app.core.dns_server import pihole_filters, pihole_settings
@@ -290,6 +293,10 @@ def test_server_runs_on_the_machine_behind_its_address():
         ent("dns_record", "dns.lan", dns={"answers": ["10.0.10.2"]}),
         ent("dns_record", "adguard.home.example", dns={"answers": ["10.0.10.9"]}),
         ent("domain", "adguard.home.example"),
+        ent("dns_record", "alias.lan", dns={"answers": ["dns.lan"]}),
+        ent("dns_record", "public.lan", dns={"answers": ["adguard.home.example"]}),
+        ent("dns_record", "loop-a.lan", dns={"answers": ["loop-b.lan"]}),
+        ent("dns_record", "loop-b.lan", dns={"answers": ["loop-a.lan"]}),
     ]
 
     def runs_on(address):
@@ -298,8 +305,11 @@ def test_server_runs_on_the_machine_behind_its_address():
 
     assert runs_on("10.0.10.2") == ["102"]
     assert runs_on("dns.lan") == ["102"]
+    assert runs_on("alias.lan") == ["102"]
+    assert runs_on("loop-a.lan") == []
     # Behind a reverse proxy the name leads to the proxy, which is not where the server runs.
     assert runs_on("adguard.home.example") == []
+    assert runs_on("public.lan") == []
     assert runs_on("unknown.lan") == []
 
 

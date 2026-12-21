@@ -11,7 +11,9 @@
 </script>
 
 <div class="overflow-hidden rounded-md border border-line bg-surface-2">
-	<pre class="overflow-x-auto p-3 font-mono text-xs leading-relaxed">{shown}</pre>
+	<!-- Focusable, so that it can be scrolled with the keyboard. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<pre class="overflow-x-auto p-3 font-mono text-xs leading-relaxed" tabindex="0">{shown}</pre>
 	{#if long}
 		<button
 			onclick={() => (open = !open)}

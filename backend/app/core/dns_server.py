@@ -46,10 +46,11 @@ def _settings(data: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
 def rules_text(rules: list[str]) -> str | None:
     """The custom rules in their order, one per line."""
     text = mask_text("\n".join(rules)).strip("\n")
-    if len(text) > MAX_RULES:
-        kept = text[:MAX_RULES].rsplit("\n", 1)[0]
-        missing = text.count("\n") - kept.count("\n")
-        text = f"{kept}\n! Labdex: {missing} more lines not stored"
+    if len(data := text.encode()) > MAX_RULES:
+        # Only whole lines: half a rule would block something else.
+        kept = data[:MAX_RULES].decode(errors="ignore").split("\n")[:-1]
+        missing = text.count("\n") + 1 - len(kept)
+        text = "\n".join([*kept, f"! Labdex: {missing} more lines not stored"])
     return text or None
 
 
