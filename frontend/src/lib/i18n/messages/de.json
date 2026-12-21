@@ -401,7 +401,8 @@
           "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
           "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
           "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml.",
-          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen."
+          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen.",
+          "5": "Sicherung: Unten auf der Seite Quellen lädst du alles, was Labdex speichert, als eine Datei herunter und stellst es später wieder her, auch auf einem neuen Server."
         }
       }
     },
@@ -613,5 +614,16 @@
     "revoke_name": "{name} widerrufen",
     "revoke_confirm": "Wirklich widerrufen?",
     "env": "Ein weiteres Token ist über LABDEX_API_TOKEN gesetzt."
+  },
+  "backup": {
+    "title": "Sicherung",
+    "intro": "Eine ZIP-Datei mit allem, was Labdex speichert: Notizen, Runbook-Aufgaben und der Scan-Verlauf. API-Tokens und SSH-Schlüssel sind nicht dabei. Darfst du config.yaml bearbeiten, liegt eine Kopie mit maskierten Passwörtern und Tokens bei.",
+    "download": "Sicherung herunterladen",
+    "choose": "Sicherung wiederherstellen",
+    "warning": "Das ersetzt alle Notizen, Aufgaben und Scans in Labdex durch die aus der Sicherung. config.yaml und die API-Tokens bleiben, wie sie sind.",
+    "confirm": "Alles ersetzen",
+    "restoring": "Wird wiederhergestellt…",
+    "done": "Sicherung wiederhergestellt. Scans: {scans}, Notizen: {notes}. Die vorherige Datenbank liegt unter {path}.",
+    "no_restore": "Um hier eine Sicherung wiederherzustellen, richte einen Login oder LABDEX_CONFIG_EDIT=true ein."
   }
 }

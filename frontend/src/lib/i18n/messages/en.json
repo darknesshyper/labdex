@@ -401,7 +401,8 @@
           "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
           "2": "Language and light or dark mode are switched in the header and remembered in your browser.",
           "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml.",
-          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page."
+          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page.",
+          "5": "Backup: at the bottom of the Sources page you download everything Labdex stores as one file and restore it later, also on a new server."
         }
       }
     },
@@ -613,5 +614,16 @@
     "revoke_name": "Revoke {name}",
     "revoke_confirm": "Really revoke?",
     "env": "One more token is set with LABDEX_API_TOKEN."
+  },
+  "backup": {
+    "title": "Backup",
+    "intro": "A ZIP file with everything Labdex stores: notes, runbook tasks and the scan history. It has no API tokens and no SSH keys. If you may edit config.yaml, a copy with masked passwords and tokens is included.",
+    "download": "Download backup",
+    "choose": "Restore a backup",
+    "warning": "This replaces all notes, tasks and scans in Labdex with those from the backup. config.yaml and the API tokens stay as they are.",
+    "confirm": "Replace everything",
+    "restoring": "Restoring…",
+    "done": "Backup restored. Scans: {scans}, notes: {notes}. The previous database is kept as {path}.",
+    "no_restore": "To restore a backup here, set up a login or LABDEX_CONFIG_EDIT=true."
   }
 }

@@ -310,3 +310,10 @@ class ApiTokens(BaseModel):
 
 class NewApiToken(ApiTokenOut):
     token: str  # shown once
+
+
+# -- backup -------------------------------------------------------------------------------
+class RestoreResult(BaseModel):
+    scans: int
+    notes: int
+    previous: str  # where the replaced database was kept

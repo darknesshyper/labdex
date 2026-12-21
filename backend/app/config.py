@@ -186,7 +186,7 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         return f"sqlite:///{self.data_dir / 'labdex.db'}"
 
-    def _raw_config(self) -> dict[str, Any]:
+    def raw_config(self) -> dict[str, Any]:
         if not self.config_file.exists():
             return {}
         try:
@@ -210,7 +210,7 @@ class Settings(BaseSettings):
     def load_sources(self) -> list[SourceConfig]:
         if self.demo:
             return [SourceConfig(name="demo", type="demo")]
-        entries = self._raw_config().get("sources")
+        entries = self.raw_config().get("sources")
         if entries is None:
             entries = []
         if not isinstance(entries, list):
@@ -239,7 +239,7 @@ class Settings(BaseSettings):
         return sources
 
     def load_export(self) -> ExportConfig | None:
-        raw = self._raw_config().get("export")
+        raw = self.raw_config().get("export")
         try:
             return ExportConfig(**raw) if raw else None
         except TypeError:
@@ -248,7 +248,7 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: export: {_fields(exc)}") from None
 
     def load_rack(self) -> RackConfig:
-        raw = self._raw_config().get("rack")
+        raw = self.raw_config().get("rack")
         try:
             return RackConfig(**raw) if raw else RackConfig()
         except TypeError:
@@ -257,7 +257,7 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: rack: {_fields(exc)}") from None
 
     def load_notify(self) -> NotifyConfig | None:
-        raw = None if self.demo else self._raw_config().get("notify")
+        raw = None if self.demo else self.raw_config().get("notify")
         if raw is None:
             return None
         where = f"{self.config_file}: notify"

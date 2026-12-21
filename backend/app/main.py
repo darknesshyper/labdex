@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
+from app.api.backup_routes import router as backup_router
 from app.api.config_routes import router as config_router
 from app.api.routes import router
 from app.auth import AuthMiddleware, startup_warnings
@@ -91,6 +92,7 @@ def api_docs() -> HTMLResponse:
 app.include_router(auth_router)
 app.include_router(tokens_router)
 app.include_router(config_router)
+app.include_router(backup_router)
 app.include_router(router)
 
 static_dir = settings.static_dir or Path(__file__).resolve().parents[2] / "frontend" / "build"

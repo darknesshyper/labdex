@@ -1188,6 +1188,29 @@
         "title": "RelatedItem",
         "type": "object"
       },
+      "RestoreResult": {
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "previous": {
+            "title": "Previous",
+            "type": "string"
+          },
+          "scans": {
+            "title": "Scans",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scans",
+          "notes",
+          "previous"
+        ],
+        "title": "RestoreResult",
+        "type": "object"
+      },
       "RouteItem": {
         "properties": {
           "domain": {
@@ -2212,6 +2235,51 @@
           }
         },
         "summary": "Revoke Token"
+      }
+    },
+    "/api/backup": {
+      "get": {
+        "description": "The database and, for those who may edit it, config.yaml with its secrets masked.\n\nWith an API token the backup has no config.yaml, like the rest of the API.",
+        "operationId": "download_backup_api_backup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Backup"
+      }
+    },
+    "/api/backup/restore": {
+      "post": {
+        "description": "Replace the database with the one from a backup. The ZIP file is the request body.",
+        "operationId": "restore_api_backup_restore_post",
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Restore"
       }
     },
     "/api/changes": {

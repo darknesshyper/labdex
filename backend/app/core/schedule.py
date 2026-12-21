@@ -46,6 +46,10 @@ class Schedule:
         session.commit()
         self._apply(hours)
 
+    def reload(self, session: Session) -> None:
+        """Take over the stored interval after the database was replaced."""
+        self._apply(self.interval(session))
+
     def next_run(self) -> datetime | None:
         job = self.scheduler.get_job(JOB_ID) if self.scheduler.running else None
         return job.next_run_time if job else None

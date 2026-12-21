@@ -306,9 +306,26 @@ rest:
         value_template: "{{ value_json | length }}"
 ```
 
+## Backup
+
+Your notes, runbook tasks and the scan history exist only in Labdex. There are two ways to back them up:
+
+- **The data folder** (`./data`, mounted as `/data`) is the complete backup: database, `config.yaml` with its secrets, SSH keys and session key. Stop Labdex while you copy it, or a scan could change the database halfway through. Keep the copy as safe as the passwords in it.
+- **Download backup** at the bottom of the Sources page gives you one ZIP file while Labdex keeps running. It holds the database (`labdex.db`) and, with a login or `LABDEX_CONFIG_EDIT=true`, a copy of `config.yaml` with passwords and tokens masked. API tokens, SSH keys and the session key are not in it.
+
+With an [API token](#api-tokens), a script can fetch the ZIP file every night (without `config.yaml`):
+
+```bash
+curl -fsS -H "Authorization: Bearer $TOKEN" -o "labdex-$(date +%F).zip" https://labdex.home.lan/api/backup
+```
+
+**Restore** the ZIP file on the same page. This needs a login or `LABDEX_CONFIG_EDIT=true`. Labdex checks the file, brings a backup from an older version up to date and refuses one from a newer version. It then replaces the database, so everything added since the backup is gone; the previous database is kept as `labdex.db.before-restore` in the data folder. `config.yaml` and the API tokens stay as they are.
+
+On a new server, put the `config.yaml` from the ZIP file into the new data folder, fill in the masked values and create new SSH keys, then start Labdex and restore the file. Without the UI, stop Labdex and copy `labdex.db` from the ZIP file into the data folder.
+
 ## Upgrading
 
-1. Back up the data folder (`./data`, mounted as `/data`). It holds the database, your notes and runbook tasks, and the SSH keys.
+1. [Back up](#backup) the data folder.
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
 
