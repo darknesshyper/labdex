@@ -136,17 +136,20 @@ def guest_needs(guest: dict[str, Any], node: dict[str, Any]) -> dict[str, Any]:
     storage, network = node.get("node_storage") or {}, node.get("node_network") or {}
     rows = storage.get("storages") or []
     interfaces = network.get("interfaces") or []
+    needed = [
+        {k: s.get(k) for k in ("name", "kind", "location", "content")}
+        for s in rows
+        if s["name"] in storages
+    ]
     unreadable = []
     if storages - {None} and "storages" in storage.get("unreadable", []):
         unreadable.append("storages")
+    if "locations" in storage.get("unreadable", []) and any(not s["location"] for s in needed):
+        unreadable.append("locations")
     if bridges and "interfaces" in network.get("unreadable", []):
         unreadable.append("bridges")
     return {
-        "storages": [
-            {k: s.get(k) for k in ("name", "kind", "location", "content")}
-            for s in rows
-            if s["name"] in storages
-        ],
+        "storages": needed,
         "bridges": [
             {k: i.get(k) for k in ("name", "addresses", "attached_to", "vlan_aware", "comment")}
             for i in interfaces
@@ -160,3 +163,10 @@ def keep_needs(needs: dict[str, Any], earlier: dict[str, Any]) -> None:
     """Fill what this scan could not read from an earlier runbook, and say so in `kept`."""
     needs["kept"] = [part for part in needs.get("unreadable", []) if earlier.get(part)]
     needs.update({part: earlier[part] for part in needs["kept"]})
+    if "locations" in needs.get("unreadable", []):
+        known = {s["name"]: s.get("location") for s in earlier.get("storages") or []}
+        for s in needs["storages"]:
+            if not s["location"] and known.get(s["name"]):
+                s["location"] = known[s["name"]]
+                if "locations" not in needs["kept"]:
+                    needs["kept"].append("locations")
