@@ -9,6 +9,13 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Added
 - Notifications after a scan with changes or new security hints, to ntfy, Gotify, Discord, Slack or a webhook, set under `notify:` in `config.yaml` (#62).
+- Compare any two scans on the changes page, or with `GET /api/changes?from=&to=` (#99).
+
+### Changed
+- A Compose or unit file that is new or gone shows its lines in the changes view, like a changed one (#90).
+
+### Fixed
+- An unknown entry or runbook id, or a failed request, shows a message instead of an empty page (#136).
 
 ## [0.2.0] - 2026-12-20
 
