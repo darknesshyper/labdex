@@ -40,7 +40,9 @@
 			<dt class="text-muted">{field}</dt>
 			<dd class="ml-4 break-all">
 				{#if lines}
-					<pre class="max-h-96 overflow-auto rounded border border-line bg-surface-2 p-2">{#each lines as line, i (i)}<span
+					<!-- Focusable, so that it can be scrolled with the keyboard. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<pre tabindex="0" role="region" aria-label={field} class="max-h-96 overflow-auto rounded border border-line bg-surface-2 p-2">{#each lines as line, i (i)}<span
 								class={lineClass(line)}>{line}</span
 							>{'\n'}{/each}</pre>
 				{:else if d.added || d.removed}
