@@ -162,7 +162,7 @@
     "matched": "Matched to",
     "https": "HTTPS",
     "certificate": "Certificate",
-    "provider": "Issuer",
+    "provider": "Certificate provider",
     "expires_on": "Expires",
     "forced": "HTTPS forced",
     "active": "Active",

@@ -23,9 +23,17 @@ log = logging.getLogger(__name__)
 TIMEOUT = 5
 WORKERS = 16
 
+# What parsing a certificate can raise; one odd server must not stop the scan of its proxy.
+MALFORMED = (
+    ValueError,
+    x509.DuplicateExtension,
+    x509.InvalidVersion,
+    x509.UnsupportedGeneralNameType,
+)
+
 
 def fetch(host: str) -> bytes:
-    """The certificate `host` presents, DER encoded. Raises OSError or ValueError."""
+    """The certificate `host` presents, DER encoded. Raises OSError, or ValueError without one."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
@@ -73,7 +81,7 @@ def _check(host: str) -> dict[str, Any]:
             return {"check": "handshake_failed"}
         except OSError as exc:
             log.warning("Certificate of %s, attempt %s: %s", host, attempt, exc)
-        except ValueError as exc:
+        except MALFORMED as exc:
             log.warning("Certificate of %s: %s", host, exc)
             return {"check": "unreadable"}
     return {"check": "unreachable"}

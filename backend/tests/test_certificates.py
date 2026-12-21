@@ -39,6 +39,27 @@ def certificate(*names: str, organization: str | None = "Example CA") -> bytes:
     return builder.sign(key, hashes.SHA256()).public_bytes(serialization.Encoding.DER)
 
 
+def malformed_certificate() -> bytes:
+    """Two SAN extensions, which the builder refuses: the second is renamed in the bytes."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    san = x509.SubjectAlternativeName([x509.DNSName("home.example")])
+    other = x509.UnrecognizedExtension(x509.ObjectIdentifier("2.5.29.99"), san.public_bytes())
+    der = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([]))
+        .issuer_name(x509.Name([]))
+        .public_key(key.public_key())
+        .serial_number(1)
+        .not_valid_before(EXPIRES - timedelta(days=90))
+        .not_valid_after(EXPIRES)
+        .add_extension(san, critical=False)
+        .add_extension(other, critical=False)
+        .sign(key, hashes.SHA256())
+        .public_bytes(serialization.Encoding.DER)
+    )
+    return der.replace(b"\x55\x1d\x63", b"\x55\x1d\x11")
+
+
 def npm(*names, **host):
     base = {
         "forward_host": "10.0.10.30",
@@ -183,3 +204,14 @@ def test_no_warning_without_a_date_or_for_a_disabled_domain():
     assert domain_findings({}, EXPIRES) == []
     assert domain_findings({"tls": {"expires_on": past}, "proxy": {"active": False}}, EXPIRES) == []
     assert domain_findings({"tls": {"expires_on": past}}, EXPIRES)[0][0] == "high"
+
+
+def test_a_malformed_certificate_does_not_stop_the_scan(monkeypatch):
+    served = {
+        "bad.home.example": malformed_certificate(),
+        "home.example": certificate("home.example"),
+    }
+    monkeypatch.setattr(certificates, "fetch", served.__getitem__)
+    found = tls(add_certificates(npm("bad.home.example", "home.example")))
+    assert found["bad.home.example"]["check"] == "unreadable"
+    assert found["home.example"]["issuer"] == "Example CA"

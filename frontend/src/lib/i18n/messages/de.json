@@ -162,7 +162,7 @@
     "matched": "Zugeordnet zu",
     "https": "HTTPS",
     "certificate": "Zertifikat",
-    "provider": "Aussteller",
+    "provider": "Zertifikatsanbieter",
     "expires_on": "Läuft ab",
     "forced": "HTTPS erzwungen",
     "active": "Aktiv",
