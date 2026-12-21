@@ -5,10 +5,11 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.kinds import Kind
@@ -105,6 +106,19 @@ class RackConfig(BaseModel):
     height: int = Field(42, ge=1, le=100)
 
 
+def _complete_address(value: str) -> str:
+    try:
+        parts = urlsplit(value)
+        if parts.scheme in ("http", "https") and parts.hostname and parts.port != 0:
+            return value
+    except ValueError:  # its message can hold a part of the address, which may be a secret
+        pass
+    raise ValueError("expected a complete http:// or https:// address")
+
+
+HttpAddress = Annotated[str, AfterValidator(_complete_address)]
+
+
 class NotifyTarget(BaseModel):
     """Where a message about changes goes after a scan (issue #62)."""
 
@@ -113,7 +127,7 @@ class NotifyTarget(BaseModel):
     type: Literal["ntfy", "gotify", "discord", "slack", "webhook"]
     name: str | None = None
     # With the ntfy topic; for Discord and Slack the address is the secret itself.
-    url: str = Field(pattern=r"^https?://")
+    url: HttpAddress
     token: str | None = None  # ntfy access token, Gotify app token, Bearer token of a webhook
     verify_ssl: bool = True
     events: list[Literal["changes", "security"]] = Field(["changes", "security"], min_length=1)
@@ -135,7 +149,7 @@ class NotifyConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # Address of Labdex itself, for the links in messages.
-    link: str | None = Field(None, pattern=r"^https?://")
+    link: HttpAddress | None = None
     targets: list[NotifyTarget] = Field(default_factory=list)
 
 

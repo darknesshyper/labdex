@@ -212,7 +212,7 @@ export const api = {
     }),
   notifications: () => request<NotifyTarget[]>("/notifications"),
   testNotifications: () =>
-    request<{ name: string; error: string | null }[]>("/notifications/test", { method: "POST" }),
+    request<(NotifyTarget & { error: string | null })[]>("/notifications/test", { method: "POST" }),
   config: () => request<ConfigView>("/config"),
   configSchema: () => request<ConfigSchema>("/config/schema"),
   saveSource: (original: string | null, version: string, draft: SourceDraft) =>

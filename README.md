@@ -249,7 +249,7 @@ notify:
 | `webhook` | Any address; gets a JSON `POST` with `title`, `text`, `scan_id`, `status`, `url`, `changes` and `findings` | Optional, sent as `Authorization: Bearer` |
 
 - Filters per target: `events` (`changes`, `security`; default both), `kinds` (such as `vm`, `lxc`, `container`, `domain`; default all) and `min_severity` of security hints (`low`, `medium`, `high`). `name` is shown instead of the type, `verify_ssl: false` accepts a self-signed certificate.
-- Messages name the entries and the fields that changed, never old or new values. A security hint says what it is about, such as the open port or the image. The first scan sends nothing, since everything would be new.
+- Messages name the entries and the fields that changed, never old or new values. For a list, such as mounts or upstreams, only the list is named. A security hint says what it is about, such as the open port or the image. The first scan sends nothing, since everything would be new.
 - Keep addresses and tokens out of the file with `${VARIABLE}`, as in sources. They are never shown in the UI or the log.
 - **Send test message** on the Sources page (or `POST /api/notifications/test`) checks every target. A target that does not answer is logged and does not stop the scan.
 

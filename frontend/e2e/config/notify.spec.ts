@@ -42,6 +42,12 @@ test.describe('notifications on the sources page', () => {
 		await expect(card.getByRole('listitem').filter({ hasText: 'my hook' })).toContainText('Sent');
 		await expect(card.getByRole('listitem').filter({ hasText: 'ntfy' })).toContainText('Failed: HTTP 403');
 		expect(JSON.parse(received[0]).title).toBe('Labdex: test message');
+		// Results belong to the targets that were tested, also after an edit of the file.
+		const now = await readFile(CONFIG, 'utf8');
+		await writeFile(CONFIG, now.split('\n').filter((line) => !line.includes('my hook')).join('\n'));
+		await card.getByRole('button', { name: 'Send test message' }).click();
+		await expect(card.getByRole('listitem')).toHaveCount(1);
+		await expect(card.getByRole('listitem')).toContainText(/ntfy.*Failed: HTTP 403/s);
 		// The address of a target can be a secret and is not shown.
 		expect(await page.content()).not.toContain('/refused');
 	});

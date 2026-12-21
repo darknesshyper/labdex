@@ -2,25 +2,27 @@
 	import { api, type NotifyTarget } from '#lib/api.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 
-	let targets = $state<NotifyTarget[]>([]);
+	/** `result` once it was tested: null where it worked, otherwise what went wrong. */
+	let targets = $state<(NotifyTarget & { result?: string | null })[]>([]);
+	let loadError = $state('');
 	let error = $state('');
 	let testing = $state(false);
-	/** One result per target, in the order of the targets. */
-	let results = $state<{ error: string | null }[]>([]);
 
 	$effect(() => {
 		api
 			.notifications()
 			.then((list) => (targets = list))
-			.catch((e: Error) => (error = t('notify.load_failed', { error: e.message })));
+			.catch((e: Error) => (loadError = e.message));
 	});
 
 	async function test() {
 		testing = true;
 		error = '';
-		results = [];
+		targets = targets.map((target) => ({ ...target, result: undefined }));
 		try {
-			results = await api.testNotifications();
+			// The answer also names the targets: config.yaml may have changed since the page loaded.
+			targets = (await api.testNotifications()).map(({ error, ...target }) => ({ ...target, result: error }));
+			loadError = '';
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {
@@ -29,7 +31,7 @@
 	}
 </script>
 
-{#if targets.length || error}
+{#if targets.length || error || loadError}
 	<section class="card mt-8" aria-labelledby="notify-title">
 		<div class="flex flex-wrap items-center gap-3">
 			<h2 id="notify-title" class="font-medium">{t('notify.title')}</h2>
@@ -51,10 +53,10 @@
 							{#if target.name !== target.type}{target.type} ·{/if}
 							{target.events.map((e) => t(`notify.event.${e}`)).join(', ')}
 						</span>
-						{#if results[i]}
-							{#if results[i].error}
+						{#if target.result !== undefined}
+							{#if target.result}
 								<span class="text-red-700 dark:text-red-400"
-									>{t('notify.failed', { error: results[i].error })}</span
+									>{t('notify.failed', { error: target.result })}</span
 								>
 							{:else}
 								<span class="text-emerald-700 dark:text-emerald-400">{t('notify.sent')}</span>
@@ -63,6 +65,11 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+		{#if loadError}
+			<p class="mt-2 text-sm break-words text-red-700 dark:text-red-400" role="alert">
+				{t('notify.load_failed', { error: loadError })}
+			</p>
 		{/if}
 		{#if error}<p class="mt-2 text-sm break-words text-red-700 dark:text-red-400" role="alert">{error}</p>{/if}
 	</section>

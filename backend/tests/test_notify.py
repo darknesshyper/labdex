@@ -101,12 +101,31 @@ def test_report_names_fields_but_no_values(session, scan_of):
     assert notify.body(report) == "~ container traefik (image.reference)"
 
 
+def test_items_of_a_list_are_not_named(session, scan_of):
+    scan_of()
+    scan = scan_of()
+    entity = Entity(source="demo", kind="domain", external_id="x", name="app.example.org")
+    session.add(entity)
+    session.flush()
+    diff = {
+        "proxy.upstreams[http://[fd00::5]:8080]": {"old": {}, "new": None},
+        "proxy.upstreams[http://new.example:8080].host": {"old": "a", "new": "b"},
+        "tls.provider": {"old": "a", "new": "b"},
+    }
+    session.add(Change(scan_id=scan.id, entity_id=entity.id, kind="modified", diff=diff))
+    session.commit()
+    [change] = notify.build_report(session, scan, None)["changes"]
+    assert change["fields"] == ["proxy.upstreams", "tls.provider"]
+
+
 def test_only_new_security_hints_are_reported(session, scan_of):
     scan_of()
     first = notify.build_report(session, scan_of(_privileged), None)
     assert [(f["kind"], f["entity"]["name"]) for f in first["findings"]] == [
         ("privileged", "traefik")
     ]
+    # The text says it all; the raw parameters are not part of the message.
+    assert set(first["findings"][0]) == {"severity", "kind", "text", "entity"}
     assert notify.build_report(session, scan_of(_privileged), None)["findings"] == []
 
 
@@ -165,6 +184,8 @@ def test_errors_never_contain_the_address(posts):
     posts.error = None
     posts.status = 404
     assert notify.send(_target(), _report()) == "HTTP 404"
+    posts.status = 304
+    assert notify.send(_target(), _report()) == "HTTP 304"
     posts.status = 302
     assert "redirected" in notify.send(_target(), _report())
     assert posts[-1]["allow_redirects"] is False
@@ -223,6 +244,8 @@ def test_config_is_read_with_secrets_from_the_environment(tmp_path, monkeypatch)
     [
         ("{type: pager, url: 'http://x'}", "targets.0.type"),
         ("{type: ntfy, url: made-up-value}", "targets.0.url"),
+        ("{type: ntfy, url: 'https://'}", "targets.0.url"),
+        ("{type: ntfy, url: 'http://x:made-up-value'}", "targets.0.url"),
         ("{type: ntfy, url: 'http://x', topic: a}", "targets.0.topic"),
         ("{type: gotify, url: 'http://x'}", "gotify needs the token"),
         ("{type: ntfy, url: 'http://x', kinds: [vms]}", "targets.0.kinds.0"),
@@ -252,7 +275,7 @@ def test_api_lists_and_tests_targets_without_addresses(client, tmp_path, monkeyp
     monkeypatch.setattr(settings, "config_file", path)
     r = client.get("/api/notifications")
     assert r.json() == [{"name": "chat", "type": "slack", "events": ["changes", "security"]}]
-    assert client.post("/api/notifications/test").json() == [{"name": "chat", "error": None}]
+    assert client.post("/api/notifications/test").json() == [{**r.json()[0], "error": None}]
     assert "test message" in posts[0]["json"]["text"]
     path.write_text("notify:\n  targets: 5\n")
     assert client.get("/api/notifications").status_code == 400

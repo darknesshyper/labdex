@@ -371,7 +371,7 @@ export interface paths {
         put?: never;
         /**
          * Test Notifications
-         * @description Send a test message to every target. `error` is null where it worked.
+         * @description Send a test message to every target and return them. `error` is null where it worked.
          */
         post: operations["test_notifications_api_notifications_test_post"];
         delete?: never;

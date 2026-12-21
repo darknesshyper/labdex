@@ -2652,7 +2652,7 @@
     },
     "/api/notifications/test": {
       "post": {
-        "description": "Send a test message to every target. `error` is null where it worked.",
+        "description": "Send a test message to every target and return them. `error` is null where it worked.",
         "operationId": "test_notifications_api_notifications_test_post",
         "responses": {
           "200": {

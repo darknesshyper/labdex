@@ -72,7 +72,7 @@ def build_report(session: Session, scan: Scan, link: str | None) -> dict[str, An
         {
             "kind": c.kind,
             "entity": entity({"id": e.id, "kind": e.kind, "name": e.name}),
-            "fields": [mask_url_credentials(f) for f in sorted(c.diff or {})],
+            "fields": _field_names(c.diff or {}),
         }
         for c, e in rows
     ]
@@ -84,10 +84,21 @@ def build_report(session: Session, scan: Scan, link: str | None) -> dict[str, An
         "url": f"{base}/changes/?scan={scan.id}" if base else None,
         "changes": changes,
         "findings": [
-            {**f, "text": mask_url_credentials(f["text"]), "entity": entity(f["entity"])}
+            {
+                "severity": f["severity"],
+                "kind": f["kind"],
+                "text": mask_url_credentials(f["text"]),
+                "entity": entity(f["entity"]),
+            }
             for f in new_findings(session, scan)
         ],
     }
+
+
+def _field_names(diff: dict[str, Any]) -> list[str]:
+    """The changed fields without values. The diff names an item of a list by its path, URL or
+    port, as in `upstreams[http://10.0.0.5:8080].host`, so everything from there on is cut."""
+    return sorted({mask_url_credentials(path.split("[", 1)[0]) for path in diff})
 
 
 def new_findings(session: Session, scan: Scan) -> list[dict[str, Any]]:
@@ -217,11 +228,18 @@ def send(target: NotifyTarget, report: dict[str, Any]) -> str | None:
         return exc.__class__.__name__
     if response.is_redirect:
         return f"HTTP {response.status_code}: redirected, enter the final address"
-    return None if response.ok else f"HTTP {response.status_code}"
+    return None if 200 <= response.status_code < 300 else f"HTTP {response.status_code}"
+
+
+def describe(target: NotifyTarget) -> dict[str, Any]:
+    """What the UI may know about a target: not its address, which is the secret for Discord
+    and Slack."""
+    return {"name": target.label, "type": target.type, "events": target.events}
 
 
 def test_targets(config: NotifyConfig) -> list[dict[str, Any]]:
-    """Send a made-up message to every target and say how it went."""
+    """Send a made-up message to every target and say how it went, next to what was tested:
+    config.yaml may have changed since the page showed the targets."""
     base = config.link.rstrip("/") if config.link else None
     report = {
         "scan_id": None,
@@ -237,4 +255,4 @@ def test_targets(config: NotifyConfig) -> list[dict[str, Any]]:
         "findings": [],
         "test": True,
     }
-    return [{"name": t.label, "error": send(t, report)} for t in config.targets]
+    return [{**describe(t), "error": send(t, report)} for t in config.targets]
