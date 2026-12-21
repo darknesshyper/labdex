@@ -236,6 +236,12 @@ def test_config_errors_say_where_but_not_what(tmp_path, target, message):
     assert message in str(exc.value) and "made-up-value" not in str(exc.value)
 
 
+@pytest.mark.parametrize("section", ["[]", "{targets: {}}", "text", "{targets: ntfy}"])
+def test_a_section_of_the_wrong_form_is_an_error(tmp_path, section):
+    with pytest.raises(ConfigError, match="notify: expected 'targets:'"):
+        _load(tmp_path, f"notify: {section}\n")
+
+
 def test_api_lists_and_tests_targets_without_addresses(client, tmp_path, monkeypatch, posts):
     assert client.get("/api/notifications").json() == []
     path = tmp_path / "config.yaml"

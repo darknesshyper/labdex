@@ -1,7 +1,8 @@
 """Tell the user about changes after a scan (issue #62): ntfy, Gotify, Discord, Slack or a
 plain webhook, set under `notify:` in config.yaml.
 
-Messages name what changed and which fields, never a value: the values stay in Labdex. The
+Messages name what changed and which fields, never the old or new value. A security hint says
+what it is about, such as the open port or the image, in the words of the security page. The
 address of a target can be a secret itself (Discord, Slack), so it is never logged or shown.
 """
 
@@ -41,13 +42,11 @@ def notify_after_scan(
         report = build_report(session, scan, config.link)
         if report is None:
             return
-        jobs = [(t, r) for t in config.targets if (r := for_target(report, t))]
+        if jobs := [(t, r) for t in config.targets if (r := for_target(report, t))]:
+            # In the background: a target that does not answer must not hold up the scan.
+            threading.Thread(target=_send_all, args=(jobs,), daemon=True).start()
     except Exception:
-        log.exception("Could not prepare the notifications")
-        return
-    if jobs:
-        # In the background: a target that does not answer must not hold up the scan.
-        threading.Thread(target=_send_all, args=(jobs,), daemon=True).start()
+        log.exception("Could not send the notifications")
 
 
 def _send_all(jobs: list[tuple[NotifyTarget, dict[str, Any]]]) -> None:
@@ -84,7 +83,10 @@ def build_report(session: Session, scan: Scan, link: str | None) -> dict[str, An
         "status": scan.status,
         "url": f"{base}/changes/?scan={scan.id}" if base else None,
         "changes": changes,
-        "findings": [{**f, "entity": entity(f["entity"])} for f in new_findings(session, scan)],
+        "findings": [
+            {**f, "text": mask_url_credentials(f["text"]), "entity": entity(f["entity"])}
+            for f in new_findings(session, scan)
+        ],
     }
 
 

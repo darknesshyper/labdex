@@ -381,7 +381,7 @@
         "items": {
           "0": "Labdex only needs read access. Use dedicated read-only tokens and users where the source allows it.",
           "1": "Values whose names look like secrets (password, token, key, secret, …) are masked before they are stored, shown or exported. Other environment variables are kept as they are.",
-          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications. Notifications name what changed, never a value."
+          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications. Notifications name what changed, but not the old or new values."
         }
       },
       "tips": {
