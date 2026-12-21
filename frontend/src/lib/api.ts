@@ -84,6 +84,11 @@ export type SetupInfo = {
   error: string | null;
   sources: number;
 };
+export type NotifyTarget = {
+  name: string;
+  type: string;
+  events: ("changes" | "security")[];
+};
 export type ScheduleInfo = { interval_hours: number; next_run: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -202,6 +207,9 @@ export const api = {
     request<SourceTest>(`/sources/${encodeURIComponent(name)}/test`, {
       method: "POST",
     }),
+  notifications: () => request<NotifyTarget[]>("/notifications"),
+  testNotifications: () =>
+    request<{ name: string; error: string | null }[]>("/notifications/test", { method: "POST" }),
   config: () => request<ConfigView>("/config"),
   configSchema: () => request<ConfigSchema>("/config/schema"),
   saveSource: (original: string | null, version: string, draft: SourceDraft) =>

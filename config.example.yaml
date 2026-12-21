@@ -61,6 +61,21 @@ sources:
 #     push: true                  # uses the working copy's remote and SSH key
 #     message: Update homelab documentation
 
+# Optional: a message after every scan that found changes or new security hints.
+# notify:
+#   link: https://labdex.example.org  # address of Labdex, for links in the messages
+#   targets:
+#     - type: ntfy                    # ntfy, gotify, discord, slack or webhook
+#       url: https://ntfy.example.org/labdex
+#       token: ${LABDEX_SECRET_NTFY}  # optional; read from the environment
+#     - type: discord
+#       url: ${LABDEX_SECRET_DISCORD_URL}
+#       events: [security]            # default: changes and security
+#       min_severity: medium          # default: low
+#     - type: webhook
+#       url: http://10.0.10.40:8123/api/webhook/labdex
+#       kinds: [vm, lxc, container]   # default: every kind
+
 # Height of your rack in U, for the Rackula export (default 42).
 # rack:
 #   height: 12

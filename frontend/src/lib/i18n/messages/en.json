@@ -381,7 +381,7 @@
         "items": {
           "0": "Labdex only needs read access. Use dedicated read-only tokens and users where the source allows it.",
           "1": "Values whose names look like secrets (password, token, key, secret, …) are masked before they are stored, shown or exported. Other environment variables are kept as they are.",
-          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export."
+          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications. Notifications name what changed, never a value."
         }
       },
       "tips": {
@@ -389,7 +389,8 @@
         "items": {
           "0": "Notes on an entry are kept across scans, also when the entry disappears for a while.",
           "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
-          "2": "Language and light or dark mode are switched in the header and remembered in your browser."
+          "2": "Language and light or dark mode are switched in the header and remembered in your browser.",
+          "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml."
         }
       }
     },
@@ -568,5 +569,18 @@
     "more": "and {count} more matches",
     "load_failed": "Search failed: {error}",
     "field_note": "Note"
+  },
+  "notify": {
+    "title": "Notifications",
+    "intro": "After a scan, Labdex sends what changed to these targets from config.yaml.",
+    "event": {
+      "changes": "changes",
+      "security": "new security hints"
+    },
+    "test": "Send test message",
+    "testing": "Sending…",
+    "sent": "Sent",
+    "failed": "Failed: {error}",
+    "load_failed": "Could not read the notification settings: {error}"
   }
 }

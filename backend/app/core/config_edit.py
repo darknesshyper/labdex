@@ -531,6 +531,7 @@ def _validate(text: str, path: Path) -> None:
             s.load_sources()
             s.load_export()
             s.load_rack()
+            s.load_notify()
         except ConfigError as exc:
             raise EditError(str(exc).replace(str(trial), path.name)) from None
 

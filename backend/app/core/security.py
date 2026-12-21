@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.inventory import latest_scan
 from app.core.kinds import parse_published
-from app.models import Entity, EntitySnapshot, Relation
+from app.models import Entity, EntitySnapshot, Relation, Scan
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 DOCKER_SOCKETS = ("/var/run/docker.sock", "/run/docker.sock")
@@ -123,8 +123,11 @@ def container_findings(
     return found
 
 
-def security_findings(session: Session, entity_id: int | None = None) -> list[dict[str, Any]]:
-    scan = latest_scan(session)
+def security_findings(
+    session: Session, entity_id: int | None = None, scan: Scan | None = None
+) -> list[dict[str, Any]]:
+    """Hints from a scan, the latest one unless given."""
+    scan = scan or latest_scan(session)
     if scan is None:
         return []
     now = scan.started_at if scan.started_at.tzinfo else scan.started_at.replace(tzinfo=UTC)

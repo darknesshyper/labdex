@@ -7,6 +7,9 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Notifications after a scan with changes or new security hints, to ntfy, Gotify, Discord, Slack or a webhook, set under `notify:` in `config.yaml` (#62).
+
 ## [0.2.0] - 2026-12-20
 
 ### Security

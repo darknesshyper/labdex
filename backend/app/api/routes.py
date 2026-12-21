@@ -8,12 +8,13 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, func, select
 
 from app.api import schemas
-from app.config import ConfigError, settings
+from app.config import ConfigError, NotifyConfig, settings
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
 from app.core.inventory import Inventory, latest_scan_id
 from app.core.network import network_overview
+from app.core.notify import test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import storage_info
@@ -220,6 +221,31 @@ def test_one_source(name: str) -> dict[str, Any]:
     if source is None:
         raise HTTPException(404, "No such source")
     return test_source(source)
+
+
+@router.get("/notifications")
+def list_notifications() -> list[dict[str, Any]]:
+    """Targets under `notify:` in config.yaml (issue #62). Addresses are never returned: for
+    Discord and Slack they are the secret."""
+    config = _notify_config()
+    return [
+        {"name": t.label, "type": t.type, "events": t.events}
+        for t in (config.targets if config else [])
+    ]
+
+
+@router.post("/notifications/test")
+def test_notifications() -> list[dict[str, Any]]:
+    """Send a test message to every target. `error` is null where it worked."""
+    config = _notify_config()
+    return test_targets(config) if config else []
+
+
+def _notify_config() -> NotifyConfig | None:
+    try:
+        return settings.load_notify()
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
 
 
 @router.get("/setup")

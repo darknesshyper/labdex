@@ -8,6 +8,7 @@
 		type SourceTest
 	} from '#lib/api.js';
 	import ConfigSections from '#lib/components/ConfigSections.svelte';
+	import Notifications from '#lib/components/Notifications.svelte';
 	import SourceForm from '#lib/components/SourceForm.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 
@@ -317,3 +318,5 @@
 {#if config?.editable}
 	<ConfigSections {config} onsaved={(v) => (config = { ...config, ...v })} />
 {/if}
+
+<Notifications />

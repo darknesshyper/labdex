@@ -224,6 +224,35 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 - **After every scan:** set `export.dir` in `config.yaml`. Use an empty folder (or a subfolder of your docs repository): Labdex only writes, replaces and removes files it wrote itself (listed in `.labdex-export`), and stops with an error if a file it would write already exists without being its own.
 - **Git:** clone your docs repository first (e.g. `git clone git@github.com:you/homelab-docs.git /path/to/data/docs-repo`), point `export.dir` to a subfolder of it (`/data/docs-repo/homelab`), then set `export.git.commit` and `export.git.push`. Labdex runs `git add`, `git commit` and `git push` in it, committing only the files of the export (other changes in the repository stay out of the commit), and uses the working copy's own remote, identity and credentials; mount an SSH key and a `known_hosts` file for the `labdex` user, or use an HTTPS remote with a credential helper. Labdex never stores Git credentials. A failed push is logged and does not stop scanning.
 
+### Notifications
+
+After a scan that found changes or new security hints, Labdex can send a short message. Add the targets under `notify:` in `config.yaml`:
+
+```yaml
+notify:
+  link: https://labdex.example.org   # address of Labdex, for links in the messages
+  targets:
+    - type: ntfy
+      url: https://ntfy.example.org/labdex   # server and topic
+      token: ${LABDEX_SECRET_NTFY}           # optional
+    - type: discord
+      url: ${LABDEX_SECRET_DISCORD_URL}
+      events: [security]
+      min_severity: medium
+```
+
+| `type` | `url` | `token` |
+| --- | --- | --- |
+| `ntfy` | Server and topic | Access token, if the topic needs one |
+| `gotify` | Server, without `/message` | Token of a Gotify application (required) |
+| `discord`, `slack` | The webhook address from the channel settings; also for services that accept the same format | – |
+| `webhook` | Any address; gets a JSON `POST` with `title`, `text`, `scan_id`, `status`, `url`, `changes` and `findings` | Optional, sent as `Authorization: Bearer` |
+
+- Filters per target: `events` (`changes`, `security`; default both), `kinds` (such as `vm`, `lxc`, `container`, `domain`; default all) and `min_severity` of security hints (`low`, `medium`, `high`). `name` is shown instead of the type, `verify_ssl: false` accepts a self-signed certificate.
+- Messages name the entries and the fields that changed, never old or new values. The first scan sends nothing, since everything would be new.
+- Keep addresses and tokens out of the file with `${VARIABLE}`, as in sources. They are never shown in the UI or the log.
+- **Send test message** on the Sources page (or `POST /api/notifications/test`) checks every target. A target that does not answer is logged and does not stop the scan.
+
 ### Rack layout for Rackula
 
 "Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes, OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
@@ -263,7 +292,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 - Read-only everywhere: PVEAuditor role, socket proxy without POST, view-only proxy accounts, only GET requests.
 - Values of variables that look like secrets (`*PASSWORD*`, `*TOKEN*`, `*KEY*`, …) are masked before they are stored.
-- No telemetry. Everything stays on your machine.
+- No telemetry. Everything stays on your machine, except what you send out yourself with the Git export or notifications.
 
 ### Security hints
 
@@ -279,7 +308,7 @@ Ports 80 and 443 are not reported, since that is usually the proxy itself. Ports
 
 ## Roadmap
 
-Next up after the first release: [Proxmox Backup Server](https://github.com/darknesshyper/labdex/issues/60), [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s), [notifications on changes](https://github.com/darknesshyper/labdex/issues/62), [read-only API tokens](https://github.com/darknesshyper/labdex/issues/63), [search](https://github.com/darknesshyper/labdex/issues/64) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
+Next up after the first release: [Proxmox Backup Server](https://github.com/darknesshyper/labdex/issues/60), [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s), [read-only API tokens](https://github.com/darknesshyper/labdex/issues/63), [search](https://github.com/darknesshyper/labdex/issues/64) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
 
 ## Development
 

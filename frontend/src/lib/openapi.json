@@ -2582,6 +2582,54 @@
         "summary": "Network"
       }
     },
+    "/api/notifications": {
+      "get": {
+        "description": "Targets under `notify:` in config.yaml (issue #62). Addresses are never returned: for\nDiscord and Slack they are the secret.",
+        "operationId": "list_notifications_api_notifications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Notifications Api Notifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Notifications"
+      }
+    },
+    "/api/notifications/test": {
+      "post": {
+        "description": "Send a test message to every target. `error` is null where it worked.",
+        "operationId": "test_notifications_api_notifications_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Test Notifications Api Notifications Test Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Test Notifications"
+      }
+    },
     "/api/runbooks": {
       "get": {
         "operationId": "list_runbooks_api_runbooks_get",

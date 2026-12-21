@@ -381,7 +381,7 @@
         "items": {
           "0": "Labdex braucht nur Lesezugriff. Nutze eigene Tokens und Benutzer, die nur lesen dürfen, wo die Quelle das erlaubt.",
           "1": "Werte, deren Namen nach einem Secret aussehen (Passwort, Token, Key, Secret, …), werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden. Andere Umgebungsvariablen bleiben, wie sie sind.",
-          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export ein."
+          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein. Benachrichtigungen nennen, was sich geändert hat, aber nie einen Wert."
         }
       },
       "tips": {
@@ -389,7 +389,8 @@
         "items": {
           "0": "Notizen an einem Eintrag bleiben über Scans hinweg erhalten, auch wenn der Eintrag eine Weile verschwindet.",
           "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
-          "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl."
+          "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
+          "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml."
         }
       }
     },
@@ -568,5 +569,18 @@
     "more": "und {count} weitere Treffer",
     "load_failed": "Suche fehlgeschlagen: {error}",
     "field_note": "Notiz"
+  },
+  "notify": {
+    "title": "Benachrichtigungen",
+    "intro": "Nach einem Scan schickt Labdex die Änderungen an diese Ziele aus config.yaml.",
+    "event": {
+      "changes": "Änderungen",
+      "security": "neue Sicherheitshinweise"
+    },
+    "test": "Testnachricht senden",
+    "testing": "Sendet…",
+    "sent": "Gesendet",
+    "failed": "Fehlgeschlagen: {error}",
+    "load_failed": "Die Einstellungen für Benachrichtigungen konnten nicht gelesen werden: {error}"
   }
 }

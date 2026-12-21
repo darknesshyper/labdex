@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.kinds import Kind
 
 
 class ConfigError(ValueError):
@@ -30,28 +32,31 @@ SECRET_ENV_PREFIX = "LABDEX_SECRET_"
 SECRET_OPTION = re.compile(r"pass|secret|token_value|api_?key|token$", re.IGNORECASE)
 
 
-def expand_env(options: dict[str, Any], where: str) -> dict[str, Any]:
+def expand_env(
+    options: dict[str, Any], where: str, prefix: str = "options.", also: tuple[str, ...] = ()
+) -> dict[str, Any]:
     """Replace secret option values written as ${VAR} with that environment variable (#119).
 
     Only secret options are expanded: a variable in a plain option would end up in the
     database and the UI. Labdex's own LABDEX_* variables (the login password among them) are
-    never handed to a source, except LABDEX_SECRET_*, which exist for this."""
+    never handed to a source, except LABDEX_SECRET_*, which exist for this. `also` names more
+    keys that hold a secret; `prefix` is where the keys sit, for the messages."""
     out = {}
     for key, value in options.items():
         m = _ENV_REF.match(value) if isinstance(value, str) else None
         if m:
             var = m.group(1)
-            if not SECRET_OPTION.search(str(key)):
+            if not SECRET_OPTION.search(str(key)) and key not in also:
                 raise ConfigError(
-                    f"{where}: options.{key}: ${{...}} is only allowed in password and token options"
+                    f"{where}: {prefix}{key}: ${{...}} is only allowed in password and token options"
                 )
             if var.upper().startswith("LABDEX_") and not var.startswith(SECRET_ENV_PREFIX):
                 raise ConfigError(
-                    f"{where}: options.{key}: LABDEX_* variables cannot be used in a source"
+                    f"{where}: {prefix}{key}: LABDEX_* variables cannot be used in a source"
                     f" (except {SECRET_ENV_PREFIX}*)"
                 )
             if var not in os.environ:
-                raise ConfigError(f"{where}: options.{key}: environment variable {var} is not set")
+                raise ConfigError(f"{where}: {prefix}{key}: environment variable {var} is not set")
             value = os.environ[var]
         out[key] = value
     return out
@@ -98,6 +103,40 @@ class RackConfig(BaseModel):
     """Your rack, for the Rackula export (issue #15)."""
 
     height: int = Field(42, ge=1, le=100)
+
+
+class NotifyTarget(BaseModel):
+    """Where a message about changes goes after a scan (issue #62)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["ntfy", "gotify", "discord", "slack", "webhook"]
+    name: str | None = None
+    # With the ntfy topic; for Discord and Slack the address is the secret itself.
+    url: str = Field(pattern=r"^https?://")
+    token: str | None = None  # ntfy access token, Gotify app token, Bearer token of a webhook
+    verify_ssl: bool = True
+    events: list[Literal["changes", "security"]] = Field(["changes", "security"], min_length=1)
+    kinds: list[Kind] = Field(default_factory=list)  # empty: every kind
+    min_severity: Literal["low", "medium", "high"] = "low"  # of security hints
+
+    @model_validator(mode="after")
+    def _needs_token(self) -> NotifyTarget:
+        if self.type == "gotify" and not self.token:
+            raise ValueError("gotify needs the token of an application")
+        return self
+
+    @property
+    def label(self) -> str:
+        return self.name or self.type
+
+
+class NotifyConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Address of Labdex itself, for the links in messages.
+    link: str | None = Field(None, pattern=r"^https?://")
+    targets: list[NotifyTarget] = Field(default_factory=list)
 
 
 class Settings(BaseSettings):
@@ -201,6 +240,22 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: 'rack' must be a mapping") from None
         except ValidationError as exc:
             raise ConfigError(f"{self.config_file}: rack: {_fields(exc)}") from None
+
+    def load_notify(self) -> NotifyConfig | None:
+        raw = None if self.demo else self._raw_config().get("notify")
+        if not raw:
+            return None
+        where = f"{self.config_file}: notify"
+        if not isinstance(raw, dict) or not isinstance(raw.get("targets") or [], list):
+            raise ConfigError(f"{where}: expected 'targets:' with a list (entries start with -)")
+        targets = [
+            expand_env(t, where, f"targets.{i}.", also=("url",)) if isinstance(t, dict) else t
+            for i, t in enumerate(raw.get("targets") or [])
+        ]
+        try:
+            return NotifyConfig.model_validate({**raw, "targets": targets})
+        except ValidationError as exc:
+            raise ConfigError(f"{where}: {_fields(exc)}") from None
 
     @property
     def config_editable(self) -> bool:
