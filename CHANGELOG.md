@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Keyboard users can skip the header and jump straight to the main content (#156).
 - Compare any two scans on the changes page, or with `GET /api/changes?from=&to=` (#99).
 
 ### Changed

@@ -1,5 +1,20 @@
 import { expect, test } from '../fixtures';
 
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`keyboard users can skip the header in ${colorScheme} mode`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		await page.goto('/');
+		const skip = page.getByRole('link', { name: 'Skip to content' });
+		await expect(skip).toBeAttached();
+		await page.keyboard.press('Tab');
+		await expect(skip).toBeFocused();
+		await expect(skip).toBeInViewport();
+		await expect(skip).toHaveCSS('clip', 'auto');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('main')).toBeFocused();
+	});
+}
+
 const pages = [
 	{ nav: 'Topology', path: '/topology/', heading: 'Topology' },
 	{ nav: 'Network', path: '/network/', heading: 'Network' },

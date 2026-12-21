@@ -93,6 +93,11 @@
 </svelte:head>
 
 <div class="min-h-screen bg-bg text-fg">
+	<a
+		href="#main-content"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-bg focus:px-4 focus:py-2 focus:text-fg focus:ring-2"
+		>{t('nav.skip_to_content')}</a
+	>
 	<header class="sticky top-0 z-10 border-b border-line bg-bg/85 backdrop-blur">
 		<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
 			<a href="/" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
@@ -182,7 +187,7 @@
 			</div>
 		</div>
 	</header>
-	<main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+	<main id="main-content" tabindex="-1" class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
 		{#if auth?.mode === 'proxy' && auth.user === null}
 			<p
 				class="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
