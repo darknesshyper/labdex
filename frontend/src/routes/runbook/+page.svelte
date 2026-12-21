@@ -127,7 +127,9 @@
 					{#each [{ label: 'runbook.guest_needs_storage', rows: g.needs?.storages ?? [] }, { label: 'runbook.guest_needs_bridges', rows: g.needs?.bridges ?? [] }] as { label, rows } (label)}
 						{#if rows.length}
 							<h3 class={sub}>{t(label)}</h3>
-							<div class="overflow-x-auto">
+							<!-- Focusable, so that it can be scrolled with the keyboard. -->
+							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+							<div class="overflow-x-auto" tabindex="0" role="region" aria-label={t(label)}>
 								<table class="w-full text-left font-mono text-xs">
 									<thead class="text-subtle">
 										<tr>
@@ -140,7 +142,7 @@
 										{#each rows as row (row.name)}
 											<tr>
 												{#each Object.entries(row) as [col, cell] (col)}
-													<td class="pr-4">{formatValue(col, cell)}</td>
+													<td class="pr-4 break-words">{formatValue(col, cell)}</td>
 												{/each}
 											</tr>
 										{/each}

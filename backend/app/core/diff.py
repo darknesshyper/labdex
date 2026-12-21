@@ -9,7 +9,8 @@ from typing import Any
 ITEM_KEYS = ("path", "name", "target", "url", "port")
 
 # Readings that differ in every scan, such as how full a storage is. They are stored and shown,
-# but are not a change of the homelab.
+# but are not a change of the homelab. `total_gb` is one of them: on ZFS the size of a storage is
+# used plus free space, which moves whenever anything else on the pool grows.
 VOLATILE_KEYS = frozenset({"used_gb", "total_gb"})
 
 
