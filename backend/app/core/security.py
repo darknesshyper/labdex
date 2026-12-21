@@ -173,7 +173,12 @@ def _guest_findings(
         backups.incomplete = backups.incomplete or unread
         jobs = inv.attrs(guest_id).get("backup_jobs") or []
         storage = next(
-            (str(j.get("storage")) for j in jobs if j.get("enabled") and j.get("certain")), None
+            (
+                str(j["storage"])
+                for j in jobs
+                if j.get("enabled") and j.get("certain") and j.get("storage")
+            ),
+            None,
         )
         guest = inv.entities[guest_id]
         result += [

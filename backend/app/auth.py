@@ -8,6 +8,8 @@ Three modes, set with LABDEX_AUTH:
 - ``proxy``: a reverse proxy with forward auth (Authelia, Authentik, ...) logs the user in and
   passes the user name in a header (default ``Remote-User``).
 
+With a login, scripts can read with an API token instead of a session (see app/tokens.py).
+
 Run ``python -m app.auth`` to turn a password into a hash for LABDEX_PASSWORD_HASH.
 """
 
@@ -29,9 +31,11 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
+from app import tokens
 from app.config import settings
 
 log = logging.getLogger(__name__)
@@ -127,7 +131,9 @@ def _password_mark() -> str:
 
 def make_session(user: str = "admin") -> str:
     expires = int(time.time()) + SESSION_DAYS * 86400
-    payload = f"{user}|{expires}|{_password_mark()}"
+    # The random part makes every login its own session: without it, two logins in the same
+    # second share a cookie, and logging out of one ends the other.
+    payload = f"{secrets.token_hex(8)}|{user}|{expires}|{_password_mark()}"
     return f"{_b64(payload.encode())}.{_sign(payload)}"
 
 
@@ -145,7 +151,7 @@ def read_session(token: str | None) -> str | None:
         return None
     if not hmac.compare_digest(mark, _password_mark()) or _is_revoked(token):
         return None
-    return user
+    return user.rsplit("|", 1)[-1]  # cookies from older versions have no random part
 
 
 # --- Logged-out sessions ---------------------------------------------------------------------
@@ -350,6 +356,11 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if settings.auth == "none" or path in PUBLIC_PATHS:
             return await call_next(request)
         if current_user(request) is None:
+            token = tokens.bearer(request)
+            if token and await run_in_threadpool(tokens.is_valid, token):
+                if request.method in SAFE_METHODS and tokens.may_read(path):
+                    return await call_next(request)
+                return JSONResponse({"detail": "Not allowed with an API token"}, status_code=403)
             return JSONResponse({"detail": "Not logged in", "mode": settings.auth}, status_code=401)
         return await call_next(request)
 

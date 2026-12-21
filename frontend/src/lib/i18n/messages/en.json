@@ -440,7 +440,8 @@
           "0": "Notes on an entry are kept across scans, also when the entry disappears for a while.",
           "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
           "2": "Language and light or dark mode are switched in the header and remembered in your browser.",
-          "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml."
+          "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml.",
+          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page."
         }
       }
     },
@@ -642,5 +643,22 @@
     "ok": "verified",
     "failed": "verification failed",
     "unverified": "not verified"
+  },
+  "tokens": {
+    "title": "API tokens",
+    "intro": "Let scripts and tools such as Home Assistant read Labdex without a login. A token can only read, never change anything, and does not see the settings in config.yaml.",
+    "name": "Name of the new token",
+    "name_example": "e.g. Home Assistant",
+    "create": "Create token",
+    "token": "Token",
+    "created": "Token for {name}. Copy it now, Labdex will not show it again.",
+    "hide": "Done",
+    "created_at": "created {date}",
+    "last_used": "last used {date}",
+    "never_used": "never used",
+    "revoke": "Revoke",
+    "revoke_name": "Revoke {name}",
+    "revoke_confirm": "Really revoke?",
+    "env": "One more token is set with LABDEX_API_TOKEN."
   }
 }
