@@ -158,7 +158,9 @@
 								{:else if field === 'custom_rules' && typeof value === 'string'}
 									<CodeBlock code={value} />
 								{:else if isTable(value)}
-									<div class="overflow-x-auto">
+									<!-- Focusable, so that it can be scrolled with the keyboard. -->
+									<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+									<div class="overflow-x-auto" tabindex="0" role="region" aria-label={label(field)}>
 									<table class="w-full text-left font-mono text-xs">
 										<thead class="text-subtle">
 											<tr>
