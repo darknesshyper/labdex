@@ -44,6 +44,8 @@ COOKIE = "labdex_session"
 CSRF_HEADER = "X-Labdex-CSRF"
 SESSION_DAYS = 14
 PUBLIC_PATHS = {"/api/health", "/api/auth/me", "/api/auth/login", "/api/auth/logout"}
+# Checks its own token and never looks at the session, so it needs no CSRF header either.
+HOOK_PATH = "/api/hooks/scan"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 # scrypt cost: ~50 ms and 16 MiB per check on a small server.
@@ -350,6 +352,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             return JSONResponse({"detail": "Host not allowed (LABDEX_ALLOWED_HOSTS)"}, 400)
         path = request.url.path
         if not path.startswith("/api/"):
+            return await call_next(request)
+        if path == HOOK_PATH:
             return await call_next(request)
         if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != "1":
             return JSONResponse({"detail": "Missing CSRF header"}, status_code=403)

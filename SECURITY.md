@@ -34,6 +34,8 @@ waiting for backports.
   `python -m app.auth`) rather than a plain `LABDEX_PASSWORD`. Labdex keeps only a random
   session key on disk (`session.key`, mode 0600).
 - **API tokens:** only a SHA-256 hash of each token, its name, and when it was created and last used.
+- **Scan hook:** `LABDEX_SCAN_HOOK_TOKEN` is only read from the environment. It can start a scan,
+  at most one per minute, and read nothing.
 
 ## Hardening tips
 

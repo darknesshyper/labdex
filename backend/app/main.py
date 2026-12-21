@@ -11,6 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
 from app.api.config_routes import router as config_router
+from app.api.hook_routes import check_hook_token
+from app.api.hook_routes import router as hook_router
 from app.api.routes import router
 from app.auth import AuthMiddleware, startup_warnings
 from app.auth import router as auth_router
@@ -46,6 +48,7 @@ async def lifespan(app: FastAPI):
         # Fail closed: a login mode without a password must not start unprotected.
         raise RuntimeError("LABDEX_AUTH=password needs LABDEX_PASSWORD_HASH or LABDEX_PASSWORD")
     check_env_token()
+    check_hook_token()
     startup_warnings()
     try:
         init_db()
@@ -91,6 +94,7 @@ def api_docs() -> HTMLResponse:
 app.include_router(auth_router)
 app.include_router(tokens_router)
 app.include_router(config_router)
+app.include_router(hook_router)
 app.include_router(router)
 
 static_dir = settings.static_dir or Path(__file__).resolve().parents[2] / "frontend" / "build"

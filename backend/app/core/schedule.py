@@ -46,6 +46,13 @@ class Schedule:
         session.commit()
         self._apply(hours)
 
+    def run_now(self) -> None:
+        """One extra run in the background; the interval stays as it is."""
+        # No grace time: a busy server may start it late, but must not drop it.
+        self.scheduler.add_job(
+            self.job, id="scan-now", replace_existing=True, misfire_grace_time=None
+        )
+
     def next_run(self) -> datetime | None:
         job = self.scheduler.get_job(JOB_ID) if self.scheduler.running else None
         return job.next_run_time if job else None

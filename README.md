@@ -62,6 +62,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
 | `LABDEX_API_TOKEN` | none | A read-only API token for scripts, see [API tokens](#api-tokens) |
+| `LABDEX_SCAN_HOOK_TOKEN` | none | Lets other tools start a scan, see [Start a scan from outside](#start-a-scan-from-outside) |
 | `LABDEX_CONFIG_EDIT` | off | `true` allows editing `config.yaml` on the sources page without a login (with a login it is always on) |
 | `LABDEX_ALLOWED_HOSTS` | any | Host names Labdex answers to, comma-separated (`labdex.home.lan,*.example.org`). Set it to stop web pages from reaching Labdex through DNS rebinding; `localhost` always works |
 
@@ -304,6 +305,37 @@ rest:
     sensor:
       - name: Labdex security hints
         value_template: "{{ value_json | length }}"
+```
+
+## Start a scan from outside
+
+A webhook starts a scan right after something changed, for example after a deployment. Set `LABDEX_SCAN_HOOK_TOKEN` to at least 32 characters (`openssl rand -hex 32`) and call:
+
+```sh
+curl -fsS -X POST -H "Authorization: Bearer $LABDEX_SCAN_HOOK_TOKEN" https://labdex.home.lan/api/hooks/scan
+```
+
+- The scan runs in the background: the answer `{"status":"started"}` comes right away, the result is on the changes page.
+- If a scan is already running, the answer is `{"status":"already_running"}` and no second one starts. That scan may have read a source before your change.
+- The hook starts at most one scan per minute; earlier calls get status 429 with `Retry-After`.
+- The token can do nothing else, not even read the inventory. It is separate from the login and works without one too.
+- With forward auth, let this path through your proxy without a login.
+
+**GitHub Actions**, as the last step of a deployment. The runner must reach Labdex, so use a self-hosted runner or a VPN:
+
+```yaml
+- name: Update the Labdex documentation
+  run: curl -fsS -X POST -H "Authorization: Bearer $TOKEN" https://labdex.home.lan/api/hooks/scan
+  env:
+    TOKEN: ${{ secrets.LABDEX_SCAN_HOOK_TOKEN }}
+```
+
+**Watchtower** calls the hook through its notifications (add `&disabletls=yes` if Labdex has no HTTPS). It also sends one when it starts:
+
+```yaml
+environment:
+  WATCHTOWER_NOTIFICATIONS: shoutrrr
+  WATCHTOWER_NOTIFICATION_URL: "generic://labdex.home.lan/api/hooks/scan?@authorization=Bearer%20YOUR_TOKEN"
 ```
 
 ## Upgrading
