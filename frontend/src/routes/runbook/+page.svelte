@@ -25,10 +25,13 @@
 	// One change at a time: each answer is the whole runbook, so an older answer arriving
 	// late must not overwrite a newer one.
 	let queue: Promise<unknown> = Promise.resolve();
-	function mutate(change: () => Promise<Runbook>) {
-		const next = queue.then(change).then(
+	// The change and its answer belong to the runbook on screen now, also if another one is
+	// opened before they are done.
+	function mutate(change: (host: number) => Promise<Runbook>) {
+		const host = id;
+		const next = queue.then(() => change(host)).then(
 			(b) => {
-				runbook.data = b;
+				if (host === id) runbook.data = b;
 			},
 			(e) => {
 				error = String(e);
@@ -39,17 +42,17 @@
 	}
 
 	const toggle = (task: RunbookTask) =>
-		mutate(() => api.saveTask(id, { key: task.key, done: !task.done }));
+		mutate((host) => api.saveTask(host, { key: task.key, done: !task.done }));
 
 	async function add(event: SubmitEvent) {
 		event.preventDefault();
 		const text = newTask.trim();
 		if (!text) return;
 		newTask = '';
-		await mutate(() => api.saveTask(id, { text, done: false }));
+		await mutate((host) => api.saveTask(host, { text, done: false }));
 	}
 
-	const remove = (task: RunbookTask) => mutate(() => api.deleteTask(id, task.key));
+	const remove = (task: RunbookTask) => mutate((host) => api.deleteTask(host, task.key));
 
 	const card = 'card';
 	const heading = 'card-title';

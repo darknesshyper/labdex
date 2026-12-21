@@ -27,7 +27,21 @@
 
 	const loadScans = () => api.scans(requested).then((s) => (scans = s));
 	$effect(() => {
-		loadScans().catch((e: Error) => (loadError = e));
+		// Drop a late answer, or a late error, for a ?scan= that is no longer in the address.
+		let current = true;
+		api
+			.scans(requested)
+			.then((s) => {
+				if (!current) return;
+				scans = s;
+				loadError = null;
+			})
+			.catch((e: Error) => {
+				if (current) loadError = e;
+			});
+		return () => {
+			current = false;
+		};
 	});
 	$effect(() => {
 		api
