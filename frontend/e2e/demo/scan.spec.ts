@@ -61,4 +61,23 @@ test.describe('sources, scans and changes', () => {
 		await expect(page.getByRole('alert')).toBeVisible();
 		await expect(page.getByText(/differences between/)).toBeHidden();
 	});
+
+	test('changed, new and removed files show their lines', async ({ page }) => {
+		// The demo homelab never changes between scans, so the answer is made up here.
+		const entity = { id: 1, kind: 'compose_project', name: 'media' };
+		const diff = {
+			'files[/srv/media/compose.yaml].content': {
+				old: 'a: 1\nb: 2\n',
+				new: 'a: 1\nb: 3\n',
+				lines: ['@@ -1,2 +1,2 @@', ' a: 1', '-b: 2', '+b: 3']
+			},
+			'files[/srv/media/new.yaml]': { old: null, new: { path: '/srv/media/new.yaml', content: 'x: 1\ny: 2\n' } },
+			'files[/srv/media/old.yaml]': { old: { path: '/srv/media/old.yaml', content: 'z: 1\n' }, new: null }
+		};
+		await page.route('**/api/changes?*', (r) => r.fulfill({ json: [{ kind: 'modified', diff, entity }] }));
+		await page.goto('/changes/');
+		for (const line of ['-b: 2', '+b: 3', '+x: 1', '+y: 2', '-z: 1']) {
+			await expect(page.getByText(line, { exact: true })).toBeVisible();
+		}
+	});
 });

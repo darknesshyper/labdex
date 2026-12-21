@@ -10,6 +10,9 @@ All notable changes to Labdex are listed here. The format follows
 ### Added
 - Compare any two scans on the changes page, or with `GET /api/changes?from=&to=` (#99).
 
+### Changed
+- A Compose or unit file that is new or gone shows its lines in the changes view, like a changed one (#90).
+
 ### Fixed
 - An unknown entry or runbook id, or a failed request, shows a message instead of an empty page (#136).
 
