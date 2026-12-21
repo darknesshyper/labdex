@@ -3,6 +3,7 @@
 	import { api, type EntityDetail, type FieldDiff } from '#lib/api.js';
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import FindingList from '#lib/components/FindingList.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import DiffView from '#lib/components/DiffView.svelte';
@@ -16,19 +17,18 @@
 		relationLabel,
 		sectionLabel
 	} from '#lib/format.js';
+	import { load } from '#lib/load.svelte.js';
 
 	type Row = Record<string, unknown>;
 
 	const id = $derived(Number(page.url.searchParams.get('id')));
-	let detail = $state<EntityDetail | null>(null);
+	const entity = load(() => api.entity(id));
+	const detail = $derived(entity.data);
 	let note = $state('');
 	let saved = $state(false);
 
 	$effect(() => {
-		api.entity(id).then((d) => {
-			detail = d;
-			note = d.note;
-		});
+		note = detail?.note ?? '';
 	});
 
 	async function save() {
@@ -103,8 +103,17 @@
 	{/if}
 {/snippet}
 
-
-{#if detail}
+{#if entity.error}
+	<LoadError
+		error={entity.error}
+		missing={{
+			title: t('entity.not_found'),
+			text: t('entity.not_found_text'),
+			href: '/',
+			back: t('entity.to_inventory')
+		}}
+	/>
+{:else if detail}
 	<p class="flex items-center gap-1.5 text-sm text-muted">
 		<KindIcon kind={detail.entity.kind} size={14} />
 		{kindLabel(detail.entity.kind)}

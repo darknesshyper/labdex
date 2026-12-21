@@ -16,12 +16,12 @@
 		const content = (v as { content?: unknown } | null)?.content;
 		return typeof content === 'string' ? content : null;
 	};
-	/** Lines of a changed file. A file that is new or gone shows all its lines as + or -. */
+	/** Lines of a changed file. A file that is new or gone shows all its lines as + or - (an empty one has none). */
 	const fileLines = (d: FieldDiff): string[] | null => {
 		if (d.lines) return d.lines;
 		const [text, sign] =
 			d.old == null ? [fileText(d.new), '+'] : d.new == null ? [fileText(d.old), '-'] : [null, ''];
-		return text === null ? null : text.replace(/\n$/, '').split('\n').map((l) => sign + l);
+		return !text ? null : text.replace(/\n$/, '').split('\n').map((l) => sign + l);
 	};
 	const lineClass = (line: string) =>
 		line.startsWith('+')
