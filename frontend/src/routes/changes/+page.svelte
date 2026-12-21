@@ -3,13 +3,15 @@
 	import { goto } from '$app/navigation';
 	import { api, ApiError, type Change, type Scan, type ScheduleInfo, type StorageInfo } from '#lib/api.js';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import DiffView from '#lib/components/DiffView.svelte';
 
 	let scans = $state<Scan[]>([]);
 	let changes = $state<Change[]>([]);
 	/** The two scans `changes` belongs to, when it is a comparison. */
 	let compared = $state<{ from: number; to: number } | null>(null);
-	let changesError = $state('');
+	let changesError = $state<Error | null>(null);
+	let loadError = $state<Error | null>(null);
 	let scanning = $state(false);
 	let scanError = $state('');
 	let schedule = $state<ScheduleInfo | null>(null);
@@ -31,16 +33,33 @@
 	const older = $derived(scans.filter((s) => selected && s.id < selected.id && s.finished_at));
 	const from = $derived(older.find((s) => s.id === requestedFrom) ?? null);
 
-	const loadScans = () =>
-		api.scans([requested, requestedFrom].filter((id) => id !== null)).then((s) => (scans = s));
+	const ids = () => [requested, requestedFrom].filter((id) => id !== null);
+	const loadScans = () => api.scans(ids()).then((s) => (scans = s));
 	$effect(() => {
-		loadScans();
+		// Drop a late answer, or a late error, for scans that are no longer in the address.
+		let current = true;
+		api
+			.scans(ids())
+			.then((s) => {
+				if (!current) return;
+				scans = s;
+				loadError = null;
+			})
+			.catch((e: Error) => {
+				if (current) loadError = e;
+			});
+		return () => {
+			current = false;
+		};
 	});
 	$effect(() => {
-		api.schedule().then((s) => {
-			schedule = s;
-			interval = s.interval_hours;
-		});
+		api
+			.schedule()
+			.then((s) => {
+				schedule = s;
+				interval = s.interval_hours;
+			})
+			.catch((e: Error) => (error = e.message));
 	});
 	$effect(() => {
 		const id = selected?.id;
@@ -53,10 +72,10 @@
 				if (!current()) return;
 				changes = c;
 				compared = base ? { from: base, to: id } : null;
-				changesError = '';
+				changesError = null;
 			})
 			.catch((e: Error) => {
-				if (current()) changesError = e.message;
+				if (current()) changesError = e;
 			});
 	});
 
@@ -160,26 +179,26 @@
 			</div>
 		{/each}
 
-		{#if changesError}
-			<p class="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{changesError}</p>
-		{:else if compared}
-			<p class="mb-2 text-sm text-muted">
-				{t('changes.compare_result', { count: changes.length, ...compared })}
-			</p>
+		<p class="text-sm text-muted not-empty:mb-2" aria-live="polite">{compared && !loadError && !changesError
+				? t('changes.compare_result', { count: changes.length, ...compared })
+				: ''}</p>
+		{#if loadError ?? changesError}
+			<LoadError error={(loadError ?? changesError)!} />
+		{:else}
+			<ul class="divide-y divide-line rounded-card border border-line bg-surface">
+				{#each changes as c, i (i)}
+					<li class="p-3 text-sm">
+						<span class="mr-2 font-medium {color[c.kind]}">{t(`change.${c.kind}`)}</span>
+						<a href="/entity/?id={c.entity.id}" class="hover:underline">{c.entity.name}</a>
+						{#if c.kind === 'modified'}
+							<div class="mt-2 ml-6"><DiffView diff={c.diff} /></div>
+						{/if}
+					</li>
+				{:else}
+					<li class="p-3 text-sm text-muted">{t('changes.none')}</li>
+				{/each}
+			</ul>
 		{/if}
-		<ul class="divide-y divide-line rounded-card border border-line bg-surface" hidden={!!changesError}>
-			{#each changes as c, i (i)}
-				<li class="p-3 text-sm">
-					<span class="mr-2 font-medium {color[c.kind]}">{t(`change.${c.kind}`)}</span>
-					<a href="/entity/?id={c.entity.id}" class="hover:underline">{c.entity.name}</a>
-					{#if c.kind === 'modified'}
-						<div class="mt-2 ml-6"><DiffView diff={c.diff} /></div>
-					{/if}
-				</li>
-			{:else}
-				<li class="p-3 text-sm text-muted">{t('changes.none')}</li>
-			{/each}
-		</ul>
 	</div>
 
 	<section class="card h-fit min-w-0">

@@ -6,7 +6,7 @@ from sqlmodel import select
 from app.config import SourceConfig
 from app.core.compare import compare_scans
 from app.core.scan import run_scan
-from app.models import EntitySnapshot, ScanSource
+from app.models import Change, EntitySnapshot, ScanSource
 
 
 def _scan(session, tmp_path, images, name="lab"):
@@ -62,6 +62,22 @@ def test_nothing_is_guessed_when_the_last_read_is_no_longer_kept(session, tmp_pa
     session.commit()
     # "app" existed before the failed scan, so it is not new; "new" really is.
     assert _kinds(compare_scans(session, failed, last)) == {"new": "added"}
+
+
+def test_nothing_is_guessed_when_a_scan_before_the_failed_one_was_deleted(session, tmp_path):
+    first = _scan(session, tmp_path, {"app": "app:1"})
+    empty = _scan(session, tmp_path, {})  # "app" was removed here
+    failed = _scan(session, tmp_path, None)
+    last = _scan(session, tmp_path, {})
+    assert compare_scans(session, failed, last) == []
+    assert _kinds(compare_scans(session, first, failed)) == {"app": "removed"}
+    # Retention keeps the scan an entity was last seen in, but not the empty one after it.
+    for table in (Change, ScanSource):
+        for row in session.exec(select(table).where(table.scan_id == empty.id)):
+            session.delete(row)
+    session.delete(empty)
+    session.commit()
+    assert compare_scans(session, failed, last) == []
 
 
 def test_a_source_removed_from_the_config_is_reported_as_removed(session, tmp_path):

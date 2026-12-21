@@ -60,7 +60,10 @@
     "show_less": "Show less",
     "runbook": "Rebuild runbook",
     "impact": "If this goes down",
-    "impact_intro": "{count} things stop working or lose a part. Indented entries hang on the one above."
+    "impact_intro": "{count} things stop working or lose a part. Indented entries hang on the one above.",
+    "not_found": "Entry not found",
+    "not_found_text": "There is no entry with this id. The link may be wrong or come from another Labdex database.",
+    "to_inventory": "To the inventory"
   },
   "topology": {
     "title": "Topology",
@@ -302,7 +305,10 @@
     "col_size": "Size",
     "col_mount": "Mounted at",
     "col_config": "Config",
-    "guest_backups_unknown": "Labdex could not read the backup jobs from Proxmox (the token needs Sys.Audit)."
+    "guest_backups_unknown": "Labdex could not read the backup jobs from Proxmox (the token needs Sys.Audit).",
+    "not_found": "Runbook not found",
+    "not_found_text": "There is no runbook for this entry. Runbooks exist for hosts, VMs and LXCs in the latest scan.",
+    "to_list": "All runbooks"
   },
   "security": {
     "title": "Security hints",
@@ -571,5 +577,8 @@
     "more": "and {count} more matches",
     "load_failed": "Search failed: {error}",
     "field_note": "Note"
+  },
+  "load": {
+    "failed": "Could not load the data: {error}"
   }
 }

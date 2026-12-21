@@ -44,8 +44,18 @@ def _read_in(session: Session, scan_id: int) -> dict[str, int | None]:
                 ScanSource.scan_id < scan_id,
             )
         ).one()
-        result[source] = max((s for s in (with_entities, read) if s is not None), default=None)
+        last = max((s for s in (with_entities, read) if s is not None), default=None)
+        result[source] = last if last and _all_kept(session, last, scan_id) else None
     return result
+
+
+def _all_kept(session: Session, first: int, last: int) -> bool:
+    """Whether retention deleted no scan between these two. A deleted one may have read the
+    source last, so what is still there could be out of date."""
+    kept = session.exec(
+        select(func.count()).select_from(Scan).where(Scan.id > first, Scan.id < last)
+    ).one()
+    return kept == last - first - 1
 
 
 def _state(session: Session, read_in: dict[str, int | None]) -> dict[int, tuple[int, str]]:

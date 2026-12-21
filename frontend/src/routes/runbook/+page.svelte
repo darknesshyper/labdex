@@ -1,20 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, type Runbook, type RunbookTask } from '#lib/api.js';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import { composeError, fieldLabel, formatValue, kindLabel } from '#lib/format.js';
 	import { has, i18n, t } from '#lib/i18n/index.svelte.js';
+	import { load } from '#lib/load.svelte.js';
 
 	const id = $derived(Number(page.url.searchParams.get('id')));
-	let book = $state<Runbook | null>(null);
+	const runbook = load(() => api.runbook(id));
+	const book = $derived(runbook.data);
 	let error = $state('');
 	let newTask = $state('');
-
-	$effect(() => {
-		api
-			.runbook(id)
-			.then((b) => (book = b))
-			.catch((e) => (error = String(e)));
-	});
 
 	const machine = $derived(
 		book ? Object.entries(book.machine).filter(([k]) => k !== 'kind' && k !== 'name') : []
@@ -29,10 +25,13 @@
 	// One change at a time: each answer is the whole runbook, so an older answer arriving
 	// late must not overwrite a newer one.
 	let queue: Promise<unknown> = Promise.resolve();
-	function mutate(change: () => Promise<Runbook>) {
-		const next = queue.then(change).then(
+	// The change and its answer belong to the runbook on screen now, also if another one is
+	// opened before they are done.
+	function mutate(change: (host: number) => Promise<Runbook>) {
+		const host = id;
+		const next = queue.then(() => change(host)).then(
 			(b) => {
-				book = b;
+				if (host === id) runbook.data = b;
 			},
 			(e) => {
 				error = String(e);
@@ -43,17 +42,17 @@
 	}
 
 	const toggle = (task: RunbookTask) =>
-		mutate(() => api.saveTask(id, { key: task.key, done: !task.done }));
+		mutate((host) => api.saveTask(host, { key: task.key, done: !task.done }));
 
 	async function add(event: SubmitEvent) {
 		event.preventDefault();
 		const text = newTask.trim();
 		if (!text) return;
 		newTask = '';
-		await mutate(() => api.saveTask(id, { text, done: false }));
+		await mutate((host) => api.saveTask(host, { text, done: false }));
 	}
 
-	const remove = (task: RunbookTask) => mutate(() => api.deleteTask(id, task.key));
+	const remove = (task: RunbookTask) => mutate((host) => api.deleteTask(host, task.key));
 
 	const card = 'card';
 	const heading = 'card-title';
@@ -64,7 +63,17 @@
 </script>
 
 {#if error}<p class="text-red-700 dark:text-red-400">{error}</p>{/if}
-{#if book}
+{#if runbook.error}
+	<LoadError
+		error={runbook.error}
+		missing={{
+			title: t('runbook.not_found'),
+			text: t('runbook.not_found_text'),
+			href: '/runbooks/',
+			back: t('runbook.to_list')
+		}}
+	/>
+{:else if book}
 	<p class="text-sm text-muted">
 		<a href="/runbooks/" class="hover:underline">{t('runbook.title')}</a> ·
 		<a href="/entity/?id={book.host.id}" class="hover:underline"

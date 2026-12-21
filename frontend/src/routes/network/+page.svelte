@@ -1,17 +1,11 @@
 <script lang="ts">
-	import { api, type NetworkInfo } from '#lib/api.js';
+	import { api } from '#lib/api.js';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import { load } from '#lib/load.svelte.js';
 
-	let net = $state<NetworkInfo | null>(null);
-	let error = $state('');
-
-	$effect(() => {
-		api
-			.network()
-			.then((n) => (net = n))
-			.catch((e: Error) => (error = e.message));
-	});
+	const overview = load(api.network);
+	const net = $derived(overview.data);
 
 	const names = (list: { name: string; process?: string | null }[]) =>
 		list.map((e) => (e.process ? `${e.name} (${e.process})` : e.name)).join(', ');
@@ -30,8 +24,8 @@
 	</p>
 {/if}
 
-{#if error}
-	<p class="text-sm {bad}" role="alert">{t('network.load_failed', { error })}</p>
+{#if overview.error}
+	<p class="text-sm {bad}" role="alert">{t('network.load_failed', { error: overview.error.message })}</p>
 {:else if net && !net.addresses.length && !net.ports.length}
 	<section class="card"><p class="text-sm text-muted">{t('network.empty')}</p></section>
 {:else if net}

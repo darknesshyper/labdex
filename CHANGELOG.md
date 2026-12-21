@@ -10,6 +10,9 @@ All notable changes to Labdex are listed here. The format follows
 ### Added
 - Compare any two scans on the changes page, or with `GET /api/changes?from=&to=` (#99).
 
+### Fixed
+- An unknown entry or runbook id, or a failed request, shows a message instead of an empty page (#136).
+
 ## [0.2.0] - 2026-12-20
 
 ### Security
