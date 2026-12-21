@@ -363,7 +363,7 @@
       "unpinned_image": "Image {image} has no version tag: a rebuild can pull something else.",
       "old_image": "Image built on {date}, more than a year ago.",
       "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host.",
-      "no_backup": "No backup of this guest on the backup server, and no backup job includes it.",
+      "no_backup": "No backup of this guest on the backup server.",
       "backup_not_on_server": "A backup job writes this guest to {storage}, but the backup server has no backup of it.",
       "old_backup": "The newest backup is from {date}, more than a week ago.",
       "backup_verify_failed": "The newest backup ({date}) failed verification: it may not be restorable."

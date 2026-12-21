@@ -360,6 +360,21 @@ def test_runbook_with_restore_step_is_kept_while_the_backup_server_is_down(lab, 
     assert book["guest"]["pbs"]["restore"]
 
 
+def test_runbook_without_a_backup_is_kept_too_while_the_server_is_down(lab, session):
+    lab.scan(pve=[guest("101", "a", guest=DETAILS)], pbs=[store()])
+    lab.scan(pbs=RuntimeError("down"))
+    (book,) = export_runbooks(session)
+    assert book["kept_from"]["failed"] == ["pbs"]
+    assert book["guest"]["pbs"] == {"backups": [], "incomplete": False, "restore": None}
+
+
+def test_hint_does_not_claim_anything_about_unreadable_jobs(lab, session):
+    lab.scan(pve=[guest("101", "a", backup_jobs=None)], pbs=[store()])
+    (hint,) = security_findings(session)
+    assert hint["kind"] == "no_backup"
+    assert "job" not in hint["text"]
+
+
 def test_demo_exports_show_the_restore_step(client):
     html = client.get("/api/export/handbook.html").text
     assert "Restore from backup" in html

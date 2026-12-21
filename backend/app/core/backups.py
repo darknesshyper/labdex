@@ -214,7 +214,7 @@ def backup_findings(backups: GuestBackups, job_storage: str | None, now: datetim
                 "no backup of it."
             )
             return [("low", "backup_not_on_server", text, {"storage": job_storage})]
-        text = "No backup of this guest on the backup server, and no backup job includes it."
+        text = "No backup of this guest on the backup server."
         return [("medium", "no_backup", text, {})]
     found: list[Finding] = []
     taken = parse_time(newest.get("last_backup_on"))

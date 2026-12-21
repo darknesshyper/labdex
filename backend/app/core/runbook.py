@@ -380,13 +380,15 @@ def all_runbooks(session: Session) -> list[dict[str, Any]]:
 
 def host_sources(inv: Inventory, host_id: int) -> list[str]:
     """The sources that contribute to a host's runbook: everything that runs on it, the domains
-    that route to it and the backup servers that hold its backups."""
+    that route to it and, for a guest, every backup server: also one without a backup of it, as
+    "no backup" is only known while that server can be read."""
     members = {e.id for e in inv.subtree(host_id)}
     sources = {inv.entities[i].source for i in members}
     for d in inv.entities.values():
         if d.kind == "domain" and members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)
-    sources.update(inv.entities[i].source for i in inv.sources(host_id, "backs_up"))
+    if inv.entities[host_id].kind in GUEST_KINDS:
+        sources.update(e.source for e in inv.entities.values() if e.kind == "backup_store")
     return sorted(sources)
 
 

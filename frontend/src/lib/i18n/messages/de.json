@@ -363,7 +363,7 @@
       "unpinned_image": "Image {image} hat keinen Versions-Tag: ein Neuaufbau kann etwas anderes ziehen.",
       "old_image": "Image gebaut am {date}, vor über einem Jahr.",
       "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern.",
-      "no_backup": "Kein Backup dieses Gasts auf dem Backup-Server, und kein Backup-Job enthält ihn.",
+      "no_backup": "Kein Backup dieses Gasts auf dem Backup-Server.",
       "backup_not_on_server": "Ein Backup-Job schreibt diesen Gast nach {storage}, aber auf dem Backup-Server liegt kein Backup davon.",
       "old_backup": "Das neueste Backup ist vom {date}, also älter als eine Woche.",
       "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen."
