@@ -7,6 +7,9 @@
 
 	let scans = $state<Scan[]>([]);
 	let changes = $state<Change[]>([]);
+	/** The two scans `changes` belongs to, when it is a comparison. */
+	let compared = $state<{ from: number; to: number } | null>(null);
+	let changesError = $state('');
 	let scanning = $state(false);
 	let scanError = $state('');
 	let schedule = $state<ScheduleInfo | null>(null);
@@ -44,9 +47,17 @@
 		const base = from?.id;
 		if (id === undefined) return;
 		// Drop a late answer for scans that are no longer selected.
-		(base ? api.compare(base, id) : api.changes(id)).then((c) => {
-			if (selected?.id === id && from?.id === base) changes = c;
-		});
+		const current = () => selected?.id === id && from?.id === base;
+		(base ? api.compare(base, id) : api.changes(id))
+			.then((c) => {
+				if (!current()) return;
+				changes = c;
+				compared = base ? { from: base, to: id } : null;
+				changesError = '';
+			})
+			.catch((e: Error) => {
+				if (current()) changesError = e.message;
+			});
 	});
 
 	const date = (s: string) => new Date(s).toLocaleString(i18n.locale);
@@ -149,12 +160,14 @@
 			</div>
 		{/each}
 
-		{#if from && selected}
+		{#if changesError}
+			<p class="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{changesError}</p>
+		{:else if compared}
 			<p class="mb-2 text-sm text-muted">
-				{t('changes.compare_result', { count: changes.length, from: from.id, to: selected.id })}
+				{t('changes.compare_result', { count: changes.length, ...compared })}
 			</p>
 		{/if}
-		<ul class="divide-y divide-line rounded-card border border-line bg-surface">
+		<ul class="divide-y divide-line rounded-card border border-line bg-surface" hidden={!!changesError}>
 			{#each changes as c, i (i)}
 				<li class="p-3 text-sm">
 					<span class="mr-2 font-medium {color[c.kind]}">{t(`change.${c.kind}`)}</span>

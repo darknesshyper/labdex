@@ -38,7 +38,13 @@ test.describe('sources, scans and changes', () => {
 	test('any two scans can be compared', async ({ page }) => {
 		await page.goto('/changes/');
 		const base = page.getByRole('combobox', { name: 'Compared with' });
-		if (!(await base.isVisible())) await page.getByRole('button', { name: 'Scan now' }).click();
+		const picker = page.getByRole('combobox', { name: 'Scan', exact: true });
+		await expect(picker).toBeVisible();
+		const before = await picker.locator('option').count();
+		await page.getByRole('button', { name: 'Scan now' }).click();
+		await expect(picker.locator('option')).toHaveCount(before + 1);
+		// Back to its label only when the scan is done and the address is reset.
+		await expect(page.getByRole('button', { name: 'Scan now' })).toBeEnabled();
 		await expect(base).toHaveValue('0');
 
 		await base.selectOption('1');
@@ -49,5 +55,10 @@ test.describe('sources, scans and changes', () => {
 		await expect(base).toHaveValue('1');
 		await base.selectOption('The scan before');
 		await expect(page).not.toHaveURL(/from=/);
+
+		await page.route('**/api/changes?from=*', (route) => route.abort());
+		await base.selectOption('1');
+		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(page.getByText(/differences between/)).toBeHidden();
 	});
 });
