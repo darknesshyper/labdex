@@ -359,3 +359,19 @@ def test_masking_a_long_rule_takes_no_time():
     start = perf_counter()
     assert rules_text(["a" * 100_000, "token=hunter2"]) == "a" * 100_000 + "\ntoken=********"
     assert perf_counter() - start < 5  # quadratic: many minutes
+
+
+def test_secrets_in_names_of_clients_and_groups_are_masked():
+    from app.core.dns_server import adguard_clients, pihole_filters
+
+    secret = "kids https://user:hunter2@example.com"
+    clients = adguard_clients({"clients": [{"name": secret}, {"name": "Living room TV"}]})
+    filters = pihole_filters(
+        [{"address": "https://lists.example.com/a.txt", "groups": [0, 1], "enabled": True}],
+        [{"domain": "ads.example.org", "type": "deny", "groups": [1]}],
+        [{"id": 0, "name": "Default"}, {"id": 1, "name": secret}],
+    )
+    assert "hunter2" not in str(clients) and "hunter2" not in str(filters)
+    assert "Living room TV" in [c["name"] for c in clients]
+    assert "Default" in [g["name"] for g in filters["groups"]]
+    assert "Default" in filters["block_lists"][0]["groups"]
