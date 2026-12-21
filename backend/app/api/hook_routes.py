@@ -50,7 +50,11 @@ def _is_hook_token(token: str) -> bool:
     return hmac.compare_digest(given, expected)
 
 
-@router.post(HOOK_PATH, status_code=202)
+@router.post(
+    HOOK_PATH,
+    status_code=202,
+    responses={200: {"model": HookResult, "description": "A scan is already running"}},
+)
 def scan_hook(request: Request, response: Response) -> HookResult:
     """Start a scan in the background with LABDEX_SCAN_HOOK_TOKEN. Does not wait for it."""
     global _last_start

@@ -2041,6 +2041,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description A scan is already running */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookResult"];
+                };
+            };
             /** @description Successful Response */
             202: {
                 headers: {

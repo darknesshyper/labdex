@@ -2841,6 +2841,16 @@
         "description": "Start a scan in the background with LABDEX_SCAN_HOOK_TOKEN. Does not wait for it.",
         "operationId": "scan_hook_api_hooks_scan_post",
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookResult"
+                }
+              }
+            },
+            "description": "A scan is already running"
+          },
           "202": {
             "content": {
               "application/json": {
