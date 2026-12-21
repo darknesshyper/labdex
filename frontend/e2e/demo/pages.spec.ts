@@ -61,4 +61,34 @@ test.describe('every page', () => {
 			page.getByRole('listitem').filter({ hasText: 'Port 2283 is published on all interfaces' })
 		).toContainText('immich-server');
 	});
+
+	test('an unknown entry or runbook says so instead of staying empty', async ({ page }) => {
+		for (const id of ['999999', 'abc']) {
+			await page.goto(`/entity/?id=${id}`);
+			await expect(page.getByRole('heading', { name: 'Entry not found', level: 1 })).toBeVisible();
+			await page.goto(`/runbook/?id=${id}`);
+			await expect(page.getByRole('heading', { name: 'Runbook not found', level: 1 })).toBeVisible();
+		}
+		await page.getByRole('link', { name: 'All runbooks' }).click();
+		await expect(page.getByRole('heading', { name: 'Rebuild runbooks', level: 1 })).toBeVisible();
+	});
+
+	test('a failed request shows an error on every page that loads data', async ({ page }) => {
+		// Aborted, not answered with a 500: the fixture fails a test on server errors.
+		const failing = [
+			['/entity/?id=7', '**/api/entities/7'],
+			['/runbook/?id=2', '**/api/runbooks/2'],
+			['/runbooks/', '**/api/runbooks'],
+			['/topology/', '**/api/topology'],
+			['/network/', '**/api/network'],
+			['/security/', '**/api/security'],
+			['/changes/', '**/api/scans']
+		];
+		for (const [path, url] of failing) {
+			await page.route(url, (route) => route.abort());
+			await page.goto(path);
+			await expect(page.getByRole('alert'), path).toContainText('Could not load');
+			await page.unroute(url);
+		}
+	});
 });

@@ -1,21 +1,12 @@
 <script lang="ts">
-	import { api, type RunbookSummary } from '#lib/api.js';
+	import { api } from '#lib/api.js';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import { load } from '#lib/load.svelte.js';
 
-	let books = $state<RunbookSummary[]>([]);
-	let loaded = $state(false);
-	let error = $state('');
-
-	$effect(() => {
-		api
-			.runbooks()
-			.then((b) => {
-				books = b;
-				loaded = true;
-			})
-			.catch((e) => (error = String(e)));
-	});
+	const list = load(api.runbooks);
+	const books = $derived(list.data ?? []);
 </script>
 
 <h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('runbook.title')}</h1>
@@ -28,8 +19,8 @@
 	</div>
 {/if}
 
-{#if error}<p class="text-red-700 dark:text-red-400">{error}</p>{/if}
-{#if loaded && books.length === 0}
+{#if list.error}<LoadError error={list.error} />{/if}
+{#if list.data?.length === 0}
 	<p class="text-muted">{t('runbook.empty')}</p>
 {/if}
 

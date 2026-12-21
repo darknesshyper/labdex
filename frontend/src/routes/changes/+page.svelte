@@ -3,10 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { api, ApiError, type Change, type Scan, type ScheduleInfo, type StorageInfo } from '#lib/api.js';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import DiffView from '#lib/components/DiffView.svelte';
 
 	let scans = $state<Scan[]>([]);
 	let changes = $state<Change[]>([]);
+	let loadError = $state<Error | null>(null);
 	let scanning = $state(false);
 	let scanError = $state('');
 	let schedule = $state<ScheduleInfo | null>(null);
@@ -25,21 +27,31 @@
 
 	const loadScans = () => api.scans(requested).then((s) => (scans = s));
 	$effect(() => {
-		loadScans();
+		loadScans().catch((e: Error) => (loadError = e));
 	});
 	$effect(() => {
-		api.schedule().then((s) => {
-			schedule = s;
-			interval = s.interval_hours;
-		});
+		api
+			.schedule()
+			.then((s) => {
+				schedule = s;
+				interval = s.interval_hours;
+			})
+			.catch((e: Error) => (error = e.message));
 	});
 	$effect(() => {
 		const id = selected?.id;
 		if (id === undefined) return;
 		// Drop a late answer for a scan that is no longer selected.
-		api.changes(id).then((c) => {
-			if (selected?.id === id) changes = c;
-		});
+		api
+			.changes(id)
+			.then((c) => {
+				if (selected?.id !== id) return;
+				changes = c;
+				loadError = null;
+			})
+			.catch((e: Error) => {
+				if (selected?.id === id) loadError = e;
+			});
 	});
 
 	const date = (s: string) => new Date(s).toLocaleString(i18n.locale);
@@ -128,19 +140,23 @@
 			</div>
 		{/if}
 
-		<ul class="divide-y divide-line rounded-card border border-line bg-surface">
-			{#each changes as c, i (i)}
-				<li class="p-3 text-sm">
-					<span class="mr-2 font-medium {color[c.kind]}">{t(`change.${c.kind}`)}</span>
-					<a href="/entity/?id={c.entity.id}" class="hover:underline">{c.entity.name}</a>
-					{#if c.kind === 'modified'}
-						<div class="mt-2 ml-6"><DiffView diff={c.diff} /></div>
-					{/if}
-				</li>
-			{:else}
-				<li class="p-3 text-sm text-muted">{t('changes.none')}</li>
-			{/each}
-		</ul>
+		{#if loadError}
+			<LoadError error={loadError} />
+		{:else}
+			<ul class="divide-y divide-line rounded-card border border-line bg-surface">
+				{#each changes as c, i (i)}
+					<li class="p-3 text-sm">
+						<span class="mr-2 font-medium {color[c.kind]}">{t(`change.${c.kind}`)}</span>
+						<a href="/entity/?id={c.entity.id}" class="hover:underline">{c.entity.name}</a>
+						{#if c.kind === 'modified'}
+							<div class="mt-2 ml-6"><DiffView diff={c.diff} /></div>
+						{/if}
+					</li>
+				{:else}
+					<li class="p-3 text-sm text-muted">{t('changes.none')}</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
 
 	<section class="card h-fit min-w-0">

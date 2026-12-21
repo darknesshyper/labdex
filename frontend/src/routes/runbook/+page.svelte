@@ -1,20 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, type Runbook, type RunbookTask } from '#lib/api.js';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import { composeError, fieldLabel, formatValue, kindLabel } from '#lib/format.js';
 	import { has, i18n, t } from '#lib/i18n/index.svelte.js';
+	import { load } from '#lib/load.svelte.js';
 
 	const id = $derived(Number(page.url.searchParams.get('id')));
-	let book = $state<Runbook | null>(null);
+	const runbook = load(() => api.runbook(id));
+	const book = $derived(runbook.data);
 	let error = $state('');
 	let newTask = $state('');
-
-	$effect(() => {
-		api
-			.runbook(id)
-			.then((b) => (book = b))
-			.catch((e) => (error = String(e)));
-	});
 
 	const machine = $derived(
 		book ? Object.entries(book.machine).filter(([k]) => k !== 'kind' && k !== 'name') : []
@@ -32,7 +28,7 @@
 	function mutate(change: () => Promise<Runbook>) {
 		const next = queue.then(change).then(
 			(b) => {
-				book = b;
+				runbook.data = b;
 			},
 			(e) => {
 				error = String(e);
@@ -64,7 +60,17 @@
 </script>
 
 {#if error}<p class="text-red-700 dark:text-red-400">{error}</p>{/if}
-{#if book}
+{#if runbook.error}
+	<LoadError
+		error={runbook.error}
+		missing={{
+			title: t('runbook.not_found'),
+			text: t('runbook.not_found_text'),
+			href: '/runbooks/',
+			back: t('runbook.to_list')
+		}}
+	/>
+{:else if book}
 	<p class="text-sm text-muted">
 		<a href="/runbooks/" class="hover:underline">{t('runbook.title')}</a> ·
 		<a href="/entity/?id={book.host.id}" class="hover:underline"
