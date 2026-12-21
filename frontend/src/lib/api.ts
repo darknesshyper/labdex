@@ -186,6 +186,9 @@ export const api = {
   topology: () => request<Topology>("/topology"),
   changes: (scanId?: number) =>
     request<Change[]>(scanId ? `/changes?scan_id=${scanId}` : "/changes"),
+  /** Everything that differs between two scans, each entry once. */
+  compare: (from: number, to: number) =>
+    request<Change[]>(`/changes?from=${from}&to=${to}`),
   setup: () => request<SetupInfo>("/setup"),
   schedule: () => request<ScheduleInfo>("/schedule"),
   storage: () => request<StorageInfo>("/storage"),
@@ -194,8 +197,8 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ interval_hours }),
     }),
-  scans: (include?: number | null) =>
-    request<Scan[]>(include ? `/scans?include=${include}` : "/scans"),
+  scans: (include: number[] = []) =>
+    request<Scan[]>(`/scans?limit=500${include.map((id) => `&include=${id}`).join("")}`),
   security: () => request<Finding[]>("/security"),
   sources: () => request<SourceStatus[]>("/sources"),
   testSource: (name: string) =>

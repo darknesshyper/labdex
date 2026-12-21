@@ -62,7 +62,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Changes */
+        /**
+         * List Changes
+         * @description What a scan changed compared with the one before (`scan_id`, default the latest), or
+         *     everything that differs between two scans (`from`, and `to`, default the latest).
+         */
         get: operations["list_changes_api_changes_get"];
         put?: never;
         post?: never;
@@ -402,7 +406,7 @@ export interface paths {
         };
         /**
          * List Scans
-         * @description Newest scans first. ``include`` adds an older scan (e.g. from a ?scan= link) at the end.
+         * @description Newest scans first. ``include`` adds older scans (e.g. from a ?scan= link) at the end.
          */
         get: operations["list_scans_api_scans_get"];
         put?: never;
@@ -1348,6 +1352,8 @@ export interface operations {
         parameters: {
             query?: {
                 scan_id?: number | null;
+                from?: number | null;
+                to?: number | null;
             };
             header?: never;
             path?: never;
@@ -1361,7 +1367,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
             /** @description Validation Error */
@@ -1938,7 +1946,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
-                include?: number | null;
+                include?: number[] | null;
             };
             header?: never;
             path?: never;

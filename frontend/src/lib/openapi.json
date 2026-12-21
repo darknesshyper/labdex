@@ -2005,6 +2005,7 @@
     },
     "/api/changes": {
       "get": {
+        "description": "What a scan changed compared with the one before (`scan_id`, default the latest), or\neverything that differs between two scans (`from`, and `to`, default the latest).",
         "operationId": "list_changes_api_changes_get",
         "parameters": [
           {
@@ -2024,13 +2025,56 @@
               ],
               "title": "Scan Id"
             }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9223372036854775807,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9223372036854775807,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
           }
         ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Changes Api Changes Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -2749,7 +2793,7 @@
     },
     "/api/scans": {
       "get": {
-        "description": "Newest scans first. ``include`` adds an older scan (e.g. from a ?scan= link) at the end.",
+        "description": "Newest scans first. ``include`` adds older scans (e.g. from a ?scan= link) at the end.",
         "operationId": "list_scans_api_scans_get",
         "parameters": [
           {
@@ -2771,9 +2815,12 @@
             "schema": {
               "anyOf": [
                 {
-                  "maximum": 9223372036854775807,
-                  "minimum": 1,
-                  "type": "integer"
+                  "items": {
+                    "maximum": 9223372036854775807,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "type": "array"
                 },
                 {
                   "type": "null"

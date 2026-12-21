@@ -23,7 +23,13 @@
 	const requested = $derived(Number(page.url.searchParams.get('scan')) || null);
 	const selected = $derived(scans.find((s) => s.id === requested) ?? scans[0] ?? null);
 
-	const loadScans = () => api.scans(requested).then((s) => (scans = s));
+	// ?from=<id> compares with that scan; without it, with the scan before the selected one.
+	const requestedFrom = $derived(Number(page.url.searchParams.get('from')) || null);
+	const older = $derived(scans.filter((s) => selected && s.id < selected.id && s.finished_at));
+	const from = $derived(older.find((s) => s.id === requestedFrom) ?? null);
+
+	const loadScans = () =>
+		api.scans([requested, requestedFrom].filter((id) => id !== null)).then((s) => (scans = s));
 	$effect(() => {
 		loadScans();
 	});
@@ -35,19 +41,25 @@
 	});
 	$effect(() => {
 		const id = selected?.id;
+		const base = from?.id;
 		if (id === undefined) return;
-		// Drop a late answer for a scan that is no longer selected.
-		api.changes(id).then((c) => {
-			if (selected?.id === id) changes = c;
+		// Drop a late answer for scans that are no longer selected.
+		(base ? api.compare(base, id) : api.changes(id)).then((c) => {
+			if (selected?.id === id && from?.id === base) changes = c;
 		});
 	});
 
 	const date = (s: string) => new Date(s).toLocaleString(i18n.locale);
+	const option = (s: Scan) =>
+		t('changes.scan_option', { id: s.id, date: date(s.started_at), count: s.changes });
 
-	function pick(event: Event) {
-		const id = Number((event.currentTarget as HTMLSelectElement).value);
-		goto(id === scans[0]?.id ? '?' : `?scan=${id}`, { reset: false });
+	function show(scan: number | undefined, base: number | null) {
+		const query = new URLSearchParams();
+		if (scan && scan !== scans[0]?.id) query.set('scan', String(scan));
+		if (base && scan && base < scan) query.set('from', String(base));
+		goto(`?${query}`, { reset: false });
 	}
+	const picked = (event: Event) => Number((event.currentTarget as HTMLSelectElement).value);
 
 	async function scan() {
 		scanning = true;
@@ -95,39 +107,53 @@
 <div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
 	<div class="min-w-0">
 		{#if scans.length}
-			<label class="mb-4 flex items-center gap-3 text-sm">
-				<span class="text-muted">{t('changes.scan_label')}</span>
+			<div class="mb-4 grid gap-x-3 gap-y-2 text-sm sm:grid-cols-[auto_1fr] sm:items-center">
+				<label class="text-muted" for="scan">{t('changes.scan_label')}</label>
 				<select
+					id="scan"
 					value={selected?.id}
-					onchange={pick}
-					class="input min-w-0 py-1"
+					onchange={(e) => show(picked(e), requestedFrom)}
+					class="input w-full min-w-0 py-1"
 				>
 					{#each scans as s, i (s.id)}
-						<option value={s.id}
-							>{t('changes.scan_option', {
-								id: s.id,
-								date: date(s.started_at),
-								count: s.changes
-							})}{i === 0 ? ` (${t('changes.latest')})` : ''}</option
-						>
+						<option value={s.id}>{option(s)}{i === 0 ? ` (${t('changes.latest')})` : ''}</option>
 					{/each}
 				</select>
-			</label>
-		{/if}
-
-		{#if selected && selected.errors.length}
-			<div class="mb-4 rounded-card border border-red-300 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950/40">
-				<p class="font-medium text-red-800 dark:text-red-300">
-					{t(selected.status === 'failed' ? 'changes.scan_failed' : 'changes.scan_partial', {
-						id: selected.id
-					})}
-				</p>
-				<ul class="mt-1 font-mono text-xs text-red-800 dark:text-red-200">
-					{#each selected.errors as err, i (i)}<li>{err}</li>{/each}
-				</ul>
+				{#if older.length}
+					<label class="text-muted" for="from">{t('changes.compare_label')}</label>
+					<select
+						id="from"
+						value={from?.id ?? 0}
+						onchange={(e) => show(selected?.id, picked(e))}
+						class="input w-full min-w-0 py-1"
+					>
+						<option value={0}>{t('changes.compare_previous')}</option>
+						{#each older as s (s.id)}
+							<option value={s.id}>{option(s)}</option>
+						{/each}
+					</select>
+				{/if}
 			</div>
 		{/if}
 
+		{#each [selected, from].filter((s) => s?.errors.length) as failed (failed?.id)}
+			<div class="mb-4 rounded-card border border-red-300 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950/40">
+				<p class="font-medium text-red-800 dark:text-red-300">
+					{t(failed!.status === 'failed' ? 'changes.scan_failed' : 'changes.scan_partial', {
+						id: failed!.id
+					})}
+				</p>
+				<ul class="mt-1 font-mono text-xs text-red-800 dark:text-red-200">
+					{#each failed!.errors as err, i (i)}<li>{err}</li>{/each}
+				</ul>
+			</div>
+		{/each}
+
+		{#if from && selected}
+			<p class="mb-2 text-sm text-muted">
+				{t('changes.compare_result', { count: changes.length, from: from.id, to: selected.id })}
+			</p>
+		{/if}
 		<ul class="divide-y divide-line rounded-card border border-line bg-surface">
 			{#each changes as c, i (i)}
 				<li class="p-3 text-sm">

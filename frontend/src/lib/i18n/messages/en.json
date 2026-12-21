@@ -35,7 +35,10 @@
     "none": "No changes.",
     "scan_label": "Scan",
     "scan_option": "Scan {id} · {date} · {count} changes",
-    "latest": "latest"
+    "latest": "latest",
+    "compare_label": "Compared with",
+    "compare_previous": "The scan before",
+    "compare_result": "{count} differences between scan {from} and scan {to}. Each entry is listed once."
   },
   "change": {
     "added": "added",
@@ -357,7 +360,7 @@
         "items": {
           "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom.",
-          "2": "Changes: what changed between scans, the scan history and the scan interval.",
+          "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
           "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",

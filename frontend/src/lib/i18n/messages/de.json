@@ -35,7 +35,10 @@
     "none": "Keine Änderungen.",
     "scan_label": "Scan",
     "scan_option": "Scan {id} · {date} · {count} Änderungen",
-    "latest": "neuester"
+    "latest": "neuester",
+    "compare_label": "Verglichen mit",
+    "compare_previous": "Scan davor",
+    "compare_result": "{count} Unterschiede zwischen Scan {from} und Scan {to}. Jeder Eintrag steht nur einmal in der Liste."
   },
   "change": {
     "added": "neu",
@@ -357,7 +360,7 @@
         "items": {
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
-          "2": "Änderungen: was sich zwischen Scans geändert hat, dazu Scan-Verlauf und Scan-Intervall.",
+          "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",

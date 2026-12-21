@@ -34,4 +34,20 @@ test.describe('sources, scans and changes', () => {
 		await expect(page).toHaveURL(/\?scan=1$/);
 		await expect(page.getByRole('link', { name: 'pve1' })).toBeVisible();
 	});
+
+	test('any two scans can be compared', async ({ page }) => {
+		await page.goto('/changes/');
+		const base = page.getByRole('combobox', { name: 'Compared with' });
+		if (!(await base.isVisible())) await page.getByRole('button', { name: 'Scan now' }).click();
+		await expect(base).toHaveValue('0');
+
+		await base.selectOption('1');
+		await expect(page).toHaveURL(/\?from=1$/);
+		await expect(page.getByText(/^0 differences between scan 1 and scan \d+/)).toBeVisible();
+
+		await page.reload();
+		await expect(base).toHaveValue('1');
+		await base.selectOption('The scan before');
+		await expect(page).not.toHaveURL(/from=/);
+	});
 });

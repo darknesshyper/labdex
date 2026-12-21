@@ -9,6 +9,7 @@ from sqlmodel import Session, func, select
 
 from app.api import schemas
 from app.config import ConfigError, settings
+from app.core.compare import compare_scans
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
@@ -157,14 +158,12 @@ def topology(session: SessionDep) -> dict[str, Any]:
 def list_scans(
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
-    include: OptionalScanId = None,
+    include: Annotated[list[Annotated[int, Field(ge=1, le=MAX_ID)]] | None, Query()] = None,
 ) -> list[dict[str, Any]]:
-    """Newest scans first. ``include`` adds an older scan (e.g. from a ?scan= link) at the end."""
+    """Newest scans first. ``include`` adds older scans (e.g. from a ?scan= link) at the end."""
     scans = list(session.exec(select(Scan).order_by(Scan.id.desc()).limit(limit)))
-    if include is not None and all(s.id != include for s in scans):
-        extra = session.get(Scan, include)
-        if extra is not None:
-            scans.append(extra)
+    missing = {*(include or [])} - {s.id for s in scans}
+    scans += session.exec(select(Scan).where(Scan.id.in_(missing)).order_by(Scan.id.desc()))
     counts = dict(
         session.exec(
             select(Change.scan_id, func.count())
@@ -307,13 +306,36 @@ def download_export(session: SessionDep) -> Response:
 
 
 @router.get("/changes")
-def list_changes(session: SessionDep, scan_id: OptionalScanId = None):
+def list_changes(
+    session: SessionDep,
+    scan_id: OptionalScanId = None,
+    from_scan: Annotated[int | None, Query(alias="from", ge=1, le=MAX_ID)] = None,
+    to_scan: Annotated[int | None, Query(alias="to", ge=1, le=MAX_ID)] = None,
+) -> list[dict[str, Any]]:
+    """What a scan changed compared with the one before (`scan_id`, default the latest), or
+    everything that differs between two scans (`from`, and `to`, default the latest)."""
+    if from_scan is not None:
+        return _compare(session, from_scan, to_scan)
+    if to_scan is not None:
+        raise HTTPException(422, "'to' needs 'from'")
     scan_id = scan_id or latest_scan_id(session)
     rows = session.exec(select(Change, Entity).join(Entity).where(Change.scan_id == scan_id)).all()
     return [
         {"kind": c.kind, "diff": c.diff, "entity": {"id": e.id, "kind": e.kind, "name": e.name}}
         for c, e in rows
     ]
+
+
+def _compare(session: Session, from_scan: int, to_scan: int | None) -> list[dict[str, Any]]:
+    to_scan = to_scan or latest_scan_id(session)
+    scans = [session.get(Scan, i) if i else None for i in (from_scan, to_scan)]
+    if None in scans:
+        raise HTTPException(404, "Scan not found")
+    if any(s.status == "running" for s in scans):
+        raise HTTPException(409, "The scan is still running")
+    if from_scan > to_scan:
+        raise HTTPException(422, "'from' must be the older scan")
+    return compare_scans(session, *scans)
 
 
 class NoteIn(BaseModel):
