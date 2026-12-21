@@ -44,6 +44,13 @@ test.describe('inventory and entity pages', () => {
 		await expect(page.getByRole('cell', { name: 'vmbr0.20' })).toBeVisible();
 	});
 
+	test('a domain says when its upstream matches nothing', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: 'nas.home.example' }).click();
+		const upstream = page.getByRole('row').filter({ hasText: '10.0.10.60' });
+		await expect(upstream.first()).toContainText('not found');
+	});
+
 	test('never shows a secret: environment values stay masked', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('link', { name: /^immich-server/ }).click();

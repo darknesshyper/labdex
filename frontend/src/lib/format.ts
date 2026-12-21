@@ -35,10 +35,11 @@ function date(s: string): string {
 }
 
 export function formatValue(key: string, v: unknown): string {
+  // Before the empty check: an upstream without a match says so instead of showing a dash.
+  if (key === "matched" && !v) return t("proxy.unmatched");
   if (isEmpty(v)) return "–";
   if (key === "origin") return t(v === "custom" ? "origin.custom" : "origin.package");
   if (key === "ips_source" && has(`ips_source.${v}`)) return t(`ips_source.${v}`);
-  if (key === "matched" && !v) return t("proxy.unmatched");
   if (key === "type" && has(`proxy.${v}`)) return t(`proxy.${v}`);
   if (typeof v === "boolean") return t(v ? "value.yes" : "value.no");
   if (typeof v === "number" && key.endsWith("_bytes")) return bytes(v);
