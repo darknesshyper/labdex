@@ -10,6 +10,7 @@ All notable changes to Labdex are listed here. The format follows
 ### Added
 - AdGuard Home and Pi-hole appear as DNS servers with their blocklists, custom rules, upstream servers and clients or groups; the runbook of their host lists what to enter again (#112).
 - Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
+- Read-only API tokens for scripts and tools such as Home Assistant, created and revoked on the sources page or set with `LABDEX_API_TOKEN` (#63).
 - Security hint for containers that mount a sensitive host folder (`/`, `/etc`, `/root`, `/boot`, `/var/lib/docker`) read-write (#160).
 - Notifications after a scan with changes or new security hints, to ntfy, Gotify, Discord, Slack or a webhook, set under `notify:` in `config.yaml` (#62).
 - Compare any two scans on the changes page, or with `GET /api/changes?from=&to=` (#99).
@@ -18,6 +19,7 @@ All notable changes to Labdex are listed here. The format follows
 - A Compose or unit file that is new or gone shows its lines in the changes view, like a changed one (#90).
 
 ### Fixed
+- Signing in again within a second of the previous sign-in could end at the login page if that session was signed out.
 - An unknown entry or runbook id, or a failed request, shows a message instead of an empty page (#136).
 
 ## [0.2.0] - 2026-12-20

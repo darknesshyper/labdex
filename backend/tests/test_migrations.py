@@ -28,6 +28,7 @@ def _drop_later_tables(conn):
     """create_all() builds today's schema; a database from before migrations lacks the
     tables that migrations after the baseline add."""
     conn.execute(text("DROP TABLE scansource"))
+    conn.execute(text("DROP TABLE apitoken"))
 
 
 def _version(engine):

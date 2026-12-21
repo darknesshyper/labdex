@@ -91,6 +91,16 @@ class Setting(SQLModel, table=True):
     value: str
 
 
+class ApiToken(SQLModel, table=True):
+    """A read-only API token (issue #63). The token itself is never stored, only its hash."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    token_hash: str = Field(unique=True, index=True)
+    created_at: datetime = Field(default_factory=now)
+    last_used_at: datetime | None = None
+
+
 class RunbookSnapshot(SQLModel, table=True):
     """The last runbook of a host built from a scan in which all of its sources were read.
 
