@@ -329,6 +329,85 @@
         "title": "ComposeStep",
         "type": "object"
       },
+      "DnsRestore": {
+        "description": "What to enter again on a DNS server that runs on this host.",
+        "properties": {
+          "custom_rules": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Rules"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/DnsTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "unreadable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreadable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tables"
+        ],
+        "title": "DnsRestore",
+        "type": "object"
+      },
+      "DnsTable": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "rows"
+        ],
+        "title": "DnsTable",
+        "type": "object"
+      },
       "Entity": {
         "description": "A stable node across scans, identified by source + kind + external_id.",
         "properties": {
@@ -1376,6 +1455,14 @@
               "$ref": "#/components/schemas/BackupItem"
             },
             "title": "Backup",
+            "type": "array"
+          },
+          "dns_servers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DnsRestore"
+            },
+            "title": "Dns Servers",
             "type": "array"
           },
           "guest": {

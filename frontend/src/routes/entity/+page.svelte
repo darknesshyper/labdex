@@ -155,6 +155,8 @@
 											</div>
 										{/each}
 									</div>
+								{:else if field === 'custom_rules' && typeof value === 'string'}
+									<CodeBlock code={value} />
 								{:else if isTable(value)}
 									<!-- Focusable, so that it can be scrolled with the keyboard. -->
 									<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

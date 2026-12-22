@@ -12,6 +12,7 @@ from datetime import datetime
 from html import escape
 from typing import Any
 
+from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables
 
 STYLE = """
@@ -167,6 +168,18 @@ def _host(book: dict[str, Any]) -> str:
                         f"{_e(f.get('error'))}</p>"
                     )
             out.append(_pre(step["command"]))
+    for server in book.get("dns_servers") or []:
+        out += [
+            f"<h3>Restore DNS server {_e(server['name'])}</h3>",
+            f"<p>Enter these again in {_e(server['product'] or 'the DNS server')}:</p>",
+        ]
+        for table in server["tables"]:
+            title = TABLE_TITLES.get(table["key"], table["key"])
+            out += [f"<h4>{_e(title)}</h4>", _table(table["rows"])]
+        if server["custom_rules"]:
+            out += ["<h4>Custom rules</h4>", _pre(server["custom_rules"])]
+        if note := unreadable_note(server):
+            out.append(f'<p class="note">{_e(note)}</p>')
     if book.get("impact"):
         out.append("<h3>Down while rebuilding</h3><ul>")
         out += [

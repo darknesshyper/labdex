@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.dns_server import keep_plan, restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
@@ -334,6 +335,10 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "guest": guest,
         "packages": packages,
         "steps": steps,
+        "dns_servers": [
+            {"id": d.id, "name": d.name, **restore_plan(inv.attrs(d.id))}
+            for d in by_kind["dns_server"]
+        ],
         "backup": backup,
         "routes": routes,
         "tasks": tasks,
@@ -418,6 +423,9 @@ def _keep_unreadable(book: dict[str, Any], earlier: dict[str, Any]) -> None:
     so it is not lost when this book replaces it."""
     if book["guest"]:
         keep_needs(book["guest"]["needs"], (earlier.get("guest") or {}).get("needs") or {})
+    plans = {plan["id"]: plan for plan in earlier.get("dns_servers") or []}
+    for plan in book["dns_servers"]:
+        keep_plan(plan, plans.get(plan["id"]) or {})
 
 
 def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[dict[str, Any]]:

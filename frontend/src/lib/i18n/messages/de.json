@@ -97,7 +97,10 @@
     "dhcp": "DHCP",
     "docs": "Dokumentation",
     "node_storage": "Speicher",
-    "node_network": "Netzwerk"
+    "node_network": "Netzwerk",
+    "filters": "Filter",
+    "dns_settings": "DNS-Einstellungen",
+    "dns_clients": "DNS-Clients"
   },
   "field": {
     "reference": "Image",
@@ -207,7 +210,28 @@
     "bond_mode": "Bond-Modus",
     "comment": "Kommentar",
     "kind": "Typ",
-    "attached_to": "Hängt an"
+    "attached_to": "Hängt an",
+    "product": "Produkt",
+    "block_lists": "Sperrlisten",
+    "allow_lists": "Freigabelisten",
+    "custom_rules": "Eigene Regeln",
+    "rules_count": "Regeln",
+    "updated_on": "Zuletzt aktualisiert",
+    "domains": "Erlaubte und gesperrte Domains",
+    "groups": "Gruppen",
+    "action": "Aktion",
+    "clients": "Clients",
+    "ids": "Adressen und IDs",
+    "own_settings": "Eigene Einstellungen",
+    "filtering": "Filterung",
+    "parental": "Jugendschutz",
+    "safe_browsing": "Sicheres Surfen",
+    "own_blocked_services": "Eigene Dienstsperren",
+    "blocked_services": "Gesperrte Dienste",
+    "tags": "Tags",
+    "dns_settings": "DNS-Einstellungen",
+    "key": "Einstellung",
+    "value": "Wert"
   },
   "kind": {
     "node": "Proxmox-Nodes",
@@ -220,7 +244,8 @@
     "compose_project": "Compose-Projekte",
     "linux_host": "Linux-Hosts",
     "dns_record": "DNS-Einträge",
-    "dhcp_lease": "DHCP-Leases"
+    "dhcp_lease": "DHCP-Leases",
+    "dns_server": "DNS-Server"
   },
   "relation": {
     "runs_on": {
@@ -342,7 +367,10 @@
     "to_list": "Alle Runbooks",
     "needs_unreadable": "Labdex konnte das nicht vom Node lesen: {parts}",
     "guest_needs_storage": "Benötigter Speicher auf dem Node",
-    "guest_needs_bridges": "Benötigte Bridges auf dem Node"
+    "guest_needs_bridges": "Benötigte Bridges auf dem Node",
+    "dns_title": "DNS-Server {name} wiederherstellen",
+    "dns_intro": "Trage das in {product} wieder ein:",
+    "dns_unreadable": "Labdex konnte das nicht lesen: {parts}"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -419,7 +447,7 @@
           "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
-          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge und Leases."
+          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server."
         }
       },
       "secrets": {

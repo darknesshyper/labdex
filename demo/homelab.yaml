@@ -241,6 +241,33 @@ entities:
         upstreams: [{url: "http://10.0.10.60:5000", host: 10.0.10.60, port: 5000}]
       tls: {https: true, certificate: nas.home.example, issuer: Example Home CA, names: [nas.home.example], covers_domain: true, expires_on: "2099-02-14T09:12:00Z"}
   # Local DNS and DHCP from AdGuard Home
+  - kind: dns_server
+    id: adguard-dns
+    attributes:
+      product: AdGuard Home
+      address: 10.0.10.2
+      filters:
+        active: true
+        block_lists:
+          - {name: AdGuard DNS filter, url: "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt", active: true, rules_count: 58214, updated_on: "2026-12-01T04:00:00Z"}
+          - {name: Example smart TV list, url: "https://lists.example.com/smart-tv.txt", active: false, rules_count: 0, updated_on: null}
+        allow_lists: []
+        custom_rules: |
+          ! Shop links in newsletters
+          @@||click.example.com^
+          ||telemetry.example.net^
+          ||ads.example.org^$client=10.0.10.143
+      dns_settings:
+        protection_enabled: true
+        upstream_dns: ["https://dns10.quad9.net/dns-query", "[/lan/]10.0.10.1"]
+        upstream_mode: load_balance
+        bootstrap_dns: [9.9.9.10]
+        dnssec_enabled: true
+        blocking_mode: default
+        cache_size: 4194304
+      dns_clients:
+        clients:
+          - {name: macbook, ids: [10.0.10.143], own_settings: true, filtering: true, parental: false, safe_browsing: true, own_blocked_services: false, blocked_services: [], upstreams: [], tags: [device_laptop]}
   - {kind: dns_record, id: docker-01.lan, attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.21]}}}
   - {kind: dns_record, id: adguard.lan, attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.2]}}}
   - {kind: dns_record, id: "*.home.example", attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.21]}}}
@@ -248,6 +275,7 @@ entities:
   - {kind: dhcp_lease, id: "bc:24:11:5e:0a:21", name: docker-01, attributes: {dhcp: {server: adguard_home, ip: 10.0.10.21, mac: "bc:24:11:5e:0a:21", hostname: docker-01, static: true, expires: null}}}
   - {kind: dhcp_lease, id: "3c:22:fb:91:4d:07", name: macbook, attributes: {dhcp: {server: adguard_home, ip: 10.0.10.143, mac: "3c:22:fb:91:4d:07", hostname: macbook, static: false, expires: "2026-12-02T08:00:00Z"}}}
 relations:
+  - {from: adguard-dns, to: "102", type: runs_on}
   - {from: adguard, from_kind: linux_host, to: "102", type: runs_on}
   - {from: adguard/AdGuardHome.service, to: adguard, to_kind: linux_host, type: runs_on}
   - {from: adguard/ssh.service, to: adguard, to_kind: linux_host, type: runs_on}

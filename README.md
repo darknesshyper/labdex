@@ -20,7 +20,7 @@ Every homelab has documentation that is out of date the day after it was written
 
 | | What Labdex captures |
 | --- | --- |
-| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS records and DHCP leases |
+| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS servers, DNS records and DHCP leases |
 | **How it runs** | Images and tags, ports, volumes, networks, env vars (secrets masked), Compose project, VM resources, which domain routes where |
 | **How to rebuild it** | A generated runbook per host: VM config, packages, Compose and unit files, proxy routes, and which paths belong in your backup |
 
@@ -174,8 +174,12 @@ Local DNS records and DHCP leases complete the picture of names and addresses. E
     password: "..."                 # an app password (Settings > Web interface / API)
 ```
 
-- **AdGuard Home:** reads DNS rewrites (`/control/rewrite/list`) and, if AdGuard is your DHCP server, dynamic and static leases (`/control/dhcp/status`). The API has no read-only role; Labdex only sends GET requests.
-- **Pi-hole v6:** reads local DNS records (`dns.hosts`), CNAME records and DHCP leases. Labdex logs in with the password, reads, and logs out again, because Pi-hole allows only a few API sessions at once. Pi-hole v5 is not supported.
+- **AdGuard Home:** reads DNS rewrites (`/control/rewrite/list`) and, if AdGuard is your DHCP server, dynamic and static leases (`/control/dhcp/status`). The API has no read-only role; Labdex only sends GET requests. It also reads block and allow lists with your own rules (`/control/filtering/status`), the DNS settings (`/control/dns_info`) and the clients you set up (`/control/clients`).
+- **Pi-hole v6:** reads local DNS records (`dns.hosts`), CNAME records and DHCP leases. Labdex logs in with the password, reads, and logs out again, because Pi-hole allows only a few API sessions at once. Pi-hole v5 is not supported. It also reads lists, allowed and denied domains, groups and the DNS settings.
+
+The server itself becomes a **DNS server** entry, linked to the machine it runs on (by the address in `url`). The runbook of that machine lists the lists, rules and settings to enter again. The change view reports added or removed lists and changed rules, but not that a list was updated or how many rules it has. Upstream addresses are kept as they are, including a profile id in a NextDNS or ControlD address; only credentials are masked. The address of a private list is kept too: Labdex masks `user:password@` and `token=…` in it, but cannot recognise a secret that is part of the path.
+
+If two instances are kept in sync (for example with AdGuardHome-sync), one of them as a source is enough: the second would only repeat the same records and lists.
 
 The same note on plain HTTP applies: the password crosses the network unencrypted with an `http://` URL.
 
