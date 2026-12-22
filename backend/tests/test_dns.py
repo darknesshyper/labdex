@@ -296,6 +296,10 @@ def test_server_runs_on_the_machine_behind_its_address():
         ent("dns_record", "dns.lan", dns={"answers": ["10.0.10.2"]}),
         ent("dns_record", "adguard.home.example", dns={"answers": ["10.0.10.9"]}),
         ent("domain", "adguard.home.example"),
+        # Some sources write a name with its final dot.
+        ent("dns_record", "dotted.lan.", dns={"answers": ["10.0.10.2"]}),
+        ent("dns_record", "dotted.home.example", dns={"answers": ["10.0.10.9"]}),
+        ent("domain", "dotted.home.example."),
         ent("dns_record", "alias.lan", dns={"answers": ["dns.lan"]}),
         ent("dns_record", "public.lan", dns={"answers": ["adguard.home.example"]}),
         ent("dns_record", "loop-a.lan", dns={"answers": ["loop-b.lan"]}),
@@ -309,10 +313,12 @@ def test_server_runs_on_the_machine_behind_its_address():
     assert runs_on("10.0.10.2") == ["102"]
     assert runs_on("dns.lan") == ["102"]
     assert runs_on("dns.lan.") == ["102"]
+    assert runs_on("dotted.lan") == ["102"]
     assert runs_on("alias.lan") == ["102"]
     assert runs_on("loop-a.lan") == []
     # Behind a reverse proxy the name leads to the proxy, which is not where the server runs.
     assert runs_on("adguard.home.example") == []
+    assert runs_on("dotted.home.example") == []
     assert runs_on("public.lan") == []
     assert runs_on("unknown.lan") == []
 
