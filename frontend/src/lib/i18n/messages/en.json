@@ -416,7 +416,7 @@
         "title": "Getting started",
         "items": {
           "0": "Labdex reads your homelab from its sources and documents it. It never changes anything there.",
-          "1": "Copy config.example.yaml to data/config.yaml, add your sources and restart Labdex.",
+          "1": "Add your sources on the Sources page once Labdex has a login, or by hand in config.yaml in the data folder (see config.example.yaml).",
           "2": "Start a scan under \"Changes\" or wait for the scheduled scan. The inventory fills after the first scan.",
           "3": "Just looking? Start Labdex with LABDEX_DEMO=1 to see it with demo data."
         }
@@ -508,6 +508,8 @@
   "setup": {
     "title": "Welcome to Labdex",
     "missing": "No configuration found yet. Labdex looks for it at {path}.",
+    "add_sources": "Add your first source, such as Proxmox, a Docker host or a Linux host. Then start a scan under \"Changes\".",
+    "open_sources": "Go to Sources",
     "step_copy": "Copy config.example.yaml from the repository to that path.",
     "step_sources": "Add your sources (Proxmox, Docker, Linux hosts, reverse proxies, DNS).",
     "step_restart": "Restart Labdex, then start a scan under \"Changes\".",

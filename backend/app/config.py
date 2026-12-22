@@ -278,7 +278,12 @@ class Settings(BaseSettings):
 
     def config_status(self) -> dict[str, Any]:
         """What the first-run screen needs to know (issue #74). No option values."""
-        info: dict[str, Any] = {"config_file": str(self.config_file), "error": None, "sources": 0}
+        info: dict[str, Any] = {
+            "config_file": str(self.config_file),
+            "editable": self.config_editable,
+            "error": None,
+            "sources": 0,
+        }
         if self.demo:
             return {**info, "state": "demo", "sources": 1}
         if not self.config_file.exists():

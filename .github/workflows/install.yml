@@ -144,3 +144,51 @@ jobs:
           name: screens
           path: /tmp/screen*
           retention-days: 1
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: TrueNAS file
+        run: |
+          set -x
+          sudo install -d -o 568 -g 568 /mnt/tank/labdex
+          sed -i 's/LABDEX_PASSWORD: ""/LABDEX_PASSWORD: "pw$$1"/' install/truenas/compose.yaml
+          docker compose -f install/truenas/compose.yaml up -d
+          curl -s --retry 20 --retry-delay 1 --retry-all-errors -f http://localhost:8000/api/health; echo
+          curl -fsS -c c -H "X-Labdex-CSRF: 1" -H "Content-Type: application/json" -d '{"password":"pw$1"}' http://localhost:8000/api/auth/login; echo
+          curl -sS -b c -H "X-Labdex-CSRF: 1" -X POST http://localhost:8000/api/config/ssh-key; echo
+          curl -sS -b c -H "X-Labdex-CSRF: 1" -X POST http://localhost:8000/api/scans; echo
+          sudo ls -lan /mnt/tank/labdex /mnt/tank/labdex/ssh || true
+          docker compose -f install/truenas/compose.yaml exec -T labdex sh -c 'id; echo "HOME=$HOME"; ssh -o StrictHostKeyChecking=no -T git@github.com; git config --global -l; python -c "import getpass; print(getpass.getuser())"' || true
+          docker compose -f install/truenas/compose.yaml logs
+          docker compose -f install/truenas/compose.yaml down
+      - name: TrueNAS file without a password
+        run: |
+          git checkout install/truenas/compose.yaml
+          docker compose -f install/truenas/compose.yaml up -d; sleep 8
+          docker compose -f install/truenas/compose.yaml logs | tail -5; docker compose -f install/truenas/compose.yaml ps -a
+          docker compose -f install/truenas/compose.yaml down
+      - name: Unraid template
+        run: |
+          curl -fsSL -o Helpers.php https://raw.githubusercontent.com/unraid/webgui/master/emhttp/plugins/dynamix.docker.manager/include/Helpers.php
+          sed -i 's,Mask="true"/>,Mask="true">pw</Config>,' install/unraid/labdex.xml
+          cat > run.php <<'END'
+          <?php
+          error_reporting(E_ERROR);
+          $docroot = '/x'; $var = ['timeZone' => 'Europe/Berlin', 'NAME' => 'tower']; $subnet = ['bridge' => ''];
+          function _($s) { return $s; }
+          function _var(&$n, $k = null, $d = '') { return $k === null ? ($n ?? $d) : ($n[$k] ?? $d); }
+          include 'Helpers.php';
+          echo str_replace('/x/plugins/dynamix.docker.manager/scripts/docker', 'docker', xmlToCommand('install/unraid/labdex.xml')[0]);
+          END
+          sudo install -d -o 99 -g 100 /mnt/user/appdata/labdex
+          php run.php > create.sh; cat create.sh; echo
+          docker pull -q ghcr.io/darknesshyper/labdex:latest
+          sh -x create.sh && docker start Labdex
+          curl -s --retry 20 --retry-delay 1 --retry-all-errors -f http://localhost:8000/api/health; echo
+          curl -fsS -c c -H "X-Labdex-CSRF: 1" -H "Content-Type: application/json" -d '{"password":"pw"}' http://localhost:8000/api/auth/login; echo
+          curl -sS -b c -H "X-Labdex-CSRF: 1" -X POST http://localhost:8000/api/scans; echo
+          sudo ls -lan /mnt/user/appdata/labdex
+          docker logs Labdex
+          for url in $(grep -oP 'https://[^<"]*' install/unraid/labdex.xml); do echo "$url $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$url")"; done

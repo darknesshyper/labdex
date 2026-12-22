@@ -83,6 +83,8 @@ export type AuthInfo = {
 export type SetupInfo = {
   state: "demo" | "missing" | "invalid" | "empty" | "ok";
   config_file: string;
+  /** Sources can be added on the sources page. */
+  editable: boolean;
   error: string | null;
   sources: number;
 };

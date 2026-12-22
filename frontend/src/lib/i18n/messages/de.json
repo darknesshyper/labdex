@@ -416,7 +416,7 @@
         "title": "Erste Schritte",
         "items": {
           "0": "Labdex liest dein Homelab aus seinen Quellen aus und dokumentiert es. Dort ändert es nie etwas.",
-          "1": "Kopiere config.example.yaml nach data/config.yaml, trage deine Quellen ein und starte Labdex neu.",
+          "1": "Füge deine Quellen auf der Seite „Quellen“ hinzu, sobald Labdex eine Anmeldung hat, oder von Hand in config.yaml im Datenordner (siehe config.example.yaml).",
           "2": "Starte einen Scan unter „Änderungen“ oder warte auf den geplanten Scan. Nach dem ersten Scan ist das Inventar gefüllt.",
           "3": "Nur mal anschauen? Starte Labdex mit LABDEX_DEMO=1, dann siehst du es mit Demo-Daten."
         }
@@ -508,6 +508,8 @@
   "setup": {
     "title": "Willkommen bei Labdex",
     "missing": "Noch keine Konfiguration gefunden. Labdex sucht sie unter {path}.",
+    "add_sources": "Füge deine erste Quelle hinzu, zum Beispiel Proxmox, einen Docker-Host oder einen Linux-Host. Starte dann einen Scan unter „Änderungen“.",
+    "open_sources": "Zu den Quellen",
     "step_copy": "Kopiere config.example.yaml aus dem Repository an diesen Pfad.",
     "step_sources": "Trage deine Quellen ein (Proxmox, Docker, Linux-Hosts, Reverse-Proxys, DNS).",
     "step_restart": "Starte Labdex neu und starte dann einen Scan unter „Änderungen“.",

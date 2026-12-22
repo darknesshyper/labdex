@@ -48,7 +48,8 @@ quiet python3 -m venv "$target/.venv"
 quiet "$target/.venv/bin/pip" install --no-cache-dir --require-hashes \
   -r "$target/backend/requirements.txt"
 
-ln -sf "$app/current/install/lxc/labdex" /usr/local/bin/labdex
+# Not /usr/local/bin: "pct exec" does not look there.
+ln -sf "$app/current/install/lxc/labdex" /usr/bin/labdex
 id labdex >/dev/null 2>&1 || useradd --system --create-home labdex
 install -d -o labdex -g labdex -m 750 /data
 if [[ ! -f $settings ]]; then
