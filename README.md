@@ -329,7 +329,7 @@ On a new server, put the `config.yaml` from the ZIP file into the new data folde
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
 
-The example Compose file pins the minor version (`:0.2`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
+The example Compose file pins the minor version (`:0.3`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
 
 ## Security
 
