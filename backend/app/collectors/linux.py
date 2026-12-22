@@ -29,7 +29,9 @@ FACTS_SCRIPT = (
     "hostname; echo @@LABDEX@@; cat /etc/os-release; echo @@LABDEX@@; uname -r; echo @@LABDEX@@; "
     "systemctl list-units --type=service --state=running --no-legend --plain; echo @@LABDEX@@; "
     "ss -tlnH 2>/dev/null; echo @@LABDEX@@; ss -tlnpH 2>/dev/null; echo @@LABDEX@@; "
-    "apt-mark showmanual 2>/dev/null"
+    "apt-mark showmanual 2>/dev/null; echo @@LABDEX@@; "
+    "nproc 2>/dev/null; echo @@LABDEX@@; "
+    "grep '^MemTotal:' /proc/meminfo 2>/dev/null"
 )
 # With `sudo_ss: true`, `ss -p` runs through sudo so ports of root services get their process.
 # `sudo -n` never prompts; without a matching sudoers rule it falls back to the plain call.
@@ -128,9 +130,10 @@ def ssh_runner(source: SourceConfig) -> Runner:
 def parse_facts(output: str) -> dict[str, Any]:
     # Each command's output ends with a marker line; empty outputs keep their slot.
     parts = (
-        [p.strip("\n") for p in re.split(r"^@@LABDEX@@$", output, flags=re.MULTILINE)] + [""] * 7
-    )[:7]
-    hostname, os_release, kernel, units, ports, ports_with_procs, packages = parts
+        [p.strip("\n") for p in re.split(r"^@@LABDEX@@$", output, flags=re.MULTILINE)] + [""] * 9
+    )[:9]
+    hostname, os_release, kernel, units, ports, ports_with_procs, packages = parts[:7]
+    cpus, meminfo = parts[7], parts[8]
     os_info = dict(line.split("=", 1) for line in os_release.splitlines() if "=" in line)
     return {
         "hostname": hostname.strip(),
@@ -139,7 +142,27 @@ def parse_facts(output: str) -> dict[str, Any]:
         "units": [line.split()[0] for line in units.splitlines() if line.strip()],
         "ports": parse_ss(ports_with_procs) or parse_ss(ports),
         "packages": sorted(p for p in packages.split() if p),
+        "cpus": parse_cpus(cpus),
+        "memory_bytes": parse_memory_bytes(meminfo),
     }
+
+
+def parse_cpus(output: str) -> int | None:
+    """`nproc` output -> number of cores, or None when it is not a usable count."""
+    try:
+        value = int(output.strip())
+    except ValueError:
+        return None
+    return value if value > 0 else None
+
+
+def parse_memory_bytes(output: str) -> int | None:
+    """The `MemTotal:` line of /proc/meminfo -> bytes, or None when it is not usable."""
+    match = re.fullmatch(r"MemTotal:\s*([0-9]+)\s*kB", output.strip())
+    if match is None:
+        return None
+    value = int(match.group(1))
+    return value * 1024 if value > 0 else None
 
 
 def pid_units_script(pids: list[int]) -> str:
@@ -265,6 +288,10 @@ def build_result(
             "manual_packages": facts["packages"],
         },
     )
+    if facts["cpus"] is not None:
+        host.attributes["cpus"] = facts["cpus"]
+    if facts["memory_bytes"] is not None:
+        host.attributes["memory_bytes"] = facts["memory_bytes"]
     result = CollectResult(entities=[host])
     include_all = o.include_all_services
     for unit in facts["units"]:

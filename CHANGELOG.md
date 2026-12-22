@@ -10,6 +10,7 @@ All notable changes to Labdex are listed here. The format follows
 ### Added
 - AdGuard Home and Pi-hole appear as DNS servers with their blocklists, custom rules, upstream servers and clients or groups; the runbook of their host lists what to enter again (#112).
 - Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
+- Linux hosts show their CPU cores and memory, read over SSH from `nproc` and `/proc/meminfo` (#185).
 
 ### Fixed
 - The note editor keeps the draft and shows an error when a save fails (#176).

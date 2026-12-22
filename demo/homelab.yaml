@@ -180,6 +180,8 @@ entities:
       address: 10.0.10.2
       os: Debian GNU/Linux 12 (bookworm)
       kernel: 6.8.12-4-pve
+      cpus: 1
+      memory_bytes: 536870912
       listening_ports:
         - {address: 0.0.0.0, port: 22, process: null}
         - {address: 0.0.0.0, port: 53, process: AdGuardHome}
