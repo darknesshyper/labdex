@@ -67,7 +67,8 @@ END
 fi
 
 echo "Starting Labdex"
-if [[ -n $previous && -f /data/labdex.db ]]; then
+[[ -f /data/labdex.db ]] || previous= # it never started, so there is no way back to it
+if [[ -n $previous ]]; then
   systemctl stop labdex
   # A new version changes the database when it starts, and the one before cannot read that.
   cp -p /data/labdex.db /data/labdex.db.before-update
