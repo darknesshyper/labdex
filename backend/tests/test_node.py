@@ -206,4 +206,7 @@ def test_unreadable_locations_are_kept_or_named():
     assert "could not read the locations" in title(needs)
     keep_needs(needs, complete)
     assert needs["storages"][0]["location"] == "rpool/data" and needs["kept"] == ["locations"]
-    assert "locations from an earlier scan" in title(needs)
+    assert "(locations from an earlier scan" in title(needs)
+
+    needs["storages"].append({"name": "new", "location": None})
+    assert "(some locations from an earlier scan" in title(needs)
