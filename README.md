@@ -6,7 +6,7 @@
 
 Labdex reads your Proxmox cluster, Docker hosts, systemd services and reverse proxies, read-only, and turns them into always-current documentation: an inventory, a topology, a rebuild runbook per host and a Markdown export for your docs repo.
 
-> Status: approaching the first release. Expect rough edges, and please [report them](https://github.com/darknesshyper/labdex/issues/new/choose).
+> Status: early releases (0.x). Expect rough edges and changes between versions, and please [report problems](https://github.com/darknesshyper/labdex/issues/new/choose).
 
 ```bash
 docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:latest   # then open http://localhost:8000
@@ -317,7 +317,7 @@ rest:
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
 
-The example Compose file pins the minor version (`:0.2`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
+The example Compose file pins the minor version (`:0.3`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
 
 ## Security
 
@@ -341,7 +341,7 @@ Ports 80 and 443 are not reported, since that is usually the proxy itself. Ports
 
 ## Roadmap
 
-Next up after the first release: [Proxmox Backup Server](https://github.com/darknesshyper/labdex/issues/60), [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s), [read-only API tokens](https://github.com/darknesshyper/labdex/issues/63), [search](https://github.com/darknesshyper/labdex/issues/64) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
+Next up: [Proxmox Backup Server](https://github.com/darknesshyper/labdex/issues/60), [more sources](https://github.com/darknesshyper/labdex/issues/61) (TrueNAS, Unraid, OPNsense, Portainer, k3s) and [more UI languages](https://github.com/darknesshyper/labdex/issues/65). See the [milestones](https://github.com/darknesshyper/labdex/milestones) for the full list, and the [changelog](CHANGELOG.md) for what is already in.
 
 ## Development
 
