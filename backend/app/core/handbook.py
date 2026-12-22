@@ -61,7 +61,7 @@ def _e(value: Any) -> str:
 
 
 def _cell(value: Any) -> str:
-    if value in (None, "", []):
+    if value in (None, "", [], {}):
         return "–"
     if isinstance(value, bool):
         return "yes" if value else "no"
