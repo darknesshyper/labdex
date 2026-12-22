@@ -23,7 +23,9 @@
     "no_match": "Nothing matches \"{query}\".",
     "count": "{count} items",
     "rackula": "Rack layout for Rackula",
-    "rackula_hint": "Download the physical hosts as a starting layout for Rackula (.Rackula.zip)"
+    "rackula_hint": "Download the physical hosts as a starting layout for Rackula (.Rackula.zip)",
+    "csv": "Inventory as CSV",
+    "csv_hint": "Download the inventory as a CSV file for a spreadsheet (.csv)"
   },
   "changes": {
     "title": "Changes",

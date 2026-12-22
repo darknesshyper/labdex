@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import uuid
 from typing import Annotated, Any
 
@@ -293,6 +295,48 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
         rackula_zip(build_layout(hosts, height)),
         media_type="application/zip",
         headers={"Content-Disposition": 'attachment; filename="homelab.Rackula.zip"'},
+    )
+
+
+def _csv_cell(value: str) -> str:
+    """A cell that a spreadsheet must not run as a formula (names come from the homelab)."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
+
+
+def _inventory_csv(session: Session) -> str:
+    inv = Inventory(session)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["name", "kind", "source", "status", "ip_addresses"])
+    for e in inv.by_kind_and_name():
+        attrs = inv.attrs(e.id)
+        ips: list[str] = []
+        for ip in [*(attrs.get("ips") or []), attrs.get("address"), (attrs.get("dhcp") or {}).get("ip")]:
+            if ip and str(ip) not in ips:
+                ips.append(str(ip))
+        writer.writerow(
+            [
+                _csv_cell(e.name),
+                _csv_cell(e.kind),
+                _csv_cell(e.source),
+                _csv_cell(str(attrs.get("status") or "")),
+                _csv_cell("; ".join(ips)),
+            ]
+        )
+    return out.getvalue()
+
+
+@router.get(
+    "/export/inventory.csv",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def download_inventory_csv(session: SessionDep) -> Response:
+    """The latest scan as CSV, one row per entry, for a spreadsheet (issue #182)."""
+    return Response(
+        _inventory_csv(session),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="labdex-inventory.csv"'},
     )
 
 

@@ -23,7 +23,9 @@
     "no_match": "Nichts passt zu „{query}“.",
     "count": "{count} Einträge",
     "rackula": "Rack-Layout für Rackula",
-    "rackula_hint": "Die physischen Hosts als Start-Layout für Rackula herunterladen (.Rackula.zip)"
+    "rackula_hint": "Die physischen Hosts als Start-Layout für Rackula herunterladen (.Rackula.zip)",
+    "csv": "Inventar als CSV",
+    "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)"
   },
   "changes": {
     "title": "Änderungen",
