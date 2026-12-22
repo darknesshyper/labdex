@@ -294,3 +294,20 @@ relations:
   - {from: traefik, to: proxy, type: member_of}
   - {from: photos.home.example, to: immich-server, type: routes_to}
   - {from: vault.home.example, to: vaultwarden, type: routes_to}
+# What the registries of the images above answer. The demo never goes online. `digest` is the
+# build that the tag in use points to now.
+registries:
+  docker.io:
+    library/traefik:
+      tags: [v3, v3.1, v3.2, v3.3, v3.4, v3.5, v3.6, latest]
+      digest: "sha256:e7d20b6c93f1"
+    tensorchord/pgvecto-rs:
+      tags: [pg14-v0.2.0, pg15-v0.2.0, pg16-v0.2.0]
+      digest: "sha256:90724186"
+    vaultwarden/server:
+      tags: [1.32.6, 1.32.7, 1.33.2, 1.34.3, latest, alpine]
+      digest: "sha256:c35f8b1e"
+  ghcr.io:
+    immich-app/immich-server:
+      tags: [v1.121.0, v1.122.3, v1.144.1, v2.0.0, v2.3.1, release]
+      digest: "sha256:9b1f7c2a"

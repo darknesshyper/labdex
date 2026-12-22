@@ -329,6 +329,87 @@
         "title": "ComposeStep",
         "type": "object"
       },
+      "ContainerUpdate": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/Ref"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "newer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer"
+          },
+          "newer_major": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer Major"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rebuilt": {
+            "title": "Rebuilt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "newer",
+          "newer_major",
+          "rebuilt",
+          "checked_at",
+          "reason",
+          "entity",
+          "host"
+        ],
+        "title": "ContainerUpdate",
+        "type": "object"
+      },
       "DnsRestore": {
         "description": "What to enter again on a DNS server that runs on this host.",
         "properties": {
@@ -572,6 +653,16 @@
             },
             "title": "Related",
             "type": "array"
+          },
+          "update": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -582,7 +673,8 @@
           "compose_service",
           "note",
           "changes",
-          "findings"
+          "findings",
+          "update"
         ],
         "title": "EntityDetail",
         "type": "object"
@@ -899,6 +991,110 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImageUpdate": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "newer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer"
+          },
+          "newer_major": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer Major"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rebuilt": {
+            "title": "Rebuilt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "newer",
+          "newer_major",
+          "rebuilt",
+          "checked_at",
+          "reason"
+        ],
+        "title": "ImageUpdate",
+        "type": "object"
+      },
+      "ImageUpdates": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "checking": {
+            "title": "Checking",
+            "type": "boolean"
+          },
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerUpdate"
+            },
+            "title": "Containers",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "checking",
+          "checked_at",
+          "containers"
+        ],
+        "title": "ImageUpdates",
         "type": "object"
       },
       "ImpactItem": {
@@ -3627,6 +3823,25 @@
           }
         },
         "summary": "Topology"
+      }
+    },
+    "/api/updates": {
+      "get": {
+        "description": "Containers and what the registries of their images have (issue #75), for the sources\nwith `check_updates`.",
+        "operationId": "list_updates_api_updates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageUpdates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Updates"
       }
     }
   }
