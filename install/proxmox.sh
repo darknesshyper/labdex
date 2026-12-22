@@ -119,8 +119,8 @@ create_container() {
     --description "Labdex, homelab documentation: https://github.com/darknesshyper/labdex"
   created=yes
   quiet pct start "$var_ctid"
-  for _ in {1..60}; do
-    if in_ct getent hosts pypi.org >/dev/null; then
+  for _ in {1..30}; do
+    if in_ct timeout 2 getent hosts pypi.org >/dev/null; then
       address=$(in_ct ip -4 -o address show dev eth0 scope global |
         awk '{ sub("/.*", "", $4); print $4; exit }')
       return

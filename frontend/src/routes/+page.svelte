@@ -87,7 +87,7 @@
 			</div>
 			{#if setup.editable && setup.state !== 'invalid'}
 				<p>{t('setup.add_sources')}</p>
-				<a class="btn btn-primary" href="/sources/">{t('setup.open_sources')}</a>
+				<a class="btn btn-primary mr-3" href="/sources/">{t('setup.open_sources')}</a>
 			{:else if setup.state === 'missing'}
 				<p>{t('setup.missing', { path: setup.config_file })}</p>
 				<ol class="list-decimal space-y-1 pl-6">
