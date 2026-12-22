@@ -213,6 +213,9 @@ def test_inventory_csv_columns_quoting_and_formula_guard(session):
         ('comma, "quoted"', {"address": "192.168.1.11", "dhcp": {"ip": "192.168.1.12"}}),
         ("\t=SUM(A1:A2)", {}),
         # The Docker collector's shape: status in runtime.state, IPs in network.ips.
+        # A host name in `address` is not an IP and must not land in the column.
+        ("docker-01", {"address": "docker-01.lan", "ips": ["10.0.0.5"]}),
+        ("dns-by-name", {"address": "dns.lan"}),
         (
             "web",
             {"runtime": {"state": "running"}, "network": {"ips": ["172.17.0.2", "172.17.0.2"]}},
@@ -230,6 +233,8 @@ def test_inventory_csv_columns_quoting_and_formula_guard(session):
     assert by_name['comma, "quoted"'][4] == "192.168.1.11; 192.168.1.12"
     assert "'\t=SUM(A1:A2)" in by_name
     assert by_name["web"][3:] == ["running", "172.17.0.2"]
+    assert by_name["docker-01"][4] == "10.0.0.5"
+    assert by_name["dns-by-name"][4] == ''
 
 
 def test_inventory_csv_empty_database_is_header_only(session):

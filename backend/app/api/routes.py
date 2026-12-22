@@ -16,7 +16,7 @@ from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
 from app.core.inventory import Inventory, latest_scan_id
-from app.core.network import network_overview
+from app.core.network import _ip, network_overview
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
@@ -322,8 +322,10 @@ def _inventory_csv(session: Session) -> str:
             attrs.get("address"),
             (attrs.get("dhcp") or {}).get("ip"),
         ]:
-            if ip and str(ip) not in ips:
-                ips.append(str(ip))
+            # `address` can be a host name (docker-01.lan); only real IPs belong here.
+            valid = _ip(ip) if ip else None
+            if valid and valid not in ips:
+                ips.append(valid)
         writer.writerow(
             [
                 _csv_cell(e.name),
