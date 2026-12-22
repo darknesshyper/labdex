@@ -1,6 +1,6 @@
 /** Downloads of the topology page: SVG and PNG to look at, draw.io to edit further (issue #77).
  *  The picture is drawn from the positions on the page instead of copying its HTML, which only
- *  browsers show inside an SVG; Inkscape, Word and draw.io do not. */
+ *  browsers show inside an SVG; programs like Inkscape and Word do not. */
 
 import { kindStyle } from "./kinds.js";
 
