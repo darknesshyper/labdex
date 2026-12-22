@@ -30,13 +30,14 @@ test.describe('image updates', () => {
 	test('answers that come in later appear without a reload', async ({ page }) => {
 		let calls = 0;
 		await page.route('**/api/updates', async (route) => {
+			if (++calls === 2) return route.abort(); // one lost request does not end the updating
 			const response = await route.fetch();
 			const answer = await response.json();
-			await route.fulfill({ json: ++calls === 1 ? { ...answer, checking: true, containers: [] } : answer });
+			await route.fulfill({ json: calls === 1 ? { ...answer, checking: true, containers: [] } : answer });
 		});
 		await page.goto('/updates/');
 		await expect(page.getByRole('status')).toContainText('Asking the registries');
-		await expect(page.getByRole('link', { name: 'traefik' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'traefik' })).toBeVisible({ timeout: 15_000 });
 		await expect(page.getByRole('status')).toHaveCount(0);
 	});
 });

@@ -19,13 +19,13 @@
 	// The registries are asked in the background after a scan: show answers as they come in.
 	$effect(() => {
 		if (!info?.checking) return;
-		const timer = setTimeout(() => {
+		const timer = setInterval(() => {
 			api
 				.updates()
 				.then((d) => (overview.data = d))
-				.catch(() => {}); // what is shown stays; a reload tries again
+				.catch(() => {}); // what is shown stays; the next round tries again
 		}, 3000);
-		return () => clearTimeout(timer);
+		return () => clearInterval(timer);
 	});
 </script>
 
@@ -54,7 +54,14 @@
 		{#each groups as group (group.key)}
 			<section class="card" aria-labelledby="{group.key}-title">
 				<h2 id="{group.key}-title" class="card-title">{t(`updates.group.${group.key}`)}</h2>
-				<div class="overflow-x-auto">
+				<!-- Focusable, so that it can be scrolled with the keyboard. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="overflow-x-auto"
+					tabindex="0"
+					role="group"
+					aria-labelledby="{group.key}-title"
+				>
 					<table class="w-full text-left text-sm">
 						<thead class="text-xs text-subtle">
 							<tr>
@@ -72,8 +79,8 @@
 											<p class="text-xs text-subtle">{c.host.name}</p>
 										{/if}
 									</td>
-									<td class="min-w-40 py-1.5 pr-4 font-mono break-all">{c.image}</td>
-									<td class="min-w-36 py-1.5"><ImageUpdateText update={c} /></td>
+									<td class="sm:min-w-40 py-1.5 pr-4 font-mono break-all">{c.image}</td>
+									<td class="sm:min-w-36 py-1.5"><ImageUpdateText update={c} /></td>
 								</tr>
 							{/each}
 						</tbody>
