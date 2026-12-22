@@ -69,7 +69,14 @@
   "topology": {
     "title": "Topology",
     "route": "Route",
-    "legend": "Legend"
+    "legend": "Legend",
+    "download": "Download as",
+    "download_failed": "The image could not be created. Try the SVG file.",
+    "format": {
+      "svg": "SVG",
+      "png": "PNG",
+      "drawio": "draw.io"
+    }
   },
   "value": {
     "yes": "yes",
@@ -432,7 +439,8 @@
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
-          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it."
+          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it.",
+          "9": "Topology as a file: “Download as” in the topology saves the diagram as SVG or PNG for a wiki or slides, or as a draw.io file to edit further. Boxes you moved stay where you put them."
         }
       },
       "sources": {

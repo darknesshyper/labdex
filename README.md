@@ -230,6 +230,16 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 - **After every scan:** set `export.dir` in `config.yaml`. Use an empty folder (or a subfolder of your docs repository): Labdex only writes, replaces and removes files it wrote itself (listed in `.labdex-export`), and stops with an error if a file it would write already exists without being its own.
 - **Git:** clone your docs repository first (e.g. `git clone git@github.com:you/homelab-docs.git /path/to/data/docs-repo`), point `export.dir` to a subfolder of it (`/data/docs-repo/homelab`), then set `export.git.commit` and `export.git.push`. Labdex runs `git add`, `git commit` and `git push` in it, committing only the files of the export (other changes in the repository stay out of the commit), and uses the working copy's own remote, identity and credentials; mount an SSH key and a `known_hosts` file for the `labdex` user, or use an HTTPS remote with a credential helper. Labdex never stores Git credentials. A failed push is logged and does not stop scanning.
 
+### Topology as an image or draw.io file
+
+**Download as** in the topology saves the whole diagram, with the boxes where you moved them:
+
+- **SVG** for wikis and documents. It stays sharp at any size, so take it for a large homelab; browsers limit the size of a PNG.
+- **PNG** for slides and chats.
+- **draw.io** to edit it further in [draw.io](https://www.drawio.com/) (diagrams.net). The lines stay attached to the boxes.
+
+SVG and PNG use the colors of the theme you see, light or dark; draw.io has a dark mode of its own. Your browser creates the files, nothing is sent anywhere.
+
 ### Notifications
 
 After a scan that found changes or new security hints, Labdex can send a short message. Add the targets under `notify:` in `config.yaml`:

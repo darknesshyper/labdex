@@ -9,6 +9,7 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Added
 - AdGuard Home and Pi-hole appear as DNS servers with their blocklists, custom rules, upstream servers and clients or groups; the runbook of their host lists what to enter again (#112).
+- Download the topology as SVG, PNG or draw.io file, with the boxes where you moved them (#77).
 - Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
 
 ### Fixed

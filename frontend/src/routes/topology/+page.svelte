@@ -7,6 +7,7 @@
 	import { api } from '#lib/api.js';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
+	import TopologyDownload from '#lib/components/TopologyDownload.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { load } from '#lib/load.svelte.js';
@@ -88,6 +89,9 @@
 		>
 			<Background />
 			<Controls />
+			{#if topology.data && nodes.length}
+				<TopologyDownload topology={topology.data} {nodes} {edges} {kinds} />
+			{/if}
 		</SvelteFlow>
 	</div>
 {/if}
