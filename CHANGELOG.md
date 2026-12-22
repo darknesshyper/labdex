@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Updates page and a box on each container's page show newer versions of the images in use. Off by default, because it asks the registries on the internet; turn it on per Docker source with `check_updates` (#75).
 - AdGuard Home and Pi-hole appear as DNS servers with their blocklists, custom rules, upstream servers and clients or groups; the runbook of their host lists what to enter again (#112).
 - Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
 

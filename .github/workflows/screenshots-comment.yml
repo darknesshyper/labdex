@@ -45,7 +45,7 @@ jobs:
               return;
             }
             // The artifact comes from untrusted code: only take files with known names.
-            const allowed = /^(inventory|topology|changes|network|runbooks|runbook|security|sources|search|help|container|vm)-(dark|light)\.png$/;
+            const allowed = /^(inventory|topology|changes|network|runbooks|runbook|security|updates|sources|search|help|container|vm)-(dark|light)\.png$/;
             const files = fs.readdirSync('shots').filter((f) => allowed.test(f)).sort();
             const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
             const { owner, repo } = context.repo;

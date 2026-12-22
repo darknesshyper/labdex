@@ -107,6 +107,20 @@ options:
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
 
+### Image updates
+
+Labdex can show which containers run an image that has a newer version: on the Updates page, on the container's page and as `GET /api/updates`. It only shows them and never pulls or updates anything.
+
+This is off by default, because it is the one thing for which Labdex asks servers outside your homelab. Turn it on per Docker source with `check_updates: true` in `config.yaml`, or with "Look for newer images" on the Sources page.
+
+- **What leaves your network:** requests for the tags and the digest of each image, sent to the registry it comes from (Docker Hub, GHCR, ...). The registry sees the image name, its tag and your public IP address. No login is sent. Labdex needs outgoing HTTPS for this.
+- **How often:** after a scan, at most about once a day per image; after a temporary failure at the earliest an hour later. Docker Hub does not count these requests as pulls. If a registry reports too many requests, Labdex stops asking it and tries again after a later scan.
+- **What is compared:** tags that look the same apart from their numbers, so `16.4-alpine` is compared with `16.6-alpine` and `17.2-alpine`, but not with `17.2`. A new major version is listed separately. Tags follow no standard, so treat the result as a hint and read the release notes.
+- **Tags without a version**, such as `latest`: Labdex compares the digest and says when the tag has a different build now. This needs `IMAGES=1` in the socket proxy, as in `compose.example.yaml`.
+- **Not compared:** private images, images built locally, and images pinned to a digest without a tag.
+
+The answers are kept apart from the scans: a new release is no change in your homelab, so it appears neither under Changes nor in notifications or the export.
+
 ### Your own notes as container labels
 
 Labels starting with `labdex.` end up in a "Documentation" block on the container page and in the Markdown export, so the description lives next to the service it describes:
@@ -325,7 +339,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 - Read-only everywhere: PVEAuditor role, socket proxy without POST, view-only proxy accounts, only GET requests.
 - Values of variables that look like secrets (`*PASSWORD*`, `*TOKEN*`, `*KEY*`, …) are masked before they are stored.
-- No telemetry. Everything stays on your machine, except what you send out yourself with the Git export or notifications.
+- No telemetry. Everything stays on your machine, except what you send out yourself with the Git export or notifications, and the image names sent to their registries if you turn on [image updates](#image-updates) (off by default).
 
 ### Security hints
 

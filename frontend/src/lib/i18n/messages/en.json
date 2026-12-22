@@ -9,6 +9,7 @@
     "main": "Main navigation",
     "runbooks": "Runbooks",
     "security": "Security",
+    "updates": "Updates",
     "help": "Help",
     "sources": "Sources",
     "network": "Network",
@@ -106,6 +107,7 @@
   "field": {
     "reference": "Image",
     "digest": "Digest",
+    "digests": "All digests",
     "created": "Built",
     "state": "State",
     "health": "Healthcheck",
@@ -390,6 +392,42 @@
     },
     "load_failed": "Could not load security hints: {error}"
   },
+  "updates": {
+    "title": "Image updates",
+    "intro": "Containers whose image has a newer version in its registry. Labdex only shows them, it never pulls or updates an image.",
+    "load_failed": "Could not load the image updates: {error}",
+    "off": "Off. To turn it on, edit a Docker source and tick \"Look for newer images\", or set check_updates: true in config.yaml, then start a scan.",
+    "off_privacy": "Labdex then asks the registries of your images, such as Docker Hub, for their tags. They see the image names and your public IP address.",
+    "to_sources": "Go to sources",
+    "checking": "Asking the registries. New answers appear here by themselves.",
+    "checked_at": "Last checked: {date}",
+    "empty": "No containers in the last scan.",
+    "card": "Image update",
+    "col_container": "Container",
+    "col_image": "Image in use",
+    "col_result": "In the registry",
+    "newer": "Newer version:",
+    "newer_major": "New major version:",
+    "rebuilt": "The same tag has a different build now.",
+    "up_to_date": "Nothing newer found.",
+    "last_answer": "What is shown is the last answer.",
+    "group": {
+      "outdated": "Newer version available",
+      "unknown": "Not compared",
+      "current": "Nothing newer found"
+    },
+    "reason": {
+      "no_tag": "The image is pinned to a digest or has no name, so there is no tag to compare.",
+      "local": "Built locally, or from a registry on the Docker host itself.",
+      "pending": "Not checked yet.",
+      "no_access": "The registry does not have this image or wants a login. Labdex only reads public images.",
+      "rate_limited": "The registry refused more requests for now. Labdex tries again after a later scan.",
+      "unreachable": "The registry could not be reached.",
+      "failed": "The registry gave an answer that Labdex does not understand.",
+      "tag_gone": "The registry no longer has this tag, and no newer version was found.",
+      "no_digest": "The tag has no version, and Labdex cannot read which build is running. Allow IMAGES=1 in the socket proxy."
+    }
+  },
   "schedule": {
     "title": "Scheduled scans",
     "interval": "Scan every (hours, 0 = off)",
@@ -432,7 +470,8 @@
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
-          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it."
+          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it.",
+          "9": "Updates: containers whose image has a newer version in its registry. Off until you turn on \"Look for newer images\" for a Docker source. Labdex never updates anything itself."
         }
       },
       "sources": {
@@ -450,7 +489,7 @@
         "items": {
           "0": "Labdex only needs read access. Use dedicated read-only tokens and users where the source allows it.",
           "1": "Values whose names look like secrets (password, token, key, secret, …) are masked before they are stored, shown or exported. Other environment variables are kept as they are.",
-          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications. Notifications name what changed, but not the old or new values."
+          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications, or turn on the search for image updates, which sends image names to their registries. Notifications name what changed, but not the old or new values."
         }
       },
       "tips": {
@@ -600,6 +639,7 @@
       "url": "URL",
       "address": "IP address of this host",
       "path_map": "Compose folders",
+      "check_updates": "Look for newer images",
       "key_file": "SSH key file",
       "port": "SSH port",
       "trust_on_first_use": "Trust the host key on first connect",
@@ -612,6 +652,7 @@
     "help": {
       "address": "Lets Labdex link this host to its Proxmox VM or LXC.",
       "path_map": "Host folder with Compose files and where it is mounted read-only in the Labdex container. Only for the host Labdex runs on. Set from here, the folder in the container must be under /hostfs.",
+      "check_updates": "Asks the registries of the images, such as Docker Hub, at most about once a day per image. They see the image names and your public IP address. Nothing is pulled or updated.",
       "key_file": "Private key inside the container. Create one in “How to set this up”.",
       "verify_ssl": "Turn off for self-signed certificates on your LAN.",
       "trust_on_first_use": "Off refuses hosts whose key is not in data/ssh/known_hosts yet."

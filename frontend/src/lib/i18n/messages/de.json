@@ -9,6 +9,7 @@
     "main": "Hauptnavigation",
     "runbooks": "Runbooks",
     "security": "Sicherheit",
+    "updates": "Updates",
     "help": "Hilfe",
     "sources": "Quellen",
     "network": "Netzwerk",
@@ -106,6 +107,7 @@
   "field": {
     "reference": "Image",
     "digest": "Digest",
+    "digests": "Alle Digests",
     "created": "Gebaut am",
     "state": "Status",
     "health": "Healthcheck",
@@ -390,6 +392,42 @@
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
+  "updates": {
+    "title": "Image-Updates",
+    "intro": "Container, für deren Image es in der Registry eine neuere Version gibt. Labdex zeigt sie nur an und lädt oder aktualisiert nie ein Image.",
+    "load_failed": "Image-Updates konnten nicht geladen werden: {error}",
+    "off": "Ausgeschaltet. Zum Einschalten eine Docker-Quelle bearbeiten und „Nach neueren Images suchen“ ankreuzen oder check_updates: true in config.yaml setzen, dann einen Scan starten.",
+    "off_privacy": "Labdex fragt dann die Registries deiner Images, z. B. Docker Hub, nach ihren Tags. Sie sehen die Image-Namen und deine öffentliche IP-Adresse.",
+    "to_sources": "Zu den Quellen",
+    "checking": "Die Registries werden abgefragt. Neue Antworten erscheinen hier von selbst.",
+    "checked_at": "Zuletzt geprüft: {date}",
+    "empty": "Keine Container im letzten Scan.",
+    "card": "Image-Update",
+    "col_container": "Container",
+    "col_image": "Genutztes Image",
+    "col_result": "In der Registry",
+    "newer": "Neuere Version:",
+    "newer_major": "Neue Hauptversion:",
+    "rebuilt": "Derselbe Tag hat jetzt einen anderen Build.",
+    "up_to_date": "Nichts Neueres gefunden.",
+    "last_answer": "Angezeigt wird die letzte Antwort.",
+    "group": {
+      "outdated": "Neuere Version verfügbar",
+      "unknown": "Nicht verglichen",
+      "current": "Nichts Neueres gefunden"
+    },
+    "reason": {
+      "no_tag": "Das Image ist auf einen Digest festgelegt oder hat keinen Namen, es gibt also keinen Tag zum Vergleichen.",
+      "local": "Lokal gebaut oder aus einer Registry auf dem Docker-Host selbst.",
+      "pending": "Noch nicht geprüft.",
+      "no_access": "Die Registry hat dieses Image nicht oder verlangt eine Anmeldung. Labdex liest nur öffentliche Images.",
+      "rate_limited": "Die Registry nimmt gerade keine weiteren Anfragen an. Labdex versucht es nach einem späteren Scan erneut.",
+      "unreachable": "Die Registry war nicht erreichbar.",
+      "failed": "Die Registry hat eine Antwort geschickt, die Labdex nicht versteht.",
+      "tag_gone": "Die Registry hat diesen Tag nicht mehr, und eine neuere Version wurde nicht gefunden.",
+      "no_digest": "Der Tag enthält keine Version, und Labdex kann nicht lesen, welcher Build läuft. Erlaube IMAGES=1 im Socket-Proxy."
+    }
+  },
   "schedule": {
     "title": "Geplante Scans",
     "interval": "Scannen alle (Stunden, 0 = aus)",
@@ -432,7 +470,8 @@
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
-          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin."
+          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
+          "9": "Updates: Container, für deren Image es in der Registry eine neuere Version gibt. Aus, bis du bei einer Docker-Quelle „Nach neueren Images suchen“ einschaltest. Labdex aktualisiert nie selbst etwas."
         }
       },
       "sources": {
@@ -450,7 +489,7 @@
         "items": {
           "0": "Labdex braucht nur Lesezugriff. Nutze eigene Tokens und Benutzer, die nur lesen dürfen, wo die Quelle das erlaubt.",
           "1": "Werte, deren Namen nach einem Secret aussehen (Passwort, Token, Key, Secret, …), werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden. Andere Umgebungsvariablen bleiben, wie sie sind.",
-          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein. Benachrichtigungen nennen, was sich geändert hat, aber nicht die alten oder neuen Werte."
+          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein oder schaltest die Suche nach Image-Updates ein, die Image-Namen an deren Registries sendet. Benachrichtigungen nennen, was sich geändert hat, aber nicht die alten oder neuen Werte."
         }
       },
       "tips": {
@@ -600,6 +639,7 @@
       "url": "URL",
       "address": "IP-Adresse dieses Hosts",
       "path_map": "Compose-Ordner",
+      "check_updates": "Nach neueren Images suchen",
       "key_file": "SSH-Schlüsseldatei",
       "port": "SSH-Port",
       "trust_on_first_use": "Host-Schlüssel beim ersten Verbinden vertrauen",
@@ -612,6 +652,7 @@
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
       "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
+      "check_updates": "Fragt die Registries der Images, z. B. Docker Hub, höchstens etwa einmal am Tag pro Image. Sie sehen die Image-Namen und deine öffentliche IP-Adresse. Es wird nichts geladen oder aktualisiert.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
       "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt."
