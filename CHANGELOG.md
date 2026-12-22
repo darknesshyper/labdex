@@ -9,6 +9,10 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Added
 - Prometheus metrics about the last scan, the sources and the database at `/metrics`, turned on with `LABDEX_METRICS=1` (#92).
+
+## [0.3.0] - 2026-12-21
+
+### Added
 - Read-only API tokens for scripts and tools such as Home Assistant, created and revoked on the sources page or set with `LABDEX_API_TOKEN` (#63).
 - Security hint for containers that mount a sensitive host folder (`/`, `/etc`, `/root`, `/boot`, `/var/lib/docker`) read-write (#160).
 - Notifications after a scan with changes or new security hints, to ntfy, Gotify, Discord, Slack or a webhook, set under `notify:` in `config.yaml` (#62).
@@ -114,6 +118,7 @@ First public release. Everything below is new.
 - Version shown in the UI footer and in `GET /api/health`.
 - Scan history is pruned: scans older than 180 days are removed, the last 30 are always kept (#81).
 
-[Unreleased]: https://github.com/darknesshyper/labdex/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/darknesshyper/labdex/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/darknesshyper/labdex/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/darknesshyper/labdex/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/darknesshyper/labdex/releases/tag/v0.1.0
