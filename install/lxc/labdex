@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Manages Labdex in the container that install/proxmox.sh creates.
+set -euo pipefail
+
+releases=https://github.com/darknesshyper/labdex/releases
+app=/opt/labdex/current
+settings=/etc/labdex.env
+
+version() { # folder with an unpacked labdex.tar.gz
+  sed -n 's/^version = "\(.*\)"$/\1/p' "$1/backend/pyproject.toml"
+}
+
+update() { # version or path of a labdex.tar.gz; empty for the newest release
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  if [[ -f $1 ]]; then
+    tar -xzf "$1" -C "$tmp"
+  elif [[ -n $1 ]]; then
+    curl -fsSL "$releases/download/v${1#v}/labdex.tar.gz" | tar -xz -C "$tmp"
+  else
+    curl -fsSL "$releases/latest/download/labdex.tar.gz" | tar -xz -C "$tmp"
+  fi
+  if [[ $(version "$tmp/labdex") == "$(version "$app")" ]]; then
+    echo "Labdex $(version "$app") is already installed."
+  else
+    "$tmp/labdex/install/lxc/setup.sh"
+    echo "Labdex $(version "$app") is running."
+  fi
+}
+
+password() {
+  local hash
+  hash=$(cd "$app/backend" && ../.venv/bin/python -m app.auth)
+  sed -i '/^LABDEX_PASSWORD_HASH=/d' "$settings"
+  echo "LABDEX_PASSWORD_HASH=$hash" >>"$settings"
+  systemctl restart labdex
+  echo "The new password is set."
+}
+
+case ${1:-} in
+  update) update "${2:-}" ;;
+  password) password ;;
+  *)
+    cat <<END
+labdex update [VERSION]   install the newest release, or this one
+labdex password           set a new password for the web UI
+END
+    ;;
+esac

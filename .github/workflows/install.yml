@@ -1,0 +1,146 @@
+name: Install
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  proxmox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: astral-sh/setup-uv@v7
+      - run: shellcheck install/*.sh install/lxc/setup.sh install/lxc/labdex
+      - run: install/bundle.sh
+      - name: Download Proxmox VE
+        run: |
+          mkdir -p vm && cd vm && df -h . && nproc && free -g
+          curl -fsSL https://enterprise.proxmox.com/iso/SHA256SUMS | grep -E 'proxmox-ve_(9.3|8.4)' || true
+          time curl -fsSL -o pve.iso https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso
+          sha256sum pve.iso
+      - name: Install Proxmox VE
+        working-directory: vm
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils >/dev/null
+          ssh-keygen -q -t ed25519 -N "" -f key
+          cat > answer.toml <<END
+          [global]
+          keyboard = "en-us"
+          country = "de"
+          fqdn = "pve.example.com"
+          mailto = "root@example.com"
+          timezone = "Europe/Berlin"
+          root-password = "only-for-this-test"
+          root-ssh-keys = ["$(cat key.pub)"]
+          reboot-mode = "power-off"
+
+          [network]
+          source = "from-answer"
+          cidr = "10.0.2.10/24"
+          gateway = "10.0.2.2"
+          dns = "10.0.2.3"
+          filter.ID_NET_NAME = "en*"
+
+          [disk-setup]
+          filesystem = "ext4"
+          disk-list = ["vda"]
+          END
+          docker run --rm -v "$PWD:/vm" -w /vm debian:trixie bash -ec '
+            apt-get update -q >/dev/null
+            apt-get install -yq --no-install-recommends ca-certificates curl xorriso >/dev/null 2>&1
+            curl -fsSL -o /usr/share/keyrings/proxmox.gpg https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg
+            sha256sum /usr/share/keyrings/proxmox.gpg
+            echo "deb [signed-by=/usr/share/keyrings/proxmox.gpg] http://download.proxmox.com/debian/pve trixie pve-no-subscription" > /etc/apt/sources.list.d/pve.list
+            apt-get update -q >/dev/null
+            apt-get install -yq --no-install-recommends proxmox-auto-install-assistant >/dev/null 2>&1
+            proxmox-auto-install-assistant validate-answer answer.toml
+            proxmox-auto-install-assistant prepare-iso pve.iso --fetch-from iso --answer-file answer.toml --output auto.iso'
+          ls -la
+          qemu-img create -q -f qcow2 disk.qcow2 40G
+          (
+            for i in $(seq 1 40); do
+              sleep 15
+              echo "screendump /tmp/screen-$(printf %02d "$i").ppm" | nc -q1 -U monitor.sock >/dev/null 2>&1 || break
+            done
+          ) &
+          time timeout 900 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -no-reboot \
+            -drive file=disk.qcow2,if=virtio -cdrom auto.iso -boot d \
+            -nic user,model=virtio -display none -monitor unix:monitor.sock,server,nowait
+          ls -la disk.qcow2
+      - name: Start Proxmox VE
+        working-directory: vm
+        run: |
+          mkdir -p ~/.ssh
+          cat >> ~/.ssh/config <<END
+          Host pve
+            HostName 127.0.0.1
+            Port 2222
+            User root
+            IdentityFile $PWD/key
+            StrictHostKeyChecking no
+            UserKnownHostsFile /dev/null
+            LogLevel ERROR
+          END
+          qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
+            -drive file=disk.qcow2,if=virtio -display none -daemonize -monitor unix:monitor.sock,server,nowait \
+            -nic user,model=virtio,hostfwd=tcp:127.0.0.1:2222-10.0.2.10:22,hostfwd=tcp:127.0.0.1:8000-10.0.2.15:8000
+          time for _ in $(seq 60); do
+            if ssh -o ConnectTimeout=3 pve 'pvesh get /cluster/nextid' 2>/dev/null; then break; fi
+            sleep 3
+          done
+          ssh pve 'pveversion; pvesm status; ip -br a; cat /etc/network/interfaces; umask'
+      - name: Unattended installation
+        run: |
+          scp -q install/proxmox.sh labdex.tar.gz pve:
+          time ssh pve 'LABDEX_BUNDLE=/root/labdex.tar.gz bash -c "$(cat proxmox.sh)"' | tee install.log
+          curl -fsS http://localhost:8000/api/health
+      - name: Check the first installation
+        run: |
+          password=$(sed -n 's/^ *Password *//p' install.log)
+          api() { curl -fsS -b cookies -c cookies -H "X-Labdex-CSRF: 1" "http://localhost:8000/api/$1" "${@:2}"; }
+          api auth/login -H "Content-Type: application/json" -d "{\"password\": \"$password\"}"; echo
+          api sources; echo
+          api scans; echo
+          api entities | python3 -c 'import json,sys; [print(e["kind"], e["name"]) for e in json.load(sys.stdin)]'
+          ssh pve 'pct config 100; pct status 100; pveum user list; pveum acl list; pveum user token list labdex@pve; pct df 100'
+          ssh pve 'pct exec 100 -- bash -c "ls -la /data /opt/labdex /root; systemctl status labdex --no-pager; systemctl --failed --no-pager; stat -c \"%a %U %n\" /data/config.yaml /etc/labdex.env; free -m; df -h /"'
+      - name: Update
+        run: |
+          mkdir next && tar -xzf labdex.tar.gz -C next
+          sed -i 's/^version = .*/version = "99.0.0"/' next/labdex/backend/pyproject.toml
+          tar -czf next.tar.gz -C next labdex && scp -q next.tar.gz pve:
+          ssh pve 'pct push 100 next.tar.gz /root/next.tar.gz && pct exec 100 -- labdex update /root/next.tar.gz'
+          curl -fsS http://localhost:8000/api/health; echo
+          curl -fsS -b cookies http://localhost:8000/api/scans; echo
+      - name: Installation in a terminal
+        run: |
+          printf 'c\n101\nlabdex-two\n1\n512\n3\n\n\n\n10.0.2.50/24\n10.0.2.2\n\nmy "pass\\word\n\n' |
+            time ssh -tt pve 'LABDEX_BUNDLE=/root/labdex.tar.gz bash -c "$(cat proxmox.sh)"; echo "exit $?"; stty -a | head -3' | tee terminal.log
+          ssh pve 'pct config 101; pct exec 101 -- cat /data/config.yaml | sed "s/token_value: .*/token_value: .../"; curl -fsS http://10.0.2.50:8000/api/health'
+      - name: Other cases
+        run: |
+          set +e
+          echo "== quit"; printf 'q\n' | ssh -tt pve 'bash proxmox.sh; echo "exit $?"'
+          echo "== end of file"; printf '\004' | ssh -tt pve 'bash proxmox.sh; echo "exit $?"'
+          echo "== wrong bridge"; ssh pve 'var_brg=vmbr9 bash proxmox.sh; echo "exit $?"'
+          echo "== address without gateway"; ssh pve 'var_net=10.0.2.60/24 bash proxmox.sh; echo "exit $?"'
+          echo "== used id"; ssh pve 'var_ctid=100 LABDEX_BUNDLE=/root/labdex.tar.gz bash proxmox.sh; echo "exit $?"'
+          echo "== no internet access"; ssh pve 'var_net=10.0.9.60/24 var_gateway=10.0.9.1 LABDEX_BUNDLE=/root/labdex.tar.gz bash proxmox.sh; echo "exit $?"; pct list; ls /tmp'
+          echo "== not released yet"; ssh pve 'bash proxmox.sh; echo "exit $?"; pct list'
+          echo "== without Proxmox"; ssh pve 'var_proxmox=no var_password=abc LABDEX_BUNDLE=/root/labdex.tar.gz bash proxmox.sh; echo "exit $?"; pct list; pct exec 103 -- ls -la /data'
+      - name: Show what happened
+        if: failure()
+        run: |
+          ssh -o ConnectTimeout=5 pve 'pct list; journalctl -b -p warning --no-pager | tail -50' || true
+          ls -la vm /tmp/screen* || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: /tmp/screen*
+          retention-days: 1
