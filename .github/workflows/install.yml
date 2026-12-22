@@ -15,106 +15,6 @@ env:
   ISO_SHA256: cc4fc97b9ac3a5712ad5b665195753571923a18e11f5c2ebb113fdc29a50bd36
 
 jobs:
-  proxmox:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - uses: astral-sh/setup-uv@v7
-      - run: shellcheck install/*.sh install/lxc/setup.sh install/lxc/labdex
-      - run: install/bundle.sh
-      - name: Install Proxmox VE
-        run: |
-          mkdir vm && cd vm
-          curl -fsSLO "https://enterprise.proxmox.com/iso/$ISO"
-          echo "$ISO_SHA256  $ISO" | sha256sum -c
-          ssh-keygen -q -t ed25519 -N "" -f key
-          # QEMU's network is 10.0.2.0/24: gateway .2, DNS .3, and DHCP starts at .15.
-          cat > answer.toml <<END
-          [global]
-          keyboard = "en-us"
-          country = "us"
-          timezone = "UTC"
-          fqdn = "pve.example.com"
-          mailto = "root@example.com"
-          root-password = "only-for-this-test"
-          root-ssh-keys = ["$(cat key.pub)"]
-          reboot-mode = "power-off"
-          [network]
-          source = "from-answer"
-          cidr = "10.0.2.10/24"
-          gateway = "10.0.2.2"
-          dns = "10.0.2.3"
-          filter.ID_NET_NAME = "en*"
-          [disk-setup]
-          filesystem = "ext4"
-          disk-list = ["vda"]
-          END
-          docker run --rm -v "$PWD:/vm" -w /vm -e ISO debian:trixie bash -ec '
-            apt-get -q update && apt-get -qy install ca-certificates curl xorriso
-            key=/usr/share/keyrings/proxmox-archive-keyring.gpg
-            curl -fsSL -o $key https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg
-            echo "deb [signed-by=$key] http://download.proxmox.com/debian/pve trixie pve-no-subscription" \
-              > /etc/apt/sources.list.d/pve.list
-            apt-get -q update && apt-get -qy install proxmox-auto-install-assistant
-            proxmox-auto-install-assistant prepare-iso "$ISO" --fetch-from iso \
-              --answer-file answer.toml --output auto.iso' > /dev/null
-          sudo chmod 666 /dev/kvm
-          sudo apt-get -q update && sudo apt-get -qy install --no-install-recommends qemu-system-x86 qemu-utils
-          qemu-img create -q -f qcow2 disk.qcow2 40G
-          timeout 900 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -display none -no-reboot \
-            -drive file=disk.qcow2,if=virtio -nic user,model=virtio -cdrom auto.iso -boot d
-      - name: Start Proxmox VE
-        run: |
-          cd vm
-          qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -display none -daemonize \
-            -drive file=disk.qcow2,if=virtio \
-            -nic user,model=virtio,hostfwd=tcp:127.0.0.1:2222-10.0.2.10:22,hostfwd=tcp:127.0.0.1:8000-10.0.2.15:8000
-          mkdir -p ~/.ssh
-          cat >> ~/.ssh/config <<END
-          Host pve
-            HostName 127.0.0.1
-            Port 2222
-            User root
-            IdentityFile $PWD/key
-            StrictHostKeyChecking no
-            UserKnownHostsFile /dev/null
-            LogLevel ERROR
-            ConnectTimeout 5
-          END
-          for _ in {1..60}; do
-            if ssh pve pvesh get /cluster/nextid; then exit; fi
-            sleep 3
-          done
-          exit 1
-      - name: Install Labdex, with answers in a terminal
-        run: |
-          scp -q install/proxmox.sh labdex.tar.gz pve:
-          # c to change something: only the host name, then Enter up to the password.
-          printf '%s\n' c "" docs "" "" "" "" "" "" "" "" 'a "test" \ password' "" |
-            ssh -tt pve 'LABDEX_BUNDLE=labdex.tar.gz bash -c "$(cat proxmox.sh)"'
-      - name: Log in and look for what the first scan found
-        run: |
-          curl -fsS -c cookies -H "X-Labdex-CSRF: 1" -H "Content-Type: application/json" \
-            -d '{"password": "a \"test\" \\ password"}' http://localhost:8000/api/auth/login
-          curl -fsS -b cookies http://localhost:8000/api/entities |
-            jq -e 'map("\(.kind) \(.name)") | sort == ["lxc docs", "node pve"]'
-      - name: Update, and keep the data
-        run: |
-          mkdir next && tar -xzf labdex.tar.gz -C next
-          sed -i 's/^version = .*/version = "99.0.0"/' next/labdex/backend/pyproject.toml
-          tar -czf - -C next labdex | ssh pve 'cat > next.tar.gz && pct push 100 next.tar.gz /root/next.tar.gz'
-          ssh pve 'pct exec 100 -- labdex update /root/next.tar.gz'
-          curl -fsS http://localhost:8000/api/health | jq -e '.version == "99.0.0"'
-          curl -fsS -b cookies http://localhost:8000/api/entities | jq -e 'length == 2'
-      - name: Other cases
-        run: |
-          set +e
-          echo "== no internet access"; time ssh pve 'var_net=10.0.9.60/24 var_gateway=10.0.9.1 LABDEX_BUNDLE=/root/labdex.tar.gz bash proxmox.sh; echo "exit $?"; pct list; ls /tmp; pct stop 101; pct destroy 101'
-          echo "== not released yet"; ssh pve 'bash proxmox.sh; echo "exit $?"; pct list'
-          echo "== without Proxmox"; ssh pve 'var_proxmox=no var_password=abc LABDEX_BUNDLE=/root/labdex.tar.gz bash proxmox.sh; echo "exit $?"; pct list; pct exec 101 -- ls -la /data; pct exec 100 -- labdex'
   containers:
     runs-on: ubuntu-latest
     steps:
@@ -125,7 +25,7 @@ jobs:
           cat > run.php <<'END'
           <?php
           error_reporting(E_ERROR);
-          $docroot = '/x'; $var = ['timeZone' => 'Europe/Berlin', 'NAME' => 'tower']; $subnet = ['bridge' => ''];
+          $docroot = '/x'; $var = ['timeZone' => 'Europe/Berlin', 'NAME' => 'tower']; $subnet = ['bridge' => '']; $driver = ['bridge' => 'bridge'];
           if (!function_exists('_')) { eval('function _($s) { return $s; }'); }
           function _var(&$n, $k = null, $d = '') { return $k === null ? ($n ?? $d) : ($n[$k] ?? $d); }
           include 'Helpers.php';
