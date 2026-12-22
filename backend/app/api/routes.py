@@ -299,8 +299,12 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
 
 
 def _csv_cell(value: str) -> str:
-    """A cell that a spreadsheet must not run as a formula (names come from the homelab)."""
-    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
+    """A cell that a spreadsheet must not run as a formula (names come from the homelab).
+
+    Leading whitespace/control characters count too: some importers trim
+    them before deciding a cell is a formula ("\t=SUM(...)" must not slip by).
+    """
+    return "'" + value if value.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@") else value
 
 
 def _inventory_csv(session: Session) -> str:
@@ -311,7 +315,13 @@ def _inventory_csv(session: Session) -> str:
     for e in inv.by_kind_and_name():
         attrs = inv.attrs(e.id)
         ips: list[str] = []
-        for ip in [*(attrs.get("ips") or []), attrs.get("address"), (attrs.get("dhcp") or {}).get("ip")]:
+        network_ips = (attrs.get("network") or {}).get("ips") or []
+        for ip in [
+            *(attrs.get("ips") or []),
+            *network_ips,
+            attrs.get("address"),
+            (attrs.get("dhcp") or {}).get("ip"),
+        ]:
             if ip and str(ip) not in ips:
                 ips.append(str(ip))
         writer.writerow(
@@ -319,7 +329,9 @@ def _inventory_csv(session: Session) -> str:
                 _csv_cell(e.name),
                 _csv_cell(e.kind),
                 _csv_cell(e.source),
-                _csv_cell(str(attrs.get("status") or "")),
+                _csv_cell(
+                    str(attrs.get("status") or (attrs.get("runtime") or {}).get("state") or "")
+                ),
                 _csv_cell("; ".join(ips)),
             ]
         )
@@ -334,7 +346,8 @@ def _inventory_csv(session: Session) -> str:
 def download_inventory_csv(session: SessionDep) -> Response:
     """The latest scan as CSV, one row per entry, for a spreadsheet (issue #182)."""
     return Response(
-        _inventory_csv(session),
+        # BOM so Excel opens non-ASCII names as UTF-8 instead of mangling them.
+        "\ufeff" + _inventory_csv(session),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="labdex-inventory.csv"'},
     )

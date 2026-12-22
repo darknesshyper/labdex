@@ -209,8 +209,14 @@ def test_inventory_csv_columns_quoting_and_formula_guard(session):
     session.add(scan)
     session.commit()
     for name, attrs in [
-        ('=SUM(A1:A2)', {"status": "running", "ips": ["192.168.1.10", "192.168.1.10"]}),
+        ("=SUM(A1:A2)", {"status": "running", "ips": ["192.168.1.10", "192.168.1.10"]}),
         ('comma, "quoted"', {"address": "192.168.1.11", "dhcp": {"ip": "192.168.1.12"}}),
+        ("\t=SUM(A1:A2)", {}),
+        # The Docker collector's shape: status in runtime.state, IPs in network.ips.
+        (
+            "web",
+            {"runtime": {"state": "running"}, "network": {"ips": ["172.17.0.2", "172.17.0.2"]}},
+        ),
     ]:
         e = Entity(source="docker", kind="container", external_id=name, name=name)
         session.add(e)
@@ -222,6 +228,8 @@ def test_inventory_csv_columns_quoting_and_formula_guard(session):
     by_name = {r[0]: r for r in rows[1:]}
     assert by_name["'=SUM(A1:A2)"][3:] == ["running", "192.168.1.10"]
     assert by_name['comma, "quoted"'][4] == "192.168.1.11; 192.168.1.12"
+    assert "'\t=SUM(A1:A2)" in by_name
+    assert by_name["web"][3:] == ["running", "172.17.0.2"]
 
 
 def test_inventory_csv_empty_database_is_header_only(session):
@@ -233,6 +241,7 @@ def test_inventory_csv_endpoint(client):
     r = client.get("/api/export/inventory.csv")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/csv")
-    rows = list(csv.reader(io.StringIO(r.text)))
+    assert r.content.startswith(b"\xef\xbb\xbf")  # UTF-8 BOM for Excel
+    rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert rows[0] == ["name", "kind", "source", "status", "ip_addresses"]
     assert len(rows) > 1
