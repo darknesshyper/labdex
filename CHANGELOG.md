@@ -7,10 +7,15 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- HTTPS domains show who issued their certificate and when it expires, read with a TLS handshake; a security hint warns 14 days before. Turn it off per proxy source with `check_certificates: false` (#76).
+
+### Fixed
+- Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
-- HTTPS domains show who issued their certificate and when it expires, read with a TLS handshake; a security hint warns 14 days before. Turn it off per proxy source with `check_certificates: false` (#76).
 - Read-only API tokens for scripts and tools such as Home Assistant, created and revoked on the sources page or set with `LABDEX_API_TOKEN` (#63).
 - Security hint for containers that mount a sensitive host folder (`/`, `/etc`, `/root`, `/boot`, `/var/lib/docker`) read-write (#160).
 - Notifications after a scan with changes or new security hints, to ntfy, Gotify, Discord, Slack or a webhook, set under `notify:` in `config.yaml` (#62).
@@ -20,7 +25,6 @@ All notable changes to Labdex are listed here. The format follows
 - A Compose or unit file that is new or gone shows its lines in the changes view, like a changed one (#90).
 
 ### Fixed
-- Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
 - Signing in again within a second of the previous sign-in could end at the login page if that session was signed out.
 - An unknown entry or runbook id, or a failed request, shows a message instead of an empty page (#136).
 
