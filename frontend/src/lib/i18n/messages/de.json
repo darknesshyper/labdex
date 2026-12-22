@@ -563,7 +563,7 @@
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
       "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt.",
-      "check_certificates": "Labdex baut zu jeder HTTPS-Domain eine TLS-Verbindung auf Port 443 auf, um Aussteller und Ablaufdatum ihres Zertifikats zu lesen."
+      "check_certificates": "Labdex baut zu jeder aktiven HTTPS-Domain eine TLS-Verbindung auf Port 443 auf, um Aussteller und Ablaufdatum ihres Zertifikats zu lesen. Wildcard-Domains werden nicht geprüft."
     },
     "setup": {
       "proxmox": "Auf einem Proxmox-Node einen Nur-Lese-Benutzer und API-Token anlegen. Das Secret aus dem letzten Befehl ist das Token-Secret.",
