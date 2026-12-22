@@ -33,7 +33,7 @@ waiting for backports.
 - **Login:** with `LABDEX_AUTH=password`, set `LABDEX_PASSWORD_HASH` (create it with
   `python -m app.auth`) rather than a plain `LABDEX_PASSWORD`. Labdex keeps only a random
   session key on disk (`session.key`, mode 0600).
-- **API tokens:** only a SHA-256 hash of each token, its name and when it was last used.
+- **API tokens:** only a SHA-256 hash of each token, its name, and when it was created and last used.
 
 ## Hardening tips
 

@@ -7,6 +7,8 @@ All notable changes to Labdex are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 - HTTPS domains show who issued their certificate and when it expires, read with a TLS handshake; a security hint warns 14 days before. Turn it off per proxy source with `check_certificates: false` (#76).
 - Read-only API tokens for scripts and tools such as Home Assistant, created and revoked on the sources page or set with `LABDEX_API_TOKEN` (#63).
@@ -115,6 +117,7 @@ First public release. Everything below is new.
 - Version shown in the UI footer and in `GET /api/health`.
 - Scan history is pruned: scans older than 180 days are removed, the last 30 are always kept (#81).
 
-[Unreleased]: https://github.com/darknesshyper/labdex/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/darknesshyper/labdex/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/darknesshyper/labdex/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/darknesshyper/labdex/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/darknesshyper/labdex/releases/tag/v0.1.0

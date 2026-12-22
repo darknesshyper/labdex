@@ -2,7 +2,7 @@
 	import { api, type ApiToken, type NewApiToken } from '#lib/api.js';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 
-	let mode = $state<string | null>(null);
+	let shown = $state(false);
 	let tokens = $state<ApiToken[]>([]);
 	let env = $state(false);
 	let error = $state('');
@@ -22,9 +22,9 @@
 		api
 			.me()
 			.then((me) => {
-				mode = me.mode;
 				// Without a login everyone can read anyway, so there are no tokens.
-				if (me.mode !== 'none' && me.user) return load();
+				shown = me.mode !== 'none' && me.user !== null;
+				if (shown) return load();
 			})
 			.catch((e: Error) => (error = e.message));
 	});
@@ -76,7 +76,7 @@
 	const date = (s: string) => new Date(s).toLocaleString(i18n.locale);
 </script>
 
-{#if mode !== null && mode !== 'none'}
+{#if shown}
 	<section class="card mt-8" aria-labelledby="tokens-title">
 		<h2 id="tokens-title" class="font-medium">{t('tokens.title')}</h2>
 		<p class="mt-1 text-sm text-muted">{t('tokens.intro')}</p>
