@@ -21,7 +21,7 @@ def resolve_names(
 ) -> list[tuple[GlobalKey, GlobalKey, str]]:
     guests, linux_hosts, docker_hosts, records = Index(), Index(), Index(), Index()
     answers_of: dict[str, list[str]] = {}
-    proxied = {e.name.lower() for _, e in entities if e.kind == "domain"}
+    proxied = {e.name.lower().rstrip(".") for _, e in entities if e.kind == "domain"}
     for source, e in entities:
         key = (source, e.kind, e.external_id)
         a = e.attributes
@@ -34,7 +34,7 @@ def resolve_names(
         elif e.kind == "dns_record":
             records.add([e.name], key)
             answers = (e.attributes.get("dns") or {}).get("answers") or []
-            answers_of.setdefault(e.name.lower(), []).extend(answers)
+            answers_of.setdefault(e.name.lower().rstrip("."), []).extend(answers)
 
     def host_name(name: str | None) -> str | None:
         """A name to look up, unless it is one of the reverse proxy: that leads to the proxy."""
