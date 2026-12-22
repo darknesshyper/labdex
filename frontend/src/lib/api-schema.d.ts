@@ -845,6 +845,8 @@ export interface components {
             entity: components["schemas"]["EntityOut"];
             /** Findings */
             findings: components["schemas"]["Finding"][];
+            /** Has Runbook */
+            has_runbook: boolean;
             /** Impact */
             impact: components["schemas"]["ImpactItem"][];
             /** Note */

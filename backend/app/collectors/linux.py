@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
@@ -20,6 +21,10 @@ from app.config import SourceConfig, settings
 from app.core.masking import MASK, is_secret_name, mask_text
 
 Runner = Callable[[str], str]
+
+# Sources are read in parallel and share this file: an unguarded write could drop the key of
+# another host, which would then be trusted on "first use" again.
+_known_hosts_lock = threading.Lock()
 
 SHOW_PROPS = (
     "Id,Description,ExecStart,User,Group,WorkingDirectory,FragmentPath,MainPID,"
@@ -102,7 +107,9 @@ def ssh_runner(source: SourceConfig) -> Runner:
     known_hosts.touch(exist_ok=True)
 
     client = paramiko.SSHClient()
-    client.load_host_keys(str(known_hosts))
+    with _known_hosts_lock:
+        # Not load_host_keys(): with it, AutoAddPolicy writes the file during connect().
+        client.get_host_keys().load(str(known_hosts))
     if o.trust_on_first_use:
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     else:
@@ -116,7 +123,9 @@ def ssh_runner(source: SourceConfig) -> Runner:
         allow_agent=False,
         look_for_keys=o.key_file is None,
     )
-    client.save_host_keys(str(known_hosts))
+    with _known_hosts_lock:
+        client.load_host_keys(str(known_hosts))  # keep what other sources added meanwhile
+        client.save_host_keys(str(known_hosts))
 
     def run(command: str) -> str:
         _, stdout, _ = client.exec_command(command, timeout=30)

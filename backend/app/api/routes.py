@@ -13,7 +13,7 @@ from app.core.compare import compare_scans
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
-from app.core.inventory import Inventory, latest_scan_id
+from app.core.inventory import HOST_KINDS, Inventory, latest_attributes, latest_scan_id
 from app.core.network import network_overview
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
@@ -24,7 +24,7 @@ from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.db import get_session
-from app.models import Change, Entity, EntitySnapshot, Note, Relation, RunbookTask, Scan, now
+from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -71,11 +71,6 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
     entity = session.get(Entity, entity_id)
     if not entity:
         raise HTTPException(404, "Entity not found")
-    snapshot = session.exec(
-        select(EntitySnapshot)
-        .where(EntitySnapshot.entity_id == entity_id)
-        .order_by(EntitySnapshot.scan_id.desc())
-    ).first()
     note = session.get(Note, entity_id)
     changes = [
         {**c.model_dump(), "scan_started_at": started}
@@ -103,7 +98,7 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
                 "entity": {"id": other.id, "kind": other.kind, "name": other.name},
             }
         )
-    attributes = snapshot.attributes if snapshot else {}
+    attributes = latest_attributes(session, entity)
     return {
         "entity": entity,
         "impact": _impact(session, latest, entity_id),
@@ -113,6 +108,7 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
         "note": note.markdown if note else "",
         "changes": changes,
         "findings": security_findings(session, entity_id),
+        "has_runbook": entity.kind in HOST_KINDS and Inventory(session).host(entity_id) is not None,
     }
 
 
@@ -133,12 +129,7 @@ def _compose_service(
     )
     if project is None:
         return None
-    snapshot = session.exec(
-        select(EntitySnapshot)
-        .where(EntitySnapshot.entity_id == project["id"])
-        .order_by(EntitySnapshot.scan_id.desc())
-    ).first()
-    files = snapshot.attributes.get("files", []) if snapshot else []
+    files = latest_attributes(session, session.get(Entity, project["id"])).get("files", [])
     return {"project": project, "service": service, **service_blocks(files, service)}
 
 
@@ -380,7 +371,7 @@ def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
 
 def _runbook(session: Session, host_id: int) -> dict[str, Any]:
     inv = Inventory(session)
-    host = next((h for h in inv.hosts() if h.id == host_id), None)
+    host = inv.host(host_id)
     if host is None:
         raise HTTPException(404, "No runbook for this entity")
     return build_runbook(inv, host, stored_tasks(session, host_id))

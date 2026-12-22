@@ -86,6 +86,7 @@ class EntityDetail(BaseModel):
     note: str
     changes: list[EntityChange]
     findings: list[Finding]
+    has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 
 
 # -- runbook ----------------------------------------------------------------------------

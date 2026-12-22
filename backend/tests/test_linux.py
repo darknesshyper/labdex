@@ -1,3 +1,9 @@
+import socket
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import paramiko
+
 from app.collectors.base import CollectedEntity
 from app.collectors.linux import (
     FACTS_SCRIPT,
@@ -9,6 +15,7 @@ from app.collectors.linux import (
     parse_pid_units,
     parse_show,
     parse_ss,
+    ssh_runner,
 )
 from app.config import SourceConfig
 from app.core.masking import MASK
@@ -201,3 +208,24 @@ def test_parse_pid_units_skips_pids_outside_a_service():
     assert parse_pid_units("900 paperless.service\n901 \nbad line here\n") == {
         900: "paperless.service"
     }
+
+
+def test_hosts_read_at_the_same_time_keep_each_others_keys(tmp_path, monkeypatch):
+    """A lost key would be trusted on first use again, even if the host changed."""
+    known_hosts = tmp_path / "known_hosts"
+    names = [f"10.0.10.{i}" for i in range(1, 9)]
+    all_connecting = threading.Barrier(len(names), timeout=5)
+
+    def connect(self, host, **_):
+        self._transport = paramiko.Transport(socket.socket())  # never started, only logs
+        all_connecting.wait()  # everyone has read the file before anyone writes it
+        self._policy.missing_host_key(self, host, paramiko.ECDSAKey.generate())
+
+    monkeypatch.setattr(paramiko.SSHClient, "connect", connect)
+    options = {"user": "labdex", "known_hosts_file": str(known_hosts)}
+    with ThreadPoolExecutor(len(names)) as pool:
+        sources = [
+            SourceConfig(name=n, type="linux", options={"host": n, **options}) for n in names
+        ]
+        list(pool.map(ssh_runner, sources))
+    assert sorted(line.split()[0] for line in known_hosts.read_text().splitlines()) == names

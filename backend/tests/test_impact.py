@@ -39,3 +39,12 @@ def test_entity_detail_and_runbook_list_dependents(client):
     assert impact and all(d["entity"]["name"] for d in impact)
     book = client.get(f"/api/runbooks/{host['id']}").json()
     assert {d["id"] for d in book["impact"]} == {d["id"] for d in impact}
+
+
+def test_entity_detail_says_whether_there_is_a_runbook(client):
+    client.post("/api/scans")
+    hosts = {b["id"] for b in client.get("/api/runbooks").json()}
+    ids = [e["id"] for e in client.get("/api/entities").json()]
+    assert hosts and hosts == {
+        i for i in ids if client.get(f"/api/entities/{i}").json()["has_runbook"]
+    }

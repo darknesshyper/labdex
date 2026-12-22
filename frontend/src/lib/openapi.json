@@ -555,6 +555,10 @@
             "title": "Findings",
             "type": "array"
           },
+          "has_runbook": {
+            "title": "Has Runbook",
+            "type": "boolean"
+          },
           "impact": {
             "items": {
               "$ref": "#/components/schemas/ImpactItem"
@@ -582,7 +586,8 @@
           "compose_service",
           "note",
           "changes",
-          "findings"
+          "findings",
+          "has_runbook"
         ],
         "title": "EntityDetail",
         "type": "object"
