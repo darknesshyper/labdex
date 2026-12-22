@@ -9,6 +9,7 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Added
 - HTTPS domains show who issued their certificate and when it expires, read with a TLS handshake; a security hint warns 14 days before. Turn it off per proxy source with `check_certificates: false` (#76).
+- Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
 
 ### Fixed
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).

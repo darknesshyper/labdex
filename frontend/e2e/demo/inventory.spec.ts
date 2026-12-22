@@ -42,6 +42,22 @@ test.describe('inventory and entity pages', () => {
 		await expect(page.getByText('Expires', { exact: true })).toBeVisible();
 	});
 
+	test('a Proxmox node shows its storage and network', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: /^pve1/ }).first().click();
+		await expect(page.getByRole('heading', { name: 'Storage', exact: true })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'local-lvm' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'ONLINE' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'vmbr0.20' })).toBeVisible();
+	});
+
+	test('a domain says when its upstream matches nothing', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: 'nas.home.example' }).click();
+		const upstream = page.getByRole('row').filter({ hasText: '10.0.10.60' });
+		await expect(upstream.first()).toContainText('not found');
+	});
+
 	test('never shows a secret: environment values stay masked', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('link', { name: /^immich-server/ }).click();

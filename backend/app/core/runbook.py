@@ -25,6 +25,7 @@ from app.core.guest import create_command, has_active_backup
 from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
+from app.core.node import guest_needs, keep_needs
 from app.core.source_results import failed_sources
 from app.models import Entity, RunbookSnapshot, RunbookTask
 
@@ -248,6 +249,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "command": create_command(host.kind, vmid, details),
                 "backup_jobs": a.get("backup_jobs"),  # None: could not be read
                 "snapshots": a.get("snapshots") or [],
+                "needs": guest_needs(details, inv.attrs(node) if node is not None else {}),
             }
             if host.kind == "lxc":
                 task(
@@ -411,6 +413,13 @@ def refresh_runbook_snapshots(session: Session) -> None:
     _runbooks(session, write=True)
 
 
+def _keep_unreadable(book: dict[str, Any], earlier: dict[str, Any]) -> None:
+    """A source can be read while one part of it cannot. Take that part from the kept runbook,
+    so it is not lost when this book replaces it."""
+    if book["guest"]:
+        keep_needs(book["guest"]["needs"], (earlier.get("guest") or {}).get("needs") or {})
+
+
 def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[dict[str, Any]]:
     inv = Inventory(session)
     if inv.scan is None:
@@ -454,6 +463,8 @@ def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[
             use_kept(snap)
             continue
         book = build_runbook(inv, host, stored_tasks(session, host.id))
+        if snap is not None:
+            _keep_unreadable(book, snap.book)
         # A source that failed completely leaves nothing behind in this scan, so the host's
         # sources are only known for sure from a complete scan or an earlier kept runbook.
         if not missed and (inv.scan.status == "ok" or snap is not None):

@@ -651,6 +651,14 @@
             "title": "Disks",
             "type": "array"
           },
+          "needs": {
+            "$ref": "#/components/schemas/GuestNeeds",
+            "default": {
+              "bridges": [],
+              "storages": [],
+              "unreadable": []
+            }
+          },
           "network": {
             "additionalProperties": true,
             "default": {},
@@ -767,6 +775,38 @@
           "key"
         ],
         "title": "GuestDisk",
+        "type": "object"
+      },
+      "GuestNeeds": {
+        "additionalProperties": true,
+        "description": "What the Proxmox node must have before the guest can be recreated.",
+        "properties": {
+          "bridges": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeededBridge"
+            },
+            "title": "Bridges",
+            "type": "array"
+          },
+          "storages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeededStorage"
+            },
+            "title": "Storages",
+            "type": "array"
+          },
+          "unreadable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreadable",
+            "type": "array"
+          }
+        },
+        "title": "GuestNeeds",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -904,6 +944,102 @@
           "via"
         ],
         "title": "NamedBy",
+        "type": "object"
+      },
+      "NeededBridge": {
+        "additionalProperties": true,
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "attached_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attached To"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "vlan_aware": {
+            "default": false,
+            "title": "Vlan Aware",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NeededBridge",
+        "type": "object"
+      },
+      "NeededStorage": {
+        "additionalProperties": true,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NeededStorage",
         "type": "object"
       },
       "NetworkInfo": {

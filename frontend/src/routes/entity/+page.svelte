@@ -138,7 +138,8 @@
 					<dl class="grid grid-cols-1 sm:grid-cols-[11rem_1fr] gap-x-4 gap-y-2 text-sm">
 						{#each fields as [field, value] (field)}
 							<dt class="text-muted">{label(field)}</dt>
-							<dd class="min-w-0">
+							<!-- A wide table gets the full width below its label. -->
+							<dd class="min-w-0 {isTable(value) && Object.keys(value[0]).length > 4 ? 'sm:col-span-2' : ''}">
 								{#if field === 'files' && Array.isArray(value)}
 									<div class="space-y-3">
 										{#each value as file, i (i)}
@@ -155,6 +156,9 @@
 										{/each}
 									</div>
 								{:else if isTable(value)}
+									<!-- Focusable, so that it can be scrolled with the keyboard. -->
+									<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+									<div class="overflow-x-auto" tabindex="0" role="region" aria-label={label(field)}>
 									<table class="w-full text-left font-mono text-xs">
 										<thead class="text-subtle">
 											<tr>
@@ -167,12 +171,13 @@
 											{#each value as row, i (i)}
 												<tr>
 													{#each Object.entries(row) as [col, cell] (col)}
-														<td class="pr-4 break-all">{formatValue(col, cell)}</td>
+														<td class="pr-4 break-words">{formatValue(col, cell)}</td>
 													{/each}
 												</tr>
 											{/each}
 										</tbody>
 									</table>
+									</div>
 								{:else if isObject(value)}
 									<dl class="grid grid-cols-[auto_1fr] gap-x-3 font-mono text-xs">
 										{#each Object.entries(value) as [k, v] (k)}

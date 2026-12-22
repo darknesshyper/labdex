@@ -878,6 +878,14 @@ export interface components {
              */
             disks: components["schemas"]["GuestDisk"][];
             /**
+             * @default {
+             *       "bridges": [],
+             *       "storages": [],
+             *       "unreadable": []
+             *     }
+             */
+            needs: components["schemas"]["GuestNeeds"];
+            /**
              * Network
              * @default {}
              */
@@ -929,6 +937,29 @@ export interface components {
             value: string;
             /** Volume */
             volume?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * GuestNeeds
+         * @description What the Proxmox node must have before the guest can be recreated.
+         */
+        GuestNeeds: {
+            /**
+             * Bridges
+             * @default []
+             */
+            bridges: components["schemas"]["NeededBridge"][];
+            /**
+             * Storages
+             * @default []
+             */
+            storages: components["schemas"]["NeededStorage"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
         } & {
             [key: string]: unknown;
         };
@@ -985,6 +1016,40 @@ export interface components {
              * @enum {string}
              */
             via: "dns" | "dhcp";
+        };
+        /** NeededBridge */
+        NeededBridge: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /** Attached To */
+            attached_to?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Vlan Aware
+             * @default false
+             */
+            vlan_aware: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** NeededStorage */
+        NeededStorage: {
+            /** Content */
+            content?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Name */
+            name: string;
+        } & {
+            [key: string]: unknown;
         };
         /** NetworkInfo */
         NetworkInfo: {

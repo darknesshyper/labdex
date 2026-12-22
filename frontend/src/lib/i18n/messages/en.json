@@ -95,7 +95,9 @@
     "tls": "TLS",
     "dns": "DNS",
     "dhcp": "DHCP",
-    "docs": "Documentation"
+    "docs": "Documentation",
+    "node_storage": "Storage",
+    "node_network": "Network"
   },
   "field": {
     "reference": "Image",
@@ -180,7 +182,32 @@
     "issuer": "Issuer",
     "names": "Valid for",
     "covers_domain": "Covers this domain",
-    "check": "Certificate check"
+    "check": "Certificate check",
+    "locations": "Storage locations",
+    "bridges": "Bridges",
+    "storages": "Storages",
+    "zfs_pools": "ZFS pools",
+    "disks": "Disks",
+    "interfaces": "Interfaces",
+    "unreadable": "Not readable",
+    "location": "Location",
+    "content": "Content",
+    "shared": "Shared",
+    "used_gb": "Used (GB)",
+    "total_gb": "Total (GB)",
+    "size_gb": "Size (GB)",
+    "device": "Device",
+    "model": "Model",
+    "serial": "Serial number",
+    "used_for": "Used for",
+    "addresses": "Addresses",
+    "gateway": "Gateway",
+    "vlan": "VLAN",
+    "vlan_aware": "VLAN aware",
+    "bond_mode": "Bond mode",
+    "comment": "Comment",
+    "kind": "Type",
+    "attached_to": "Attached to"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -312,7 +339,10 @@
     "guest_backups_unknown": "Labdex could not read the backup jobs from Proxmox (the token needs Sys.Audit).",
     "not_found": "Runbook not found",
     "not_found_text": "There is no runbook for this entry. Runbooks exist for hosts, VMs and LXCs in the latest scan.",
-    "to_list": "All runbooks"
+    "to_list": "All runbooks",
+    "needs_unreadable": "Labdex could not read this from the node: {parts}",
+    "guest_needs_storage": "Storage it needs on the node",
+    "guest_needs_bridges": "Bridges it needs on the node"
   },
   "security": {
     "title": "Security hints",
@@ -385,7 +415,7 @@
       "sources": {
         "title": "Supported sources",
         "items": {
-          "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent.",
+          "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent. A node also shows its storages, ZFS pools, disks, bridges and VLANs.",
           "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
           "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
           "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs. For HTTPS domains Labdex also reads who issued the certificate and when it expires, and warns 14 days before.",

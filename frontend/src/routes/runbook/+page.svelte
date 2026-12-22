@@ -124,6 +124,42 @@
 					<p class="mb-2 text-sm">{t('runbook.guest_intro')}</p>
 					<pre class={code}>{g.command}</pre>
 
+					{#each [{ label: 'runbook.guest_needs_storage', rows: g.needs?.storages ?? [] }, { label: 'runbook.guest_needs_bridges', rows: g.needs?.bridges ?? [] }] as { label, rows } (label)}
+						{#if rows.length}
+							<h3 class={sub}>{t(label)}</h3>
+							<!-- Focusable, so that it can be scrolled with the keyboard. -->
+							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+							<div class="overflow-x-auto" tabindex="0" role="region" aria-label={t(label)}>
+								<table class="w-full text-left font-mono text-xs">
+									<thead class="text-subtle">
+										<tr>
+											{#each Object.keys(rows[0]) as col (col)}
+												<th class={th}>{fieldLabel(col)}</th>
+											{/each}
+										</tr>
+									</thead>
+									<tbody>
+										{#each rows as row (row.name)}
+											<tr>
+												{#each Object.entries(row) as [col, cell] (col)}
+													<td class="pr-4 break-words">{formatValue(col, cell)}</td>
+												{/each}
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						{/if}
+					{/each}
+
+					{#if g.needs?.unreadable?.length}
+						<p class="mt-3 text-sm text-amber-700 dark:text-amber-400">
+							{t('runbook.needs_unreadable', {
+								parts: g.needs.unreadable.map((p) => fieldLabel(p)).join(', ')
+							})}
+						</p>
+					{/if}
+
 					{#if Object.keys(g.settings).length}
 						<h3 class={sub}>{t('runbook.guest_settings')}</h3>
 						<dl class="grid grid-cols-1 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-[11rem_1fr]">
