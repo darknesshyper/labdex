@@ -25,6 +25,7 @@ from app.core.runbook import build_runbook, stored_tasks
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
+from app.core.tags import label_tags, own_tags, save_tags, tags_by_entity
 from app.core.updates import container_update, image_updates
 from app.db import get_session
 from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
@@ -43,9 +44,15 @@ def health() -> dict[str, str]:
     return {"status": "ok", "version": VERSION}
 
 
-@router.get("/entities")
-def list_entities(session: SessionDep, kind: str | None = None) -> list[Entity]:
-    return [e for e in Inventory(session).by_kind_and_name() if not kind or e.kind == kind]
+@router.get("/entities", response_model=list[schemas.EntityListItem])
+def list_entities(session: SessionDep, kind: str | None = None) -> list[dict[str, Any]]:
+    inv = Inventory(session)
+    tags = tags_by_entity(session, inv.scan.id if inv.scan else None)
+    return [
+        {**e.model_dump(), "tags": tags.get(e.id, [])}
+        for e in inv.by_kind_and_name()
+        if not kind or e.kind == kind
+    ]
 
 
 def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[str, Any]]:
@@ -109,6 +116,8 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
         "related": related,
         "compose_service": _compose_service(session, entity, attributes, related),
         "note": note.markdown if note else "",
+        "tags": own_tags(session, entity_id),
+        "label_tags": label_tags(attributes),
         "changes": changes,
         "findings": security_findings(session, entity_id),
         "update": _update(session, entity, attributes) if entity.last_seen_scan == latest else None,
@@ -151,9 +160,20 @@ def topology(session: SessionDep) -> dict[str, Any]:
     # Links to entities of a source that failed in this scan are kept for matching, but the
     # graph only draws what this scan saw.
     nodes, edges = inv.entities.values(), inv.shown_relations()
+    scan_id = inv.scan.id if inv.scan else None
+    tags = tags_by_entity(session, scan_id)
     return {
-        "scan_id": inv.scan.id if inv.scan else None,
-        "nodes": [{"id": n.id, "kind": n.kind, "name": n.name, "source": n.source} for n in nodes],
+        "scan_id": scan_id,
+        "nodes": [
+            {
+                "id": n.id,
+                "kind": n.kind,
+                "name": n.name,
+                "source": n.source,
+                "tags": tags.get(n.id, []),
+            }
+            for n in nodes
+        ],
         "edges": [{"from": e.from_id, "to": e.to_id, "type": e.type} for e in edges],
     }
 
@@ -438,6 +458,19 @@ def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
     return note
 
 
+class TagsIn(BaseModel):
+    tags: list[Annotated[str, Field(max_length=50)]] = Field(max_length=20)
+
+
+@router.put("/entities/{entity_id}/tags")
+def set_tags(entity_id: EntityId, body: TagsIn, session: SessionDep) -> list[str]:
+    """Replace the tags set by hand and return them. Tags from a container label stay."""
+    if not session.get(Entity, entity_id):
+        raise HTTPException(404, "Entity not found")
+    save_tags(session, entity_id, body.tags)
+    return own_tags(session, entity_id)
+
+
 def _runbook(session: Session, host_id: int) -> dict[str, Any]:
     inv = Inventory(session)
     host = inv.host(host_id)
@@ -519,7 +552,10 @@ def delete_task(
 
 @router.get("/network", response_model=schemas.NetworkInfo)
 def network(session: SessionDep) -> dict[str, Any]:
-    return network_overview(session)
+    return {
+        **network_overview(session),
+        "tags": tags_by_entity(session, latest_scan_id(session)),
+    }
 
 
 @router.get("/security")

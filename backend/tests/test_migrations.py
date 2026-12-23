@@ -30,6 +30,7 @@ def _drop_later_tables(conn):
     conn.execute(text("DROP TABLE scansource"))
     conn.execute(text("DROP TABLE apitoken"))
     conn.execute(text("DROP TABLE imagecheck"))
+    conn.execute(text("DROP TABLE entitytag"))
 
 
 def _version(engine):

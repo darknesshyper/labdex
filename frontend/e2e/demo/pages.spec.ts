@@ -75,7 +75,8 @@ test.describe('every page', () => {
 		await page.goto('/topology/');
 		const node = page.getByRole('link', { name: 'pve1, Proxmox nodes' });
 		await expect(node).toBeVisible();
-		await page.getByRole('button', { name: /^Theme:/ }).focus();
+		// The tag filter is the last thing before the diagram.
+		await page.getByRole('group', { name: 'Filter by tag' }).getByRole('button').last().focus();
 		await page.keyboard.press('Tab');
 		await expect(node).toBeFocused();
 		await expect(node).not.toHaveAttribute('aria-roledescription');

@@ -4,6 +4,7 @@
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
+	import TagEditor from '#lib/components/TagEditor.svelte';
 	import FindingList from '#lib/components/FindingList.svelte';
 	import ImageUpdateText from '#lib/components/ImageUpdateText.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
@@ -59,6 +60,7 @@
 	const isTable = (v: unknown): v is Row[] =>
 		Array.isArray(v) && v.length > 0 && v.every(isObject);
 
+	// The tags of the label are shown with the ones set by hand, see TagEditor.
 	// Nested sections (Docker containers) become blocks; flat attributes go into one block.
 	const sections = $derived.by(() => {
 		if (!detail) return [];
@@ -71,7 +73,7 @@
 		}
 		if (Object.keys(flat).length) out.push(["details", flat]);
 		return out
-			.map(([k, v]) => [k, Object.entries(v).filter(([f, x]) => !isEmpty(x) && f !== 'env_filtered')] as const)
+			.map(([k, v]) => [k, Object.entries(v).filter(([f, x]) => !isEmpty(x) && f !== 'env_filtered' && !(k === 'docs' && f === 'tags'))] as const)
 			.filter(([, fields]) => fields.length > 0);
 	});
 
@@ -280,6 +282,9 @@
 					{@render impactTree(detail.entity.id)}
 				</section>
 			{/if}
+			{#key detail}
+				<TagEditor id={detail.entity.id} tags={detail.tags} labelTags={detail.label_tags} />
+			{/key}
 			<section class="card">
 				<h2 class="card-title" id="notes-title">{t('entity.notes')}</h2>
 				<textarea

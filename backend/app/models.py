@@ -67,6 +67,14 @@ class Note(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=now)
 
 
+class EntityTag(SQLModel, table=True):
+    """A tag set by hand (issue #100). Survives every scan. Tags from the `labdex.tags`
+    label are not stored here, they are part of the snapshots."""
+
+    entity_id: int = Field(foreign_key="entity.id", primary_key=True)
+    tag: str = Field(primary_key=True)
+
+
 class RunbookTask(SQLModel, table=True):
     """State of one open task in a host's rebuild runbook. Survives every scan.
 

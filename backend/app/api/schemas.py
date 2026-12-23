@@ -34,6 +34,10 @@ class EntityOut(BaseModel):
     last_seen_scan: int | None
 
 
+class EntityListItem(EntityOut):
+    tags: list[str]  # set by hand and from the container label
+
+
 class ImpactItem(BaseModel):
     id: int
     depth: int
@@ -93,6 +97,8 @@ class EntityDetail(BaseModel):
     related: list[RelatedItem]
     compose_service: ComposeService | None
     note: str
+    tags: list[str]  # set by hand
+    label_tags: list[str]  # from the container label `labdex.tags`
     changes: list[EntityChange]
     findings: list[Finding]
     update: ImageUpdate | None  # None: not a container, or its image is not looked up
@@ -352,6 +358,7 @@ class NetworkInfo(BaseModel):
     addresses: list[AddressItem]
     ports: list[MachinePorts]
     conflicts: list[IpConflict | PortConflict]
+    tags: dict[int, list[str]]  # by entity id, only entries that have some
     incomplete: bool
     errors: list[str]
 

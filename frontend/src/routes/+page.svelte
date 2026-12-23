@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { api, type Entity, type SetupInfo } from '#lib/api.js';
 	import KindIcon from '#lib/components/KindIcon.svelte';
+	import TagFilter from '#lib/components/TagFilter.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { KIND_ORDER } from '#lib/kinds.js';
+	import { matchesTags, selectedTags, uniqueTags } from '#lib/tags.js';
 
 	let entities = $state<Entity[]>([]);
 	let query = $state('');
@@ -30,8 +32,10 @@
 
 	const groups = $derived.by(() => {
 		const q = query.trim().toLowerCase();
+		const selected = selectedTags();
 		const map = new Map<string, Entity[]>();
 		for (const e of entities) {
+			if (!matchesTags(e.tags, selected)) continue;
 			if (q && !e.name.toLowerCase().includes(q) && !e.source.toLowerCase().includes(q)) continue;
 			map.set(e.kind, [...(map.get(e.kind) ?? []), e]);
 		}
@@ -70,6 +74,8 @@
 		class="input w-full sm:w-64"
 	/>
 </div>
+
+<TagFilter tags={uniqueTags(entities.map((e) => e.tags))} />
 
 {#if error}
 	<p
@@ -126,7 +132,9 @@
 		</div>
 	{/if}
 {:else if groups.length === 0}
-	<p class="text-sm text-muted">{t('inventory.no_match', { query })}</p>
+	<p class="text-sm text-muted">
+		{query.trim() ? t('inventory.no_match', { query }) : t('tags.no_match')}
+	</p>
 {:else}
 	<!-- Columns instead of a grid: cards of different heights stack without row gaps. -->
 	<div class="gap-4 md:columns-2">
@@ -147,6 +155,9 @@
 								class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-2"
 							>
 								<span class="truncate">{e.name}</span>
+								{#if e.tags.length}
+									<span class="hidden min-w-0 truncate text-xs text-muted sm:inline">{e.tags.join(' · ')}</span>
+								{/if}
 								<span class="ml-auto shrink-0 text-xs text-subtle">{e.source}</span>
 							</a>
 						</li>

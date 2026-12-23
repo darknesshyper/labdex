@@ -29,6 +29,20 @@
     "csv": "Inventory as CSV",
     "csv_hint": "Download the inventory as a CSV file for a spreadsheet (.csv)"
   },
+  "tags": {
+    "title": "Tags",
+    "filter": "Filter by tag",
+    "no_match": "Nothing has all of the selected tags.",
+    "new": "New tag",
+    "placeholder": "e.g. production",
+    "add": "Add",
+    "remove": "Remove tag {tag}",
+    "from_label": "From the container label labdex.tags",
+    "label_hint": "Dashed tags come from the container label labdex.tags and are changed there.",
+    "save_failed": "Could not save the tags: {error}",
+    "topology_hint": "Shows the entries with these tags and what they run on.",
+    "network_hint": "Conflicts are always shown in full."
+  },
   "changes": {
     "title": "Changes",
     "scan_now": "Scan now",
@@ -554,7 +568,8 @@
           "2": "Language and light or dark mode are switched in the header and remembered in your browser.",
           "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml.",
           "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page.",
-          "5": "Backup: at the bottom of the Sources page you download everything Labdex stores as one file and restore it later, also on a new server."
+          "5": "Backup: at the bottom of the Sources page you download everything Labdex stores as one file and restore it later, also on a new server.",
+          "6": "Tags: group entries, for example as “production”, “media” or “family”. Add tags on an entry's page or with the container label labdex.tags (comma-separated), then filter the inventory, topology and network by them. Tags are kept across scans."
         }
       }
     },

@@ -23,6 +23,7 @@ from app.core.handbook import build_handbook
 from app.core.inventory import Inventory, Link, latest_scan
 from app.core.network import network_overview
 from app.core.runbook import export_runbooks
+from app.core.tags import tags_by_entity
 from app.models import Entity, Note
 
 KIND_TITLES = {
@@ -144,6 +145,7 @@ def build_export(session: Session) -> dict[str, str]:
     by_id = inv.entities
     attributes = inv.attributes
     notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown.strip()}
+    tags = tags_by_entity(session, scan.id)
     relations = inv.shown_relations()
 
     # Stable, unique file names per kind: name, plus the source if two share it.
@@ -180,6 +182,8 @@ def build_export(session: Session) -> dict[str, str]:
             "",
             f"**Kind:** `{e.kind}` · **Source:** {e.source} · **ID:** `{e.external_id}`",
         ]
+        if e.id in tags:
+            lines += ["", "**Tags:** " + ", ".join(f"`{t}`" for t in tags[e.id])]
         rel_lines = [
             f"- {RELATION_TEXT.get(r.type, r.type)} {link(r.to_id, path)}" for r in outgoing[e.id]
         ]
