@@ -323,6 +323,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entities/{entity_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Tags
+         * @description Replace the tags set by hand and return them. Tags from a container label stay.
+         */
+        put: operations["set_tags_api_entities__entity_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export.zip": {
         parameters: {
             query?: never;
@@ -921,26 +941,6 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        /**
-         * Entity
-         * @description A stable node across scans, identified by source + kind + external_id.
-         */
-        Entity: {
-            /** External Id */
-            external_id: string;
-            /** First Seen Scan */
-            first_seen_scan?: number | null;
-            /** Id */
-            id?: number | null;
-            /** Kind */
-            kind: string;
-            /** Last Seen Scan */
-            last_seen_scan?: number | null;
-            /** Name */
-            name: string;
-            /** Source */
-            source: string;
-        };
         /** EntityChange */
         EntityChange: {
             /** Diff */
@@ -977,11 +977,34 @@ export interface components {
             has_runbook: boolean;
             /** Impact */
             impact: components["schemas"]["ImpactItem"][];
+            /** Label Tags */
+            label_tags: string[];
             /** Note */
             note: string;
             /** Related */
             related: components["schemas"]["RelatedItem"][];
+            /** Tags */
+            tags: string[];
             update: components["schemas"]["ImageUpdate"] | null;
+        };
+        /** EntityListItem */
+        EntityListItem: {
+            /** External Id */
+            external_id: string;
+            /** First Seen Scan */
+            first_seen_scan: number | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Last Seen Scan */
+            last_seen_scan: number | null;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Tags */
+            tags: string[];
         };
         /** EntityOut */
         EntityOut: {
@@ -1297,6 +1320,10 @@ export interface components {
             incomplete: boolean;
             /** Ports */
             ports: components["schemas"]["MachinePorts"][];
+            /** Tags */
+            tags: {
+                [key: string]: string[];
+            };
         };
         /** NewApiToken */
         NewApiToken: {
@@ -1670,6 +1697,11 @@ export interface components {
             path?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** TagsIn */
+        TagsIn: {
+            /** Tags */
+            tags: string[];
         };
         /** TaskIn */
         TaskIn: {
@@ -2201,7 +2233,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Entity"][];
+                    "application/json": components["schemas"]["EntityListItem"][];
                 };
             };
             /** @description Validation Error */
@@ -2268,6 +2300,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Note"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_tags_api_entities__entity_id__tags_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Validation Error */

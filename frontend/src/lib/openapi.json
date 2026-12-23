@@ -521,68 +521,6 @@
         "title": "DnsTable",
         "type": "object"
       },
-      "Entity": {
-        "description": "A stable node across scans, identified by source + kind + external_id.",
-        "properties": {
-          "external_id": {
-            "title": "External Id",
-            "type": "string"
-          },
-          "first_seen_scan": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "First Seen Scan"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "last_seen_scan": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Seen Scan"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "source": {
-            "title": "Source",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source",
-          "kind",
-          "external_id",
-          "name"
-        ],
-        "title": "Entity",
-        "type": "object"
-      },
       "EntityChange": {
         "properties": {
           "diff": {
@@ -679,6 +617,13 @@
             "title": "Impact",
             "type": "array"
           },
+          "label_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Label Tags",
+            "type": "array"
+          },
           "note": {
             "title": "Note",
             "type": "string"
@@ -688,6 +633,13 @@
               "$ref": "#/components/schemas/RelatedItem"
             },
             "title": "Related",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
             "type": "array"
           },
           "update": {
@@ -708,12 +660,79 @@
           "related",
           "compose_service",
           "note",
+          "tags",
+          "label_tags",
           "changes",
           "findings",
           "update",
           "has_runbook"
         ],
         "title": "EntityDetail",
+        "type": "object"
+      },
+      "EntityListItem": {
+        "properties": {
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "first_seen_scan": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen Scan"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_scan": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen Scan"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "kind",
+          "external_id",
+          "name",
+          "first_seen_scan",
+          "last_seen_scan",
+          "tags"
+        ],
+        "title": "EntityListItem",
         "type": "object"
       },
       "EntityOut": {
@@ -1533,12 +1552,23 @@
             },
             "title": "Ports",
             "type": "array"
+          },
+          "tags": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Tags",
+            "type": "object"
           }
         },
         "required": [
           "addresses",
           "ports",
           "conflicts",
+          "tags",
           "incomplete",
           "errors"
         ],
@@ -2574,6 +2604,24 @@
         "title": "StepFile",
         "type": "object"
       },
+      "TagsIn": {
+        "properties": {
+          "tags": {
+            "items": {
+              "maxLength": 50,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "title": "TagsIn",
+        "type": "object"
+      },
       "TaskIn": {
         "properties": {
           "done": {
@@ -3305,7 +3353,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Entity"
+                    "$ref": "#/components/schemas/EntityListItem"
                   },
                   "title": "Response List Entities Api Entities Get",
                   "type": "array"
@@ -3418,6 +3466,62 @@
           }
         },
         "summary": "Save Note"
+      }
+    },
+    "/api/entities/{entity_id}/tags": {
+      "put": {
+        "description": "Replace the tags set by hand and return them. Tags from a container label stay.",
+        "operationId": "set_tags_api_entities__entity_id__tags_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Entity Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Set Tags Api Entities  Entity Id  Tags Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Tags"
       }
     },
     "/api/export.zip": {

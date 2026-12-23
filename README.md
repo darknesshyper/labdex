@@ -189,9 +189,19 @@ services:
       labdex.url: "https://photos.example.lan"
       labdex.owner: "homelab admin"
       labdex.docs: "https://immich.app/docs"
+      labdex.tags: "media, family"
 ```
 
 Any key works (`labdex.backup`, `labdex.notes` …); values that look like links are clickable. Keys that look like secrets (`token`, `password` …) are masked. `labdex.ignore: "true"` hides a container from Labdex completely.
+
+### Tags
+
+Tags group entries, for example "production", "test", "media" or "family". There are two ways to set them:
+
+- **In the UI:** on the page of any entry, under "Tags". They are stored in Labdex and survive every scan.
+- **As a container label:** `labdex.tags` with commas between the tags, as in the example above. These follow the label with every scan.
+
+The inventory, topology and network pages filter by tag, and several tags narrow the result down to entries that have all of them. In the topology you also see what the tagged entries run on. The search finds tags, and the Markdown export lists them on each page. Upper and lower case make no difference.
 
 ### Reverse proxies
 

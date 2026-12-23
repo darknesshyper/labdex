@@ -29,6 +29,20 @@
     "csv": "Inventar als CSV",
     "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)"
   },
+  "tags": {
+    "title": "Tags",
+    "filter": "Nach Tag filtern",
+    "no_match": "Nichts hat alle ausgewählten Tags.",
+    "new": "Neuer Tag",
+    "placeholder": "z. B. produktion",
+    "add": "Hinzufügen",
+    "remove": "Tag {tag} entfernen",
+    "from_label": "Aus dem Container-Label labdex.tags",
+    "label_hint": "Gestrichelte Tags kommen aus dem Container-Label labdex.tags und werden dort geändert.",
+    "save_failed": "Die Tags konnten nicht gespeichert werden: {error}",
+    "topology_hint": "Zeigt die Einträge mit diesen Tags und worauf sie laufen.",
+    "network_hint": "Konflikte werden immer vollständig angezeigt."
+  },
   "changes": {
     "title": "Änderungen",
     "scan_now": "Jetzt scannen",
@@ -554,7 +568,8 @@
           "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
           "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml.",
           "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen.",
-          "5": "Sicherung: Unten auf der Seite Quellen lädst du alles, was Labdex speichert, als eine Datei herunter und stellst es später wieder her, auch auf einem neuen Server."
+          "5": "Sicherung: Unten auf der Seite Quellen lädst du alles, was Labdex speichert, als eine Datei herunter und stellst es später wieder her, auch auf einem neuen Server.",
+          "6": "Tags: Gruppiere Einträge, zum Beispiel als „produktion“, „medien“ oder „familie“. Tags vergibst du auf der Seite eines Eintrags oder mit dem Container-Label labdex.tags (durch Kommas getrennt). Danach filterst du Inventar, Topologie und Netzwerk danach. Tags bleiben bei jedem Scan erhalten."
         }
       }
     },
