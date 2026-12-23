@@ -31,6 +31,7 @@ All notable changes to Labdex are listed here. The format follows
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
+- Changes: an item that disappears while its source cannot be read is recorded as removed once the source answers again, and one that comes back unchanged is recorded as added. A scan that was cut off by a restart no longer looks like it is still running.
 
 ## [0.3.0] - 2026-12-21
 
