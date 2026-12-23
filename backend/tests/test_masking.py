@@ -227,6 +227,10 @@ def test_compose_mapping_under_secret_key_is_masked_but_service_names_are_not():
         # Values with spaces.
         ('  "DB_PASS=s3cret two" \\', f'  "DB_PASS={MASK}" \\'),
         ("user: bob\npassword: s3cret two\nport: 1", f"user: bob\npassword: {MASK}\nport: 1"),
+        ("api_key: s3cret two", f"api_key: {MASK}"),
+        # A password may be any word, also one that is a switch elsewhere.
+        ("password: yes", f"password: {MASK}"),
+        ("TOKEN=true", f"TOKEN={MASK}"),
         # Config files and JSON inside a command.
         ("password = s3cret", f"password = {MASK}"),
         ('{"token": "s3cret", "port": 1}', f'{{"token": "{MASK}", "port": 1}}'),

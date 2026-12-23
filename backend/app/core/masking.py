@@ -66,7 +66,7 @@ _QUOTED_ASSIGNMENT = re.compile(
 )
 # `password: two words` on a line of its own, as in a config file or a note.
 _PASSWORD_LINE = re.compile(
-    r"^[ \t]*(?:-[ \t]+)?(?=[A-Za-z0-9_.-]*(?:PASS|PWD|SECRET|TOKEN|CREDENTIAL))"
+    r"^[ \t]*(?:-[ \t]+)?(?=[A-Za-z0-9_.-]*(?:PASS|PWD|SECRET|TOKEN|CREDENTIAL|API_?KEY|[_.-]KEY))"
     r"(?P<name>[A-Za-z0-9_.-]++)"
     r"(?P<sep>[ \t]*:[ \t]+|[ \t]+=[ \t]+)(?P<value>[^\s\"'].*)$",
     re.IGNORECASE | re.MULTILINE,
@@ -111,7 +111,7 @@ def _keeps_value(name: str, value: str) -> bool:
     is_password = _PASSWORD_NAME.search(name) is not None
     return (
         value == MASK
-        or _SWITCH.fullmatch(value) is not None
+        or (not is_password and _SWITCH.fullmatch(value) is not None)
         or (not is_password and value.startswith(("/", "./")))
         or name.upper().endswith(("FILE", "PATH", "DIR"))
     )
