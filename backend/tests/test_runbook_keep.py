@@ -3,8 +3,9 @@
 from datetime import UTC, datetime, timedelta
 
 import yaml
-from sqlmodel import select
+from sqlmodel import Session, select
 
+from app import db
 from app.config import SourceConfig
 from app.core.export import build_export, handbook_file
 from app.core.runbook import refresh_runbook_snapshots
@@ -255,3 +256,28 @@ def test_dns_settings_survive_a_scan_that_could_not_read_them(tmp_path, session)
     for _ in range(2):
         for page in scan(unreadable=["filters"]):
             assert "||ads.example.org^" in page and "Shown from an earlier scan" in page
+
+
+def test_runbook_pages_show_the_kept_runbook_of_an_unreachable_host(tmp_path, client):
+    a = _source(tmp_path, "dockera", ["app-a"])
+    b = _source(tmp_path, "dockerb", ["app-b"])
+    with Session(db.get_engine()) as session:
+        run_scan(session, [a, b])
+        hosts = {r["name"]: r for r in client.get("/api/runbooks").json()}
+        assert not hosts["dockerb"]["kept"]
+        run_scan(session, [a, _broken("dockerb")])
+
+    hosts = {r["name"]: r for r in client.get("/api/runbooks").json()}
+    assert not hosts["dockera"]["kept"]
+    assert hosts["dockerb"]["kept"]
+    url = f"/api/runbooks/{hosts['dockerb']['id']}"
+    book = client.get(url).json()
+    assert book["kept_from"]["failed"] == ["dockerb"]
+    assert not book["kept_from"]["stale"]
+    # Its tasks can still be ticked off and added.
+    book = client.put(f"{url}/tasks", json={"text": "Call the provider"}).json()
+    assert "Call the provider" in [t["text"] for t in book["tasks"]]
+
+    with Session(db.get_engine()) as session:
+        run_scan(session, [a])  # taken out of the config: now it is really gone
+    assert client.get(url).status_code == 404

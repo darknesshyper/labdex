@@ -21,7 +21,7 @@ from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import storage_info
-from app.core.runbook import build_runbook, stored_tasks
+from app.core.runbook import build_runbook, kept_runbooks, stored_tasks
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
@@ -442,6 +442,9 @@ def _runbook(session: Session, host_id: int) -> dict[str, Any]:
     inv = Inventory(session)
     host = inv.host(host_id)
     if host is None:
+        for book in kept_runbooks(session, inv, settings.runbook_max_age_days):
+            if book["host"]["id"] == host_id:
+                return book
         raise HTTPException(404, "No runbook for this entity")
     return build_runbook(inv, host, stored_tasks(session, host_id))
 
@@ -449,17 +452,17 @@ def _runbook(session: Session, host_id: int) -> dict[str, Any]:
 @router.get("/runbooks", response_model=list[schemas.RunbookSummary])
 def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
     inv = Inventory(session)
-    result = []
-    for host in inv.hosts():
-        book = build_runbook(inv, host, stored_tasks(session, host.id))
-        result.append(
-            {
-                **book["host"],
-                "open_tasks": sum(not t["done"] for t in book["tasks"]),
-                "steps": len(book["steps"]),
-            }
-        )
-    return result
+    books = [build_runbook(inv, host, stored_tasks(session, host.id)) for host in inv.hosts()]
+    books += kept_runbooks(session, inv, settings.runbook_max_age_days)
+    return [
+        {
+            **book["host"],
+            "open_tasks": sum(not t["done"] for t in book["tasks"]),
+            "steps": len(book["steps"]),
+            "kept": bool(book.get("kept_from")),
+        }
+        for book in books
+    ]
 
 
 @router.get("/runbooks/{host_id}", response_model=schemas.Runbook)

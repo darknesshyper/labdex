@@ -427,6 +427,16 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
     return _runbooks(session, max_age_days, write=False)
 
 
+def kept_runbooks(session: Session, inv: Inventory, max_age_days: int = 14) -> list[dict[str, Any]]:
+    """The kept runbooks of hosts that are missing in the latest scan because their source could
+    not be read. That is often the moment they are needed: the host is down."""
+    if inv.scan is None or inv.scan.status == "ok":
+        return []
+    present = {h.id for h in inv.hosts()}
+    books = export_runbooks(session, max_age_days)
+    return [b for b in books if b.get("kept_from") and b["host"]["id"] not in present]
+
+
 def refresh_runbook_snapshots(session: Session) -> None:
     """After a scan: keep the runbook of every host whose sources were all read as the one to
     fall back to, and drop those of hosts a complete scan no longer saw (#48, #129)."""

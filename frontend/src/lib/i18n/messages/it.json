@@ -301,6 +301,9 @@
     "proxy_required": "Non hai effettuato l'accesso. Apri Labdex tramite il tuo reverse proxy per poter accedere."
   },
   "runbook": {
+    "kept": "L'ultima scansione non è riuscita a leggere questo host ({sources}). Questo è il suo ultimo runbook completo, dalla scansione del {date}.",
+    "kept_stale": "È vecchio: verificalo prima di farci affidamento.",
+    "kept_short": "Non presente nell'ultima scansione, runbook conservato da una precedente",
     "handbook": "Manuale di emergenza",
     "handbook_hint": "Tutti i runbook in un unico file HTML che funziona offline. Tienine una copia sul telefono o stampalo.",
     "title": "Runbook di ricostruzione",
@@ -470,6 +473,8 @@
     "repo": "Labdex {version} su GitHub"
   },
   "sources": {
+    "not_read": "L'ultima scansione non è riuscita a leggere: {sources}. Le voci di queste fonti mancano in questa pagina.",
+    "not_read_link": "Vedi cosa non ha funzionato",
     "title": "Fonti",
     "intro": "Tutte le fonti di config.yaml con il risultato dell'ultima scansione. Esegui il test di una fonte per leggerla subito senza salvare nulla.",
     "none": "Nessuna fonte configurata. Copia config.example.yaml in data/config.yaml e aggiungi le tue fonti.",

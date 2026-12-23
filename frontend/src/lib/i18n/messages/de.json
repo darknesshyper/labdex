@@ -338,6 +338,9 @@
     "proxy_required": "Du bist nicht angemeldet. Öffne Labdex über deinen Reverse-Proxy, damit er dich anmeldet."
   },
   "runbook": {
+    "kept": "Der letzte Scan konnte diesen Host nicht lesen ({sources}). Das ist sein letztes vollständiges Runbook, aus dem Scan vom {date}.",
+    "kept_stale": "Es ist alt, prüfe es, bevor du dich darauf verlässt.",
+    "kept_short": "Nicht im letzten Scan, Runbook aus einem früheren behalten",
     "handbook": "Notfall-Handbuch",
     "handbook_hint": "Alle Runbooks in einer HTML-Datei, die offline funktioniert. Lege eine Kopie aufs Handy oder drucke sie aus.",
     "title": "Neuaufbau-Runbooks",
@@ -564,6 +567,8 @@
     "repo": "Labdex {version} auf GitHub"
   },
   "sources": {
+    "not_read": "Der letzte Scan konnte nicht lesen: {sources}. Einträge von dort fehlen auf dieser Seite.",
+    "not_read_link": "Ursache ansehen",
     "title": "Quellen",
     "intro": "Alle Quellen aus der config.yaml mit dem Ergebnis des letzten Scans. Mit dem Test läuft eine Quelle sofort, ohne dass etwas gespeichert wird.",
     "none": "Keine Quellen eingerichtet. Kopiere config.example.yaml nach data/config.yaml und trage deine Quellen ein.",

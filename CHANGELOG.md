@@ -26,6 +26,7 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
+- When a source cannot be read, the inventory names it, and the Runbooks page keeps showing the last complete runbook of a host that is missing for that reason.
 
 ### Fixed
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
