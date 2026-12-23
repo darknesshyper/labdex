@@ -19,6 +19,7 @@ const ICONS = {
     "M15 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7zM15 2v5h5M4 6v14a2 2 0 0 0 2 2h10",
   hash: "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18",
   plug: "M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z",
+  archive: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   dot: "M12 12h.01",
 };
@@ -36,6 +37,7 @@ export const KINDS: Record<string, KindStyle> = {
   dns_record: { color: "var(--kind-dns-record)", icon: ICONS.hash },
   dns_server: { color: "var(--kind-dns-server)", icon: ICONS.shield },
   dhcp_lease: { color: "var(--kind-dhcp-lease)", icon: ICONS.plug },
+  backup_store: { color: "var(--kind-backup-store)", icon: ICONS.archive },
 };
 
 /** Order of kinds in the inventory and the legend: infrastructure first, names last. */

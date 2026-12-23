@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from app.collectors.base import CollectedEntity
+from app.core.backups import resolve_backups
 from app.core.names import resolve_names
 from app.core.upstreams import norm as _norm
 from app.core.upstreams import resolve as resolve_upstreams
@@ -54,4 +55,6 @@ def match(
     # Domains -> containers/services; uses the runs_on links found so far.
     links += resolve_upstreams(entities, [*relations, *links])
     # DNS records and DHCP leases -> the machine with that address.
-    return links + resolve_names(entities)
+    links += resolve_names(entities)
+    # Backup datastores -> the guests they hold backups of.
+    return links + resolve_backups(entities)

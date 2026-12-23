@@ -217,6 +217,38 @@
         "title": "BackupJob",
         "type": "object"
       },
+      "BackupServerState": {
+        "properties": {
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/GuestBackup"
+            },
+            "title": "Backups",
+            "type": "array"
+          },
+          "incomplete": {
+            "title": "Incomplete",
+            "type": "boolean"
+          },
+          "restore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RestorePlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "backups",
+          "incomplete",
+          "restore"
+        ],
+        "title": "BackupServerState",
+        "type": "object"
+      },
       "ComposeBlock": {
         "properties": {
           "path": {
@@ -858,6 +890,16 @@
             "title": "Passthrough",
             "type": "object"
           },
+          "pbs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupServerState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "settings": {
             "additionalProperties": true,
             "default": {},
@@ -883,6 +925,118 @@
           "snapshots"
         ],
         "title": "Guest",
+        "type": "object"
+      },
+      "GuestBackup": {
+        "additionalProperties": true,
+        "description": "A backup group on a Proxmox Backup Server.",
+        "properties": {
+          "backup_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Bytes"
+          },
+          "backup_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Count"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "datastore": {
+            "title": "Datastore",
+            "type": "string"
+          },
+          "encrypted": {
+            "default": false,
+            "title": "Encrypted",
+            "type": "boolean"
+          },
+          "last_backup_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Backup On"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "namespace": {
+            "default": "",
+            "title": "Namespace",
+            "type": "string"
+          },
+          "restore_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restore On"
+          },
+          "retention": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "verify_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify State"
+          }
+        },
+        "required": [
+          "name",
+          "datastore",
+          "source"
+        ],
+        "title": "GuestBackup",
         "type": "object"
       },
       "GuestDisk": {
@@ -1619,6 +1773,39 @@
           "entity"
         ],
         "title": "RelatedItem",
+        "type": "object"
+      },
+      "RestorePlan": {
+        "properties": {
+          "backup_on": {
+            "title": "Backup On",
+            "type": "string"
+          },
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "datastore": {
+            "title": "Datastore",
+            "type": "string"
+          },
+          "encrypted": {
+            "title": "Encrypted",
+            "type": "boolean"
+          },
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command",
+          "datastore",
+          "namespace",
+          "backup_on",
+          "encrypted"
+        ],
+        "title": "RestorePlan",
         "type": "object"
       },
       "RestoreResult": {

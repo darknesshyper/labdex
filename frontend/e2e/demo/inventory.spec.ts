@@ -4,7 +4,7 @@ test.describe('inventory and entity pages', () => {
 	test('lists the demo homelab grouped by kind', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'Inventory', level: 1 })).toBeVisible();
-		await expect(page.getByText('25 items')).toBeVisible();
+		await expect(page.getByText('26 items')).toBeVisible();
 		for (const name of ['pve1', 'immich-server', 'photos.home.example', 'AdGuardHome']) {
 			await expect(page.getByRole('link', { name: new RegExp(`^${name}\\b`) }).first()).toBeVisible();
 		}

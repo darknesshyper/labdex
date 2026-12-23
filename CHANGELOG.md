@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Proxmox Backup Server as a source: last backup, verification and retention per VM and LXC, the restore command in the runbook, and hints for missing, old or failed backups (#60).
 - The inventory page offers the whole inventory as a CSV download for a spreadsheet (#182).
 - Updates page and a box on each container's page show newer versions of the images in use. Off by default, because it asks the registries on the internet; turn it on per Docker source with `check_updates` (#75).
 - Start a scan from outside, for example after a deployment, with `POST /api/hooks/scan` and its own token `LABDEX_SCAN_HOOK_TOKEN` (#91).

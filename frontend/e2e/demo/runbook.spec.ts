@@ -26,6 +26,15 @@ test.describe('rebuild runbooks', () => {
 		await expect(services.getByText("DB_PASSWORD: '********'")).toBeVisible();
 	});
 
+	test('starts with the restore command when the backup server has a backup', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /docker-01/ }).click();
+		await expect(page.getByRole('heading', { name: 'Restore from backup' })).toBeVisible();
+		await expect(page.getByText(/^qmrestore <pbs-storage>:backup\/vm\/101\/\S+Z 101$/)).toBeVisible();
+		await expect(page.getByText(/homelab: vm\/101/)).toBeVisible();
+		await expect(page.getByLabel(/keep a copy of the encryption key/)).toBeVisible();
+	});
+
 	test('names the storage and bridges a guest needs on its node', async ({ page }) => {
 		await page.goto('/runbooks/');
 		await page.getByRole('link', { name: /docker-01/ }).click();

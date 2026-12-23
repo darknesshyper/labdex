@@ -21,7 +21,8 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.core.dns_server import keep_plan, restore_plan
+from app.core import dns_server
+from app.core.backups import restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
@@ -247,8 +248,24 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "command": create_command(host.kind, vmid, details),
                 "backup_jobs": a.get("backup_jobs"),  # None: could not be read
                 "snapshots": a.get("snapshots") or [],
+                "pbs": None,  # no Proxmox Backup Server in this scan
                 "needs": guest_needs(details, inv.attrs(node) if node is not None else {}),
             }
+            backups = (inv.backups or {}).get(host.id)
+            if backups is not None:
+                restore = restore_plan(host.kind, vmid, backups, details.get("disks") or [])
+                guest["pbs"] = {
+                    "backups": backups.rows,
+                    "incomplete": backups.incomplete,
+                    "restore": restore,
+                }
+                if restore and restore["encrypted"]:
+                    task(
+                        "backup_key",
+                        "backup_key",
+                        "The backups of this guest are encrypted: keep a copy of the encryption "
+                        "key outside Proxmox. Without it they cannot be restored.",
+                    )
             if host.kind == "lxc":
                 task(
                     "lxc_template",
@@ -265,7 +282,9 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     device=key,
                     value=value,
                 )
-            if has_active_backup(guest["backup_jobs"]) is not True:
+            started = _aware(inv.scan.started_at) if inv.scan else datetime.now(UTC)
+            backed_up = backups is not None and backups.is_recent(started)
+            if has_active_backup(guest["backup_jobs"]) is not True and not backed_up:
                 task(
                     "proxmox_backup",
                     "proxmox_backup",
@@ -331,7 +350,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "packages": packages,
         "steps": steps,
         "dns_servers": [
-            {"id": d.id, "name": d.name, **restore_plan(inv.attrs(d.id))}
+            {"id": d.id, "name": d.name, **dns_server.restore_plan(inv.attrs(d.id))}
             for d in by_kind["dns_server"]
         ],
         "backup": backup,
@@ -360,13 +379,16 @@ def all_runbooks(session: Session) -> list[dict[str, Any]]:
 
 
 def host_sources(inv: Inventory, host_id: int) -> list[str]:
-    """The sources that contribute to a host's runbook: everything that runs on it, and the
-    domains that route to it."""
+    """The sources that contribute to a host's runbook: everything that runs on it, the domains
+    that route to it and, for a guest, every backup server: also one without a backup of it, as
+    "no backup" is only known while that server can be read."""
     members = {e.id for e in inv.subtree(host_id)}
     sources = {inv.entities[i].source for i in members}
     for d in inv.by_kind["domain"]:
         if members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)
+    if inv.entities[host_id].kind in GUEST_KINDS:
+        sources.update(e.source for e in inv.by_kind["backup_store"])
     return sorted(sources)
 
 
@@ -418,7 +440,7 @@ def _keep_unreadable(book: dict[str, Any], earlier: dict[str, Any]) -> None:
         keep_needs(book["guest"]["needs"], (earlier.get("guest") or {}).get("needs") or {})
     plans = {plan["id"]: plan for plan in earlier.get("dns_servers") or []}
     for plan in book["dns_servers"]:
-        keep_plan(plan, plans.get(plan["id"]) or {})
+        dns_server.keep_plan(plan, plans.get(plan["id"]) or {})
 
 
 def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[dict[str, Any]]:

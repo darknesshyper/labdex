@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import Row
 from sqlmodel import Session, select
 
+from app.core.backups import GuestBackups, guest_backups
 from app.core.impact import Edges, dependents_in, impact_edges
 from app.core.kinds import GUEST_KINDS, Kind, Rel
 from app.models import Entity, EntitySnapshot, Relation, Scan
@@ -92,7 +93,7 @@ class Inventory:
         )
         return dict(rows.all())
 
-    # The two indexes below are for code that runs once per host or per entity: walking the
+    # The indexes below are for code that runs once per host or per entity: walking the
     # whole scan each time adds up to seconds in a large homelab.
     @cached_property
     def by_kind(self) -> dict[str, list[Entity]]:
@@ -100,6 +101,11 @@ class Inventory:
         for e in self.entities.values():
             kinds[e.kind].append(e)
         return kinds
+
+    @cached_property
+    def backups(self) -> dict[int, GuestBackups] | None:
+        """Per VM and LXC, its backups; None without a Proxmox Backup Server (#60)."""
+        return guest_backups(self)
 
     @cached_property
     def _impact_edges(self) -> Edges:

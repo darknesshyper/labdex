@@ -13,6 +13,10 @@
 		proxmox: `pveum user add labdex@pve --comment "Labdex, read-only"
 pveum aclmod / -user labdex@pve -role PVEAuditor
 pveum user token add labdex@pve labdex --privsep 0`,
+		proxmox_backup: `proxmox-backup-manager user create labdex@pbs --comment "Labdex, read-only"
+proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id labdex@pbs
+proxmox-backup-manager user generate-token labdex@pbs labdex
+proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id 'labdex@pbs!labdex'`,
 		docker: `# On the Docker host: a read-only API on port 2375 (keep it on your LAN)
 docker run -d --name labdex-socket-proxy --restart unless-stopped \\
   -p 2375:2375 -v /var/run/docker.sock:/var/run/docker.sock:ro \\

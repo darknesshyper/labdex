@@ -18,7 +18,7 @@ from sqlmodel import Session, select
 
 from app.config import settings
 from app.core.dns_server import TABLE_TITLES, unreadable_note
-from app.core.guest import RECREATE_NOTE, guest_tables
+from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 from app.core.handbook import build_handbook
 from app.core.inventory import Inventory, Link, latest_scan
 from app.core.network import network_overview
@@ -37,6 +37,7 @@ KIND_TITLES = {
     "domain": "Domains",
     "dns_record": "DNS records",
     "dhcp_lease": "DHCP leases",
+    "backup_store": "Backup datastores",
     "dns_server": "DNS servers",
 }
 RELATION_TEXT = {
@@ -45,10 +46,11 @@ RELATION_TEXT = {
     "depends_on": "depends on",
     "member_of": "member of",
     "resolves_to": "resolves to",
+    "backs_up": "backs up",
 }
 # "<affected> (<text> <through>)": member_of points the other way, the project contains it.
 IMPACT_TEXT = {**RELATION_TEXT, "member_of": "contains", "mounts": "mounts"}
-DIAGRAM_HIDDEN = {"dns_record", "dhcp_lease"}
+DIAGRAM_HIDDEN = {"dns_record", "dhcp_lease", "backup_store"}
 
 
 def _slug(value: str) -> str:
@@ -299,6 +301,8 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         if g.get("notes"):
             # Proxmox notes are rendered literally: no links or images from the notes field.
             lines += [_fence(str(g["notes"]), "text"), ""]
+        if restore := restore_text(g):
+            lines += ["### Restore from backup", "", restore[0], "", _fence(restore[1], "sh"), ""]
         lines += [
             RECREATE_NOTE,
             "",

@@ -23,6 +23,7 @@ class Kind(StrEnum):
     DOMAIN = "domain"  # reverse proxy route
     DNS_RECORD = "dns_record"
     DHCP_LEASE = "dhcp_lease"
+    BACKUP_STORE = "backup_store"  # datastore of a Proxmox Backup Server
     DNS_SERVER = "dns_server"  # AdGuard Home or Pi-hole itself, one per source
 
 
@@ -33,6 +34,7 @@ class Rel(StrEnum):
     MEMBER_OF = "member_of"
     RESOLVES_TO = "resolves_to"
     MOUNTS = "mounts"
+    BACKS_UP = "backs_up"
 
 
 GUEST_KINDS = (Kind.VM, Kind.LXC)

@@ -34,6 +34,10 @@ RECREATE_NOTE = (
     "Restore it from a backup if you have one. Otherwise this creates the same hardware "
     "with empty disks:"
 )
+RESTORE_NOTE = (
+    "This restores the newest usable backup. `<pbs-storage>` is the name of the backup server "
+    "under Datacenter > Storage in Proxmox."
+)
 _UNITS = {"K": 1 / 1024**2, "M": 1 / 1024, "G": 1, "T": 1024, "": 1 / 1024**3}
 
 
@@ -215,13 +219,37 @@ def has_active_backup(jobs: list[dict] | None) -> bool | None:
     return any(j.get("enabled") and j.get("certain") for j in jobs)
 
 
+PBS_NONE = "The backup server has no backup of this guest."
+PBS_INCOMPLETE = (
+    "Labdex found no backup of this guest, but could not read every backup or tell which guest "
+    "it belongs to."
+)
+
+
+def restore_text(guest: dict[str, Any]) -> tuple[str, str] | None:
+    """Explanation and command to restore a guest from the backup server, if it has a backup."""
+    restore = (guest.get("pbs") or {}).get("restore")
+    if not restore:
+        return None
+    where = f"datastore {restore['datastore']}"
+    if restore["namespace"]:
+        where += f", namespace {restore['namespace']}"
+    note = f"{RESTORE_NOTE} The backup is in {where}."
+    if restore["encrypted"]:
+        note += " It is encrypted: that storage needs the encryption key."
+    return note, restore["command"]
+
+
 def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
     """The guest section as titled tables, for the Markdown export and the handbook."""
     from datetime import UTC, datetime
 
     def when(ts: Any) -> str | None:
+        if isinstance(ts, str):
+            return ts[:16].replace("T", " ")
         return datetime.fromtimestamp(int(ts), UTC).strftime("%Y-%m-%d %H:%M") if ts else None
 
+    pbs = guest.get("pbs") or {}  # None without a backup server
     needs = guest.get("needs") or {}  # runbooks kept from an older version have none
 
     def needed(part: str, title: str) -> tuple[str, list[dict[str, Any]]]:
@@ -280,6 +308,23 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
             ]
             if guest.get("backup_jobs") is not None
             else [{"job": "–", "note": "Labdex could not read the backup jobs from Proxmox."}],
+        ),
+        (
+            "Backups on the backup server"
+            + (" (may be incomplete)" if pbs.get("incomplete") and pbs.get("backups") else ""),
+            [
+                {
+                    "datastore": b.get("datastore"),
+                    "namespace": b.get("namespace"),
+                    "last backup": when(b.get("last_backup_on")),
+                    "verified": b.get("verify_state"),
+                    "kept": b.get("backup_count"),
+                    "retention": b.get("retention"),
+                    "encrypted": b.get("encrypted"),
+                }
+                for b in pbs.get("backups") or []
+            ]
+            or ([{"note": PBS_INCOMPLETE if pbs["incomplete"] else PBS_NONE}] if pbs else []),
         ),
         (
             "Snapshots",

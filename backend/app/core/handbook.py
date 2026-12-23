@@ -13,7 +13,7 @@ from html import escape
 from typing import Any
 
 from app.core.dns_server import TABLE_TITLES, unreadable_note
-from app.core.guest import RECREATE_NOTE, guest_tables
+from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 
 STYLE = """
 :root { color-scheme: light dark; --line: #d4d4d8; --muted: #52525b; --soft: #f4f4f5;
@@ -133,6 +133,8 @@ def _host(book: dict[str, Any]) -> str:
         out.append(f"<h3>Recreate the {kind} in Proxmox</h3>")
         if g.get("notes"):
             out.append(f"<blockquote>{_e(g['notes'])}</blockquote>")
+        if restore := restore_text(g):
+            out += ["<h4>Restore from backup</h4>", f"<p>{_e(restore[0])}</p>", _pre(restore[1])]
         out += [
             f"<p>{RECREATE_NOTE}</p>",
             _pre(g["command"]),

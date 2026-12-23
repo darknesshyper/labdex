@@ -8,8 +8,10 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.core.inventory import latest_scan
-from app.core.kinds import parse_published
+from app.core.backups import backup_findings
+from app.core.inventory import Inventory, latest_scan
+from app.core.kinds import GUEST_KINDS, Kind, parse_published
+from app.core.source_results import failed_sources, last_read
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -146,6 +148,59 @@ def container_findings(
     return found
 
 
+def _guest_findings(
+    session: Session, scan: Scan, now: datetime, entity_id: int | None
+) -> list[dict[str, Any]]:
+    """Backup hints for VMs and LXCs, when the scan read a Proxmox Backup Server."""
+    if entity_id is not None:
+        entity = session.get(Entity, entity_id)
+        if entity is None or entity.kind not in GUEST_KINDS:
+            return []  # spares the page of every other entry reading the whole scan
+    query = select(Entity.id).join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
+    query = query.where(EntitySnapshot.scan_id == scan.id, Entity.kind == Kind.BACKUP_STORE)
+    if session.exec(query.limit(1)).first() is None:
+        return []
+    inv = Inventory(session, scan)
+    # A second backup server that could not be read may hold what seems to be missing. A source
+    # that was never read may be one: only its data would tell.
+    failed = failed_sources(session, scan)
+    unread = bool(failed) and (
+        session.exec(
+            select(Entity.id)
+            .where(Entity.kind == Kind.BACKUP_STORE, Entity.source.in_(failed))
+            .limit(1)
+        ).first()
+        is not None
+        or any(last_read(session, name) is None for name in failed)
+    )
+    result = []
+    for guest_id, backups in (inv.backups or {}).items():
+        if entity_id not in (None, guest_id):
+            continue
+        backups.incomplete = backups.incomplete or unread
+        jobs = inv.attrs(guest_id).get("backup_jobs") or []
+        storage = next(
+            (
+                str(j["storage"])
+                for j in jobs
+                if j.get("enabled") and j.get("certain") and j.get("storage")
+            ),
+            None,
+        )
+        guest = inv.entities[guest_id]
+        result += [
+            {
+                "severity": severity,
+                "kind": kind,
+                "text": text,
+                "params": params,
+                "entity": {"id": guest.id, "kind": guest.kind, "name": guest.name},
+            }
+            for severity, kind, text, params in backup_findings(backups, storage, now)
+        ]
+    return result
+
+
 def domain_findings(
     attrs: dict[str, Any], now: datetime
 ) -> list[tuple[str, str, str, dict[str, Any]]]:
@@ -211,5 +266,6 @@ def security_findings(
                     "entity": {"id": entity.id, "kind": entity.kind, "name": entity.name},
                 }
             )
+    result += _guest_findings(session, scan, now, entity_id)
     result.sort(key=lambda f: (SEVERITY_ORDER[f["severity"]], f["entity"]["name"], f["kind"]))
     return result
