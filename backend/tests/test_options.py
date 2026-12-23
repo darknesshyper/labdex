@@ -35,6 +35,8 @@ def test_form_comes_from_the_models():
     # The form asks for the URL even though the collector falls back to the local socket.
     assert docker["url"].required and docker["url"].default is None
     assert docker["path_map"].kind == "map"
+    # Asks servers on the internet, so nobody gets it without choosing it.
+    assert docker["check_updates"].kind == "bool" and docker["check_updates"].default is False
     linux = {f.key: f for f in SCHEMA["linux"]}
     assert linux["port"].kind == "int" and linux["port"].default == 22
     assert linux["key_file"].default == "/data/ssh/id_ed25519"

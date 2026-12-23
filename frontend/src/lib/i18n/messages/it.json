@@ -450,7 +450,7 @@
         "items": {
           "0": "A Labdex basta l'accesso in lettura. Usa token e utenti dedicati in sola lettura dove la fonte lo consente.",
           "1": "I valori il cui nome fa pensare a un segreto (password, token, key, secret, …) vengono mascherati prima di essere salvati, mostrati o esportati. Le altre variabili d'ambiente restano invariate.",
-          "2": "Tutto resta sul tuo server. Labdex non invia dati da nessuna parte, a meno che tu non configuri l'esportazione Git o le notifiche. Le notifiche indicano cosa è cambiato, ma non i valori vecchi o nuovi."
+          "2": "Tutto resta sul tuo server. Labdex non invia dati da nessuna parte, a meno che tu non configuri l'esportazione Git o le notifiche, oppure attivi la ricerca di aggiornamenti delle immagini, che invia i nomi delle immagini ai rispettivi registry. Le notifiche indicano cosa è cambiato, ma non i valori vecchi o nuovi."
         }
       },
       "tips": {

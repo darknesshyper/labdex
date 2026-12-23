@@ -9,6 +9,9 @@ export type RunbookSummary = Schemas["RunbookSummary"];
 export type RunbookGuest = Schemas["Guest"];
 export type Runbook = Schemas["Runbook"];
 export type NetworkInfo = Schemas["NetworkInfo"];
+export type ImageUpdate = Schemas["ImageUpdate"];
+export type ImageUpdates = Schemas["ImageUpdates"];
+export type ContainerUpdate = Schemas["ContainerUpdate"];
 export type SourceStatus = Schemas["SourceStatus"];
 export type ApiToken = Schemas["ApiTokenOut"];
 export type NewApiToken = Schemas["NewApiToken"];
@@ -214,6 +217,7 @@ export const api = {
   scans: (include: number[] = []) =>
     request<Scan[]>(`/scans?limit=500${include.map((id) => `&include=${id}`).join("")}`),
   security: () => request<Finding[]>("/security"),
+  updates: () => request<ImageUpdates>("/updates"),
   sources: () => request<SourceStatus[]>("/sources"),
   testSource: (name: string) =>
     request<SourceTest>(`/sources/${encodeURIComponent(name)}/test`, {

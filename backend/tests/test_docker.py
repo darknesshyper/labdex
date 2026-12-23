@@ -95,6 +95,12 @@ def test_sections():
     ]
 
 
+def test_every_digest_is_kept_if_an_image_has_several():
+    image = {**IMAGE, "RepoDigests": ["mariadb@sha256:b", "mariadb@sha256:a"]}
+    stored = container_entity(inspect(), image).attributes["image"]
+    assert stored["digests"] == ["mariadb@sha256:a", "mariadb@sha256:b"]
+
+
 def test_parse_depends_on():
     assert parse_depends_on("db:service_started:false,redis:service_healthy:true") == [
         "db",

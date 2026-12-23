@@ -5,6 +5,7 @@
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
 	import FindingList from '#lib/components/FindingList.svelte';
+	import ImageUpdateText from '#lib/components/ImageUpdateText.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import DiffView from '#lib/components/DiffView.svelte';
 	import {
@@ -239,6 +240,21 @@
 				<section class="card border-amber-300 dark:border-amber-900/60">
 					<h2 class="card-title">{t('security.title')}</h2>
 					<FindingList findings={detail.findings} showEntity={false} />
+				</section>
+			{/if}
+			{#if detail.update}
+				<section class="card" aria-labelledby="update-title">
+					<h2 class="card-title" id="update-title">{t('updates.card')}</h2>
+					<div class="space-y-1 text-sm">
+						<ImageUpdateText update={detail.update} />
+					</div>
+					{#if detail.update.checked_at}
+						<p class="mt-2 text-xs text-subtle">
+							{t('updates.checked_at', {
+								date: new Date(detail.update.checked_at).toLocaleString(i18n.locale)
+							})}
+						</p>
+					{/if}
 				</section>
 			{/if}
 			{#if detail.related.length}

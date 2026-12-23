@@ -24,6 +24,7 @@ const pages = [
   ["network", "/network/"],
   ["runbooks", "/runbooks/"],
   ["security", "/security/"],
+  ["updates", "/updates/"],
   ["sources", "/sources/"],
   ["search", "/search/?q=postgres"],
   ["help", "/help/"],

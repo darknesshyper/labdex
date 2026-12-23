@@ -23,6 +23,7 @@ from app.core.runbook import build_runbook, stored_tasks
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
+from app.core.updates import container_update, image_updates
 from app.db import get_session
 from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
 from app.version import VERSION
@@ -108,8 +109,17 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
         "note": note.markdown if note else "",
         "changes": changes,
         "findings": security_findings(session, entity_id),
+        "update": _update(session, entity, attributes) if entity.last_seen_scan == latest else None,
         "has_runbook": entity.kind in HOST_KINDS and Inventory(session).host(entity_id) is not None,
     }
+
+
+def _update(session: Session, entity: Entity, attributes: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        sources = settings.load_sources()
+    except ConfigError:  # the inventory and the sources page say what is wrong with it
+        return None
+    return container_update(session, entity, attributes, sources)
 
 
 def _compose_service(
@@ -456,3 +466,14 @@ def network(session: SessionDep) -> dict[str, Any]:
 @router.get("/security")
 def list_security(session: SessionDep) -> list[dict[str, Any]]:
     return security_findings(session)
+
+
+@router.get("/updates", response_model=schemas.ImageUpdates)
+def list_updates(session: SessionDep) -> dict[str, Any]:
+    """Containers and what the registries of their images have (issue #75), for the sources
+    with `check_updates`."""
+    try:
+        sources = settings.load_sources()
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
+    return image_updates(session, sources)
