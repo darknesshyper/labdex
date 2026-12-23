@@ -35,7 +35,7 @@ def mask_assignment(item: str) -> str:
 
 
 # Userinfo ends at the last "@" before the host: a password may itself contain "@".
-_URL_USERINFO = re.compile(r"([a-z][a-z0-9+.-]*://)[^/?#\s]+@", re.IGNORECASE)
+_URL_USERINFO = re.compile(r"([a-z][a-z0-9+.-]{0,30}://)[^/?#\s]+@", re.IGNORECASE)
 
 
 def mask_url_credentials(text: str) -> str:
@@ -45,7 +45,8 @@ def mask_url_credentials(text: str) -> str:
 
 # `--password=x`, `--api-token x`, `DB_PASS: x`, `secret=x` in command lines and config text.
 _SECRET_ARG = re.compile(
-    rf"(?P<name>(?:--?)?[A-Za-z0-9_.-]*(?:{_SECRET_WORDS})"
+    # Only from the start of a word: trying every letter of a long one takes quadratic time.
+    rf"(?<![A-Za-z0-9_.-])(?P<name>(?:--?)?[A-Za-z0-9_.-]*(?:{_SECRET_WORDS})"
     r"[A-Za-z0-9_.-]*)(?P<sep>=|:[ \t]*|(?<=[A-Za-z0-9_.-])[ \t]+(?=[^-\s]))"
     r"""(?P<value>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"']+)""",
     re.IGNORECASE,

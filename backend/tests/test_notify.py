@@ -1,6 +1,7 @@
 """Notifications after a scan (issue #62). Nothing here reaches a network."""
 
 import copy
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -199,7 +200,7 @@ def test_a_broken_target_does_not_stop_the_scan(session, scan_of, posts, monkeyp
         def start(self):
             self.run()
 
-    monkeypatch.setattr(notify.threading, "Thread", Now)
+    monkeypatch.setattr(notify, "threading", SimpleNamespace(Thread=Now))
     scan_of()
     scan = scan_of(_upgrade)
     posts.status = 500

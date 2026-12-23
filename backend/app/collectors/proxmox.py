@@ -12,6 +12,7 @@ from app.collectors.options import SourceOptions, opt, parse, secret
 from app.config import SourceConfig
 from app.core.guest import backup_jobs_for, guest_details
 from app.core.masking import mask_text
+from app.core.node import disk_rows, interface_rows, storage_rows, zfs_rows
 
 log = logging.getLogger(__name__)
 
@@ -142,6 +143,38 @@ class ProxmoxCollector:
             if s.get("name") != "current"
         ]
 
+    @staticmethod
+    def _node_details(node_api, definitions: list[dict] | None) -> dict:
+        """Storage and network of a node. A part that cannot be read is None and named in
+        `unreadable`, so it does not look like "none"."""
+        unreadable: list[str] = []
+
+        def read(name: str, rows, call, **params):
+            try:
+                return rows(call.get(**params) or [])
+            except Exception as exc:  # noqa: BLE001 - no permission or old PVE: not essential
+                log.warning("%s unavailable: %s", name, exc)
+                unreadable.append(name)
+                return None
+
+        storage = {
+            "storages": read(
+                "storages", lambda r: storage_rows(r, definitions or []), node_api.storage
+            ),
+            "zfs_pools": read("zfs_pools", zfs_rows, node_api.disks.zfs),
+            # Without SMART: reading it can wake up sleeping disks on every scan.
+            "disks": read("disks", disk_rows, node_api.disks.list, skipsmart=1),
+        }
+        if definitions is None and storage["storages"]:
+            unreadable.append("locations")
+        if unreadable:
+            storage["unreadable"] = unreadable
+            unreadable = []
+        network: dict = {"interfaces": read("interfaces", interface_rows, node_api.network)}
+        if unreadable:
+            network["unreadable"] = unreadable
+        return {"node_storage": storage, "node_network": network}
+
     def collect(self, source: SourceConfig) -> CollectResult:
         api = self._api(source)
         result = CollectResult()
@@ -150,6 +183,11 @@ class ProxmoxCollector:
         except Exception as exc:  # noqa: BLE001 - needs Sys.Audit; PVEAuditor has it
             log.warning("Backup jobs unavailable: %s", exc)
             backup_jobs = None  # unknown, not "none"
+        try:
+            storage_definitions = api.storage.get() or []
+        except Exception as exc:  # noqa: BLE001 - only the location of each storage is missing
+            log.warning("Storage definitions unavailable: %s", exc)
+            storage_definitions = None
         for node in api.nodes.get():
             n = CollectedEntity(
                 kind="node",
@@ -159,6 +197,7 @@ class ProxmoxCollector:
                     "status": node.get("status"),
                     "cpus": node.get("maxcpu"),
                     "memory_bytes": node.get("maxmem"),
+                    **self._node_details(api.nodes(node["node"]), storage_definitions),
                 },
             )
             result.entities.append(n)

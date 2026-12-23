@@ -19,6 +19,7 @@ const ICONS = {
     "M15 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7zM15 2v5h5M4 6v14a2 2 0 0 0 2 2h10",
   hash: "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18",
   plug: "M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   dot: "M12 12h.01",
 };
 
@@ -33,6 +34,7 @@ export const KINDS: Record<string, KindStyle> = {
   domain: { color: "var(--kind-domain)", icon: ICONS.globe },
   compose_project: { color: "var(--kind-compose-project)", icon: ICONS.files },
   dns_record: { color: "var(--kind-dns-record)", icon: ICONS.hash },
+  dns_server: { color: "var(--kind-dns-server)", icon: ICONS.shield },
   dhcp_lease: { color: "var(--kind-dhcp-lease)", icon: ICONS.plug },
 };
 

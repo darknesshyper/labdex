@@ -75,7 +75,7 @@ class _Endpoint:
     def __call__(self, *parts):
         return _Endpoint(self.routes, (*self.path, *map(str, parts)))
 
-    def get(self):
+    def get(self, **params):
         value = self.routes["/".join(self.path)]
         if isinstance(value, Exception):
             raise value

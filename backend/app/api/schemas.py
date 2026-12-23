@@ -86,6 +86,7 @@ class EntityDetail(BaseModel):
     note: str
     changes: list[EntityChange]
     findings: list[Finding]
+    has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 
 
 # -- runbook ----------------------------------------------------------------------------
@@ -126,6 +127,35 @@ class Snapshot(BaseModel):
     description: str | None = None
 
 
+class NeededStorage(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    kind: str | None = None
+    location: str | None = None
+    content: str | None = None
+
+
+class NeededBridge(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    addresses: list[str] = []
+    attached_to: str | None = None
+    vlan_aware: bool = False
+    comment: str | None = None
+
+
+class GuestNeeds(BaseModel):
+    """What the Proxmox node must have before the guest can be recreated."""
+
+    model_config = ConfigDict(extra="allow")
+
+    storages: list[NeededStorage] = []
+    bridges: list[NeededBridge] = []
+    unreadable: list[str] = []
+
+
 class Guest(BaseModel):
     """How to recreate a Proxmox VM or LXC; stored attributes of older scans may lack parts."""
 
@@ -141,6 +171,7 @@ class Guest(BaseModel):
     notes: str | None = None
     backup_jobs: list[BackupJob] | None  # None: could not be read
     snapshots: list[Snapshot]
+    needs: GuestNeeds = GuestNeeds()
 
 
 class StepFile(BaseModel):
@@ -198,6 +229,22 @@ class RunbookImpact(Ref):
     depth: int
 
 
+class DnsTable(BaseModel):
+    key: str
+    rows: list[dict[str, Any]]
+
+
+class DnsRestore(BaseModel):
+    """What to enter again on a DNS server that runs on this host."""
+
+    id: int
+    name: str
+    product: str | None = None
+    tables: list[DnsTable]
+    custom_rules: str | None = None
+    unreadable: list[str] = []
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
@@ -207,6 +254,7 @@ class Runbook(BaseModel):
     guest: Guest | None
     packages: list[str]
     steps: list[ComposeStep | ServiceStep]
+    dns_servers: list[DnsRestore] = []  # runbooks kept from an older version have none
     backup: list[BackupItem]
     routes: list[RouteItem]
     tasks: list[RunbookTask]

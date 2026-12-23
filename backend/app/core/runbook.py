@@ -21,10 +21,11 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.dns_server import keep_plan, restore_plan
 from app.core.guest import create_command, has_active_backup
-from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
+from app.core.node import guest_needs, keep_needs
 from app.core.source_results import failed_sources
 from app.models import Entity, RunbookSnapshot, RunbookTask
 
@@ -183,9 +184,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 service=s.name,
             )
     projects = [
-        p
-        for p in inv.entities.values()
-        if p.kind == "compose_project" and set(inv.sources(p.id, "member_of")) & ids
+        p for p in inv.by_kind["compose_project"] if set(inv.sources(p.id, "member_of")) & ids
     ]
     for p in _start_order(inv, projects):
         a = inv.attrs(p.id)
@@ -248,6 +247,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "command": create_command(host.kind, vmid, details),
                 "backup_jobs": a.get("backup_jobs"),  # None: could not be read
                 "snapshots": a.get("snapshots") or [],
+                "needs": guest_needs(details, inv.attrs(node) if node is not None else {}),
             }
             if host.kind == "lxc":
                 task(
@@ -274,9 +274,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 )
 
     routes = []
-    for d in inv.entities.values():
-        if d.kind != "domain":
-            continue
+    for d in inv.by_kind["domain"]:
         for target in inv.targets(d.id, "routes_to"):
             if target in ids:
                 proxy = inv.attrs(d.id).get("proxy") or {}
@@ -332,6 +330,10 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "guest": guest,
         "packages": packages,
         "steps": steps,
+        "dns_servers": [
+            {"id": d.id, "name": d.name, **restore_plan(inv.attrs(d.id))}
+            for d in by_kind["dns_server"]
+        ],
         "backup": backup,
         "routes": routes,
         "tasks": tasks,
@@ -343,9 +345,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "kind": inv.entities[d["id"]].kind,
                 "depth": d["depth"],
             }
-            for d in dependents(
-                ((src, dst, rel) for src, outs in inv.out.items() for rel, dst in outs), host.id
-            )
+            for d in inv.dependents(host.id)
         ],
     }
 
@@ -364,8 +364,8 @@ def host_sources(inv: Inventory, host_id: int) -> list[str]:
     domains that route to it."""
     members = {e.id for e in inv.subtree(host_id)}
     sources = {inv.entities[i].source for i in members}
-    for d in inv.entities.values():
-        if d.kind == "domain" and members.intersection(inv.targets(d.id, "routes_to")):
+    for d in inv.by_kind["domain"]:
+        if members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)
     return sorted(sources)
 
@@ -411,6 +411,16 @@ def refresh_runbook_snapshots(session: Session) -> None:
     _runbooks(session, write=True)
 
 
+def _keep_unreadable(book: dict[str, Any], earlier: dict[str, Any]) -> None:
+    """A source can be read while one part of it cannot. Take that part from the kept runbook,
+    so it is not lost when this book replaces it."""
+    if book["guest"]:
+        keep_needs(book["guest"]["needs"], (earlier.get("guest") or {}).get("needs") or {})
+    plans = {plan["id"]: plan for plan in earlier.get("dns_servers") or []}
+    for plan in book["dns_servers"]:
+        keep_plan(plan, plans.get(plan["id"]) or {})
+
+
 def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[dict[str, Any]]:
     inv = Inventory(session)
     if inv.scan is None:
@@ -454,6 +464,8 @@ def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[
             use_kept(snap)
             continue
         book = build_runbook(inv, host, stored_tasks(session, host.id))
+        if snap is not None:
+            _keep_unreadable(book, snap.book)
         # A source that failed completely leaves nothing behind in this scan, so the host's
         # sources are only known for sure from a complete scan or an earlier kept runbook.
         if not missed and (inv.scan.status == "ok" or snap is not None):

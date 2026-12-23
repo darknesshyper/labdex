@@ -806,6 +806,36 @@ export interface components {
             working_dir: string | null;
         };
         /**
+         * DnsRestore
+         * @description What to enter again on a DNS server that runs on this host.
+         */
+        DnsRestore: {
+            /** Custom Rules */
+            custom_rules?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Product */
+            product?: string | null;
+            /** Tables */
+            tables: components["schemas"]["DnsTable"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
+        };
+        /** DnsTable */
+        DnsTable: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * Entity
          * @description A stable node across scans, identified by source + kind + external_id.
          */
@@ -857,6 +887,8 @@ export interface components {
             entity: components["schemas"]["EntityOut"];
             /** Findings */
             findings: components["schemas"]["Finding"][];
+            /** Has Runbook */
+            has_runbook: boolean;
             /** Impact */
             impact: components["schemas"]["ImpactItem"][];
             /** Note */
@@ -920,6 +952,14 @@ export interface components {
              */
             disks: components["schemas"]["GuestDisk"][];
             /**
+             * @default {
+             *       "bridges": [],
+             *       "storages": [],
+             *       "unreadable": []
+             *     }
+             */
+            needs: components["schemas"]["GuestNeeds"];
+            /**
              * Network
              * @default {}
              */
@@ -971,6 +1011,29 @@ export interface components {
             value: string;
             /** Volume */
             volume?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * GuestNeeds
+         * @description What the Proxmox node must have before the guest can be recreated.
+         */
+        GuestNeeds: {
+            /**
+             * Bridges
+             * @default []
+             */
+            bridges: components["schemas"]["NeededBridge"][];
+            /**
+             * Storages
+             * @default []
+             */
+            storages: components["schemas"]["NeededStorage"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
         } & {
             [key: string]: unknown;
         };
@@ -1027,6 +1090,40 @@ export interface components {
              * @enum {string}
              */
             via: "dns" | "dhcp";
+        };
+        /** NeededBridge */
+        NeededBridge: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /** Attached To */
+            attached_to?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Vlan Aware
+             * @default false
+             */
+            vlan_aware: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** NeededStorage */
+        NeededStorage: {
+            /** Content */
+            content?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Name */
+            name: string;
+        } & {
+            [key: string]: unknown;
         };
         /** NetworkInfo */
         NetworkInfo: {
@@ -1159,6 +1256,11 @@ export interface components {
         Runbook: {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
+            /**
+             * Dns Servers
+             * @default []
+             */
+            dns_servers: components["schemas"]["DnsRestore"][];
             guest: components["schemas"]["Guest"] | null;
             host: components["schemas"]["Ref"];
             /** Impact */
