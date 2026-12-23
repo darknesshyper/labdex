@@ -20,7 +20,7 @@ Every homelab has documentation that is out of date the day after it was written
 
 | | What Labdex captures |
 | --- | --- |
-| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS records and DHCP leases |
+| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS servers, DNS records and DHCP leases |
 | **How it runs** | Images and tags, ports, volumes, networks, env vars (secrets masked), Compose project, VM resources, which domain routes where |
 | **How to rebuild it** | A generated runbook per host: VM config, packages, Compose and unit files, proxy routes, and which paths belong in your backup |
 
@@ -41,6 +41,7 @@ Open http://localhost:8000.
 1. Copy `config.example.yaml` to `data/config.yaml` and fill in your sources.
 2. Proxmox: create an API token with the **PVEAuditor** role.
    VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
+   Nodes show their storages, ZFS pools, disks, bridges and VLANs; the same role covers that. Disks are listed without SMART data, so a scan does not wake sleeping disks. How full a storage is counts as a reading, not as a change.
 3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 4. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
 5. `docker compose -f compose.example.yaml up -d`
@@ -68,7 +69,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 
 ### Linux hosts (SSH)
 
-For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** (one optional rule, see below) and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
+For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** (one optional rule, see below) and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`, `nproc`, `/proc/meminfo`.
 
 1. Create a key in the data folder: `ssh-keygen -t ed25519 -N "" -f data/ssh/id_ed25519`
 2. On each host:
@@ -80,7 +81,7 @@ For services that run directly on a host (systemd), Labdex logs in over SSH as a
    ```
 3. Add a `linux` source to `config.yaml` (see `config.example.yaml`).
 
-What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
+What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, CPU cores, memory, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
 
 Without root, `ss` cannot see which process owns a port of another user, so services running as root show no ports. The host's port list is always complete. To link ports to every service, allow exactly one read-only command through sudo and set `sudo_ss: true` on the source:
 
@@ -152,6 +153,8 @@ Labdex reads which domain goes where and links each upstream to the container, s
 
 **Credentials over plain HTTP:** with an `http://` URL, the Traefik basic-auth password and the NPM password (and its session token) cross the network unencrypted. That is fine on a trusted LAN segment or a Docker network shared only with Labdex; otherwise put the API behind HTTPS and use an `https://` URL (`verify_ssl: false` for self-signed certificates). Passwords in upstream URLs are masked before they are stored.
 
+**Certificates:** for every active HTTPS domain Labdex starts a TLS connection to `<domain>:443` during a scan and reads issuer, names and expiry of the certificate that is really served. It requests nothing after the handshake. From 14 days before expiry the domain is listed under the security hints. Labdex must be able to resolve and reach the domain itself; if it cannot, the domain page says so. Wildcard hosts, switched-off hosts and other ports are not checked. If a service such as Cloudflare sits in front, you see its certificate, as your visitors do. Set `check_certificates: false` on a proxy source to skip this.
+
 Matching works best when upstreams use container names or the Docker host's address with a published port; container bridge IPs work too as long as they are unique across your Docker hosts.
 
 ### DNS and DHCP (AdGuard Home, Pi-hole)
@@ -172,8 +175,12 @@ Local DNS records and DHCP leases complete the picture of names and addresses. E
     password: "..."                 # an app password (Settings > Web interface / API)
 ```
 
-- **AdGuard Home:** reads DNS rewrites (`/control/rewrite/list`) and, if AdGuard is your DHCP server, dynamic and static leases (`/control/dhcp/status`). The API has no read-only role; Labdex only sends GET requests.
-- **Pi-hole v6:** reads local DNS records (`dns.hosts`), CNAME records and DHCP leases. Labdex logs in with the password, reads, and logs out again, because Pi-hole allows only a few API sessions at once. Pi-hole v5 is not supported.
+- **AdGuard Home:** reads DNS rewrites (`/control/rewrite/list`) and, if AdGuard is your DHCP server, dynamic and static leases (`/control/dhcp/status`). The API has no read-only role; Labdex only sends GET requests. It also reads block and allow lists with your own rules (`/control/filtering/status`), the DNS settings (`/control/dns_info`) and the clients you set up (`/control/clients`).
+- **Pi-hole v6:** reads local DNS records (`dns.hosts`), CNAME records and DHCP leases. Labdex logs in with the password, reads, and logs out again, because Pi-hole allows only a few API sessions at once. Pi-hole v5 is not supported. It also reads lists, allowed and denied domains, groups and the DNS settings.
+
+The server itself becomes a **DNS server** entry, linked to the machine it runs on (by the address in `url`). The runbook of that machine lists the lists, rules and settings to enter again. The change view reports added or removed lists and changed rules, but not that a list was updated or how many rules it has. Upstream addresses are kept as they are, including a profile id in a NextDNS or ControlD address; only credentials are masked. The address of a private list is kept too: Labdex masks `user:password@` and `token=…` in it, but cannot recognise a secret that is part of the path.
+
+If two instances are kept in sync (for example with AdGuardHome-sync), one of them as a source is enough: the second would only repeat the same records and lists.
 
 The same note on plain HTTP applies: the password crosses the network unencrypted with an `http://` URL.
 
@@ -226,6 +233,16 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 - **After every scan:** set `export.dir` in `config.yaml`. Use an empty folder (or a subfolder of your docs repository): Labdex only writes, replaces and removes files it wrote itself (listed in `.labdex-export`), and stops with an error if a file it would write already exists without being its own.
 - **Git:** clone your docs repository first (e.g. `git clone git@github.com:you/homelab-docs.git /path/to/data/docs-repo`), point `export.dir` to a subfolder of it (`/data/docs-repo/homelab`), then set `export.git.commit` and `export.git.push`. Labdex runs `git add`, `git commit` and `git push` in it, committing only the files of the export (other changes in the repository stay out of the commit), and uses the working copy's own remote, identity and credentials; mount an SSH key and a `known_hosts` file for the `labdex` user, or use an HTTPS remote with a credential helper. Labdex never stores Git credentials. A failed push is logged and does not stop scanning.
 
+### Topology as an image or draw.io file
+
+**Download as** in the topology saves the whole diagram, with the boxes where you moved them:
+
+- **SVG** for wikis and documents. It stays sharp at any size, so take it for a large homelab; browsers limit the size of a PNG.
+- **PNG** for slides and chats.
+- **draw.io** to edit it further in [draw.io](https://www.drawio.com/) (diagrams.net). The lines stay attached to the boxes.
+
+SVG and PNG use the colors of the theme you see, light or dark; draw.io has a dark mode of its own. Your browser creates the files, nothing is sent anywhere.
+
 ### Notifications
 
 After a scan that found changes or new security hints, Labdex can send a short message. Add the targets under `notify:` in `config.yaml`:
@@ -257,7 +274,7 @@ notify:
 
 ### Rack layout for Rackula
 
-"Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes, OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
+"Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes and Linux hosts, plus OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
 
 
 ## Login
@@ -334,9 +351,26 @@ scrape_configs:
 
 Two alerts that make sense: `labdex_source_up == 0`, and `time() - labdex_last_scan_timestamp_seconds > 2 * 86400` with the default interval of 24 hours.
 
+## Backup
+
+Your notes, runbook tasks and the scan history exist only in Labdex. There are two ways to back them up:
+
+- **The data folder** (`./data`, mounted as `/data`) is the complete backup: database, `config.yaml` with its secrets, SSH keys and session key. Stop Labdex while you copy it, or a scan could change the database halfway through. Keep the copy as safe as the passwords in it.
+- **Download backup** at the bottom of the Sources page gives you one ZIP file while Labdex keeps running. It holds the database (`labdex.db`) and, with a login or `LABDEX_CONFIG_EDIT=true`, a copy of `config.yaml` with passwords and tokens masked. API tokens, SSH keys and the session key are not in it.
+
+With an [API token](#api-tokens), a script can fetch the ZIP file every night (without `config.yaml`):
+
+```bash
+curl -fsS -H "Authorization: Bearer $TOKEN" -o "labdex-$(date +%F).zip" https://labdex.home.lan/api/backup
+```
+
+**Restore** the ZIP file on the same page. This needs a login or `LABDEX_CONFIG_EDIT=true`. Labdex checks the file, brings a backup from an older version up to date and refuses one from a newer version. It then replaces the database, so everything added since the backup is gone; the previous database is kept as `labdex.db.before-restore` in the data folder. `config.yaml` and the API tokens stay as they are.
+
+On a new server, put the `config.yaml` from the ZIP file into the new data folder, fill in the masked values and create new SSH keys, then start Labdex and restore the file. Without the UI, stop Labdex and copy `labdex.db` from the ZIP file into the data folder.
+
 ## Upgrading
 
-1. Back up the data folder (`./data`, mounted as `/data`). It holds the database, your notes and runbook tasks, and the SSH keys.
+1. [Back up](#backup) the data folder.
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
 

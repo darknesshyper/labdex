@@ -17,6 +17,7 @@ import requests
 
 from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
+from app.collectors.certificates import add_certificates
 from app.collectors.options import SourceOptions, UrlAuthOptions, opt, parse, secret
 from app.config import SourceConfig
 from app.core.masking import MASK
@@ -182,7 +183,8 @@ def traefik_domains(routers: list[dict], services: list[dict]) -> CollectResult:
             domains.add(
                 host,
                 upstreams=servers.get(service, []),
-                tls={"https": bool(r.get("tls"))},
+                # `tls=true` without further settings arrives as an empty object.
+                tls={"https": r.get("tls") is not None},
                 router=r.get("name"),
                 service=service,
                 entry_points=r.get("entryPoints") or [],
@@ -191,7 +193,7 @@ def traefik_domains(routers: list[dict], services: list[dict]) -> CollectResult:
 
 
 class TraefikOptions(UrlAuthOptions):
-    pass
+    check_certificates: bool = True
 
 
 class NpmOptions(SourceOptions):
@@ -199,10 +201,12 @@ class NpmOptions(SourceOptions):
     email: str
     password: str = secret()
     verify_ssl: bool = True
+    check_certificates: bool = True
 
 
 class CaddyOptions(UrlAuthOptions):
     url: str = opt(placeholder="http://10.0.10.21:2019")
+    check_certificates: bool = True
 
 
 class TraefikCollector:
@@ -215,9 +219,10 @@ class TraefikCollector:
         o = parse(TraefikOptions, source)
         base = http.base_url(o)
         s = http.session(o, basic_auth=True)
-        return traefik_domains(
+        result = traefik_domains(
             _get_pages(s, f"{base}/api/http/routers"), _get_pages(s, f"{base}/api/http/services")
         )
+        return add_certificates(result) if o.check_certificates else result
 
 
 # --- Nginx Proxy Manager -------------------------------------------------------------------
@@ -274,7 +279,8 @@ class NpmCollector:
 
     def collect(self, source: SourceConfig) -> CollectResult:
         s, base = self._login(source)
-        return npm_domains(http.get_json(s, f"{base}/api/nginx/proxy-hosts?expand=certificate"))
+        result = npm_domains(http.get_json(s, f"{base}/api/nginx/proxy-hosts?expand=certificate"))
+        return add_certificates(result) if parse(NpmOptions, source).check_certificates else result
 
 
 # --- Caddy ---------------------------------------------------------------------------------
@@ -339,6 +345,7 @@ class CaddyCollector:
 
     def collect(self, source: SourceConfig) -> CollectResult:
         o = parse(CaddyOptions, source)
-        return caddy_domains(
+        result = caddy_domains(
             http.get_json(http.session(o, basic_auth=True), f"{http.base_url(o)}/config/")
         )
+        return add_certificates(result) if o.check_certificates else result

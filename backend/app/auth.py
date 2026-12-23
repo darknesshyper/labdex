@@ -360,6 +360,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             token = tokens.bearer(request)
             if token and await run_in_threadpool(tokens.is_valid, token):
                 if request.method in SAFE_METHODS and tokens.may_read(path):
+                    request.state.api_token = True
                     return await call_next(request)
                 return JSONResponse({"detail": "Not allowed with an API token"}, status_code=403)
             return JSONResponse({"detail": "Not logged in", "mode": settings.auth}, status_code=401)

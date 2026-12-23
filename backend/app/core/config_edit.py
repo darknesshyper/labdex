@@ -67,6 +67,10 @@ def is_secret(source_type: str, key: str) -> bool:
     return (model is not None and key in secret_keys(model)) or bool(SECRET_OPTION.search(key))
 
 
+def is_env_ref(value: Any) -> bool:
+    return isinstance(value, str) and bool(_ENV_REF.match(value))
+
+
 class Conflict(Exception):
     """config.yaml changed on disk since the UI loaded it."""
 

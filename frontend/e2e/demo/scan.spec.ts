@@ -5,16 +5,16 @@ test.describe('sources, scans and changes', () => {
 		await page.goto('/sources/');
 		const source = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'demo' }) });
 		await expect(source.getByText('OK', { exact: true })).toBeVisible();
-		await expect(source.getByText(/Last read: .*, 24 items/)).toBeVisible();
+		await expect(source.getByText(/Last read: .*, 25 items/)).toBeVisible();
 
 		await source.getByRole('button', { name: 'Test connection' }).click();
-		await expect(source.getByRole('status')).toContainText(/Connected\. 24 items in [\d.]+ s\./);
+		await expect(source.getByRole('status')).toContainText(/Connected\. 25 items in [\d.]+ s\./);
 	});
 
 	test('the first scan lists everything as added', async ({ page }) => {
 		await page.goto('/changes/');
 		await expect(page.getByRole('heading', { name: 'Changes', level: 1 })).toBeVisible();
-		await expect(page.getByRole('combobox', { name: 'Scan' })).toContainText(/Scan 1 · .* · 24 changes/);
+		await expect(page.getByRole('combobox', { name: 'Scan' })).toContainText(/Scan 1 · .* · 25 changes/);
 		await expect(page.getByRole('link', { name: 'pve1' })).toBeVisible();
 	});
 

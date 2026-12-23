@@ -34,6 +34,8 @@ waiting for backports.
   `python -m app.auth`) rather than a plain `LABDEX_PASSWORD`. Labdex keeps only a random
   session key on disk (`session.key`, mode 0600).
 - **API tokens:** only a SHA-256 hash of each token, its name, and when it was created and last used.
+- **Backups** (`/api/backup`): the database without API tokens and, for people who may edit it,
+  `config.yaml` with its secrets masked. A restore keeps the replaced database in the data folder.
 
 ## Hardening tips
 
