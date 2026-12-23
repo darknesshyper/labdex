@@ -85,6 +85,7 @@ def test_traefik_merges_routers_per_host_and_skips_internal():
     assert photos["proxy"]["entry_points"] == ["websecure", "web"]
     assert [u["url"] for u in photos["proxy"]["upstreams"]] == ["http://172.18.0.5:2283"]
     assert photos["tls"]["https"] is True
+    assert domains["nas.home.example"]["tls"]["https"] is True  # tls: {} is HTTPS with defaults
 
 
 def test_npm_one_domain_per_name_with_certificate():

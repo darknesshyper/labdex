@@ -65,3 +65,7 @@ def test_unmasked_legacy_snapshot_is_masked_in_results(client, session):
     assert _search(client, "zz9secretzz") == []
     hits = _search(client, "OLD_PASSWORD")
     assert hits and "hunter2plain" not in str(hits)
+
+
+def test_the_mask_itself_can_be_searched(client):
+    assert any("********" in m["text"] for h in _search(client, "****") for m in h["matches"])

@@ -7,6 +7,16 @@ from sqlmodel import Session, SQLModel, create_engine
 from app import db
 
 
+@pytest.fixture(autouse=True)
+def no_handshakes(monkeypatch):
+    """Tests never touch the network: every domain looks unreachable unless a test says so."""
+
+    def unreachable(host):
+        raise OSError("no network in tests")
+
+    monkeypatch.setattr("app.collectors.certificates.fetch", unreachable)
+
+
 @pytest.fixture
 def engine():
     engine = create_engine(

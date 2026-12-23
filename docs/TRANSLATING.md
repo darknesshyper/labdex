@@ -10,6 +10,7 @@ Users pick the language in the header. On first visit Labdex uses the browser la
 frontend/src/lib/i18n/messages/
   en.json   source of truth, every key must exist here
   de.json   German
+  it.json   Italian
 ```
 
 Keys are nested JSON, for example `changes.scan_now` or `field.restart_policy`. Placeholders in curly braces such as `{id}` or `{name}` are filled in by the UI and must stay exactly as in `en.json`.

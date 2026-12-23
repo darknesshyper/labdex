@@ -234,7 +234,7 @@ def test_inventory_csv_columns_quoting_and_formula_guard(session):
     assert "'\t=SUM(A1:A2)" in by_name
     assert by_name["web"][3:] == ["running", "172.17.0.2"]
     assert by_name["docker-01"][4] == "10.0.0.5"
-    assert by_name["dns-by-name"][4] == ''
+    assert by_name["dns-by-name"][4] == ""
 
 
 def test_inventory_csv_empty_database_is_header_only(session):

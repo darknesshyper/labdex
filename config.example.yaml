@@ -30,6 +30,7 @@ sources:
     options:
       url: http://10.0.10.21:8080 # Traefik API; optional username/password for basic auth
       # (plain http sends credentials unencrypted: use https or a trusted network)
+      # check_certificates: false # do not read the certificates of the HTTPS domains (any proxy)
   # - name: npm
   #   type: nginx_proxy_manager
   #   options:

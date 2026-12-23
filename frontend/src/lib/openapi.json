@@ -555,6 +555,10 @@
             "title": "Findings",
             "type": "array"
           },
+          "has_runbook": {
+            "title": "Has Runbook",
+            "type": "boolean"
+          },
           "impact": {
             "items": {
               "$ref": "#/components/schemas/ImpactItem"
@@ -582,7 +586,8 @@
           "compose_service",
           "note",
           "changes",
-          "findings"
+          "findings",
+          "has_runbook"
         ],
         "title": "EntityDetail",
         "type": "object"
@@ -899,6 +904,23 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HookResult": {
+        "properties": {
+          "status": {
+            "enum": [
+              "started",
+              "already_running"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HookResult",
         "type": "object"
       },
       "ImpactItem": {
@@ -1401,6 +1423,29 @@
           "entity"
         ],
         "title": "RelatedItem",
+        "type": "object"
+      },
+      "RestoreResult": {
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "previous": {
+            "title": "Previous",
+            "type": "string"
+          },
+          "scans": {
+            "title": "Scans",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scans",
+          "notes",
+          "previous"
+        ],
+        "title": "RestoreResult",
         "type": "object"
       },
       "RouteItem": {
@@ -2437,6 +2482,51 @@
         "summary": "Revoke Token"
       }
     },
+    "/api/backup": {
+      "get": {
+        "description": "The database and, for those who may edit it, config.yaml with its secrets masked.\n\nWith an API token the backup has no config.yaml, like the rest of the API.",
+        "operationId": "download_backup_api_backup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Backup"
+      }
+    },
+    "/api/backup/restore": {
+      "post": {
+        "description": "Replace the database with the one from a backup. The ZIP file is the request body.",
+        "operationId": "restore_api_backup_restore_post",
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Restore"
+      }
+    },
     "/api/changes": {
       "get": {
         "description": "What a scan changed compared with the one before (`scan_id`, default the latest), or\neverything that differs between two scans (`from`, and `to`, default the latest).",
@@ -3055,6 +3145,35 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/hooks/scan": {
+      "post": {
+        "description": "Start a scan in the background with LABDEX_SCAN_HOOK_TOKEN. Does not wait for it.",
+        "operationId": "scan_hook_api_hooks_scan_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookResult"
+                }
+              }
+            },
+            "description": "A scan is already running"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scan Hook"
       }
     },
     "/api/network": {

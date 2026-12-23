@@ -1,5 +1,6 @@
 {
   "nav": {
+    "skip_to_content": "Zum Inhalt springen",
     "inventory": "Inventar",
     "topology": "Topologie",
     "changes": "Änderungen",
@@ -70,8 +71,16 @@
   },
   "topology": {
     "title": "Topologie",
+    "keyboard": "Mit der Eingabetaste öffnest du diesen Eintrag. Mit der Leertaste wählst du ihn aus und mit den Pfeiltasten verschiebst du ihn.",
     "route": "Route",
-    "legend": "Legende"
+    "legend": "Legende",
+    "download": "Herunterladen als",
+    "download_failed": "Das Bild konnte nicht erstellt werden. Versuch es mit der SVG-Datei.",
+    "format": {
+      "svg": "SVG",
+      "png": "PNG",
+      "drawio": "draw.io"
+    }
   },
   "value": {
     "yes": "ja",
@@ -170,7 +179,7 @@
     "matched": "Zugeordnet zu",
     "https": "HTTPS",
     "certificate": "Zertifikat",
-    "provider": "Aussteller",
+    "provider": "Zertifikatsanbieter",
     "expires_on": "Läuft ab",
     "forced": "HTTPS erzwungen",
     "active": "Aktiv",
@@ -185,6 +194,10 @@
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
     "docs": "Doku",
+    "issuer": "Aussteller",
+    "names": "Gültig für",
+    "covers_domain": "Gilt für diese Domain",
+    "check": "Zertifikatsprüfung",
     "locations": "Speicherorte",
     "bridges": "Bridges",
     "storages": "Storages",
@@ -388,7 +401,9 @@
       "proxy_bypass": "Port {ports} ist auf allen Schnittstellen veröffentlicht, obwohl eine Proxy-Route existiert: er ist am Proxy vorbei erreichbar.",
       "unpinned_image": "Image {image} hat keinen Versions-Tag: ein Neuaufbau kann etwas anderes ziehen.",
       "old_image": "Image gebaut am {date}, vor über einem Jahr.",
-      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern."
+      "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern.",
+      "certificate_expired": "Das Zertifikat ist am {date} abgelaufen: Browser verweigern die Seite.",
+      "certificate_expires": "Das Zertifikat läuft am {date} ab: Prüfe, ob die Erneuerung funktioniert."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
@@ -427,14 +442,15 @@
         "title": "Was die Seiten zeigen",
         "items": {
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
-          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
+          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
-          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin."
+          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
+          "9": "Topologie als Datei: „Herunterladen als“ in der Topologie speichert das Diagramm als SVG oder PNG für Wiki und Präsentation oder als draw.io-Datei zum Weiterbearbeiten. Verschobene Kästen bleiben an ihrem Platz."
         }
       },
       "sources": {
@@ -443,7 +459,7 @@
           "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent. Ein Node zeigt auch seine Storages, ZFS-Pools, Festplatten, Bridges und VLANs.",
           "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
-          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs.",
+          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
           "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server."
         }
       },
@@ -462,7 +478,8 @@
           "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
           "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
           "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml.",
-          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen."
+          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen.",
+          "5": "Sicherung: Unten auf der Seite Quellen lädst du alles, was Labdex speichert, als eine Datei herunter und stellst es später wieder her, auch auf einem neuen Server."
         }
       }
     },
@@ -609,14 +626,16 @@
       "sudo_ss": "Ports Root-Diensten zuordnen (braucht die sudoers-Regel)",
       "username": "Benutzername",
       "password": "Passwort",
-      "email": "E-Mail"
+      "email": "E-Mail",
+      "check_certificates": "Zertifikate der Domains lesen"
     },
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
       "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
-      "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt."
+      "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt.",
+      "check_certificates": "Labdex baut zu jeder aktiven HTTPS-Domain eine TLS-Verbindung auf Port 443 auf, um Aussteller und Ablaufdatum ihres Zertifikats zu lesen. Wildcard-Domains werden nicht geprüft."
     },
     "setup": {
       "proxmox": "Auf einem Proxmox-Node einen Nur-Lese-Benutzer und API-Token anlegen. Das Secret aus dem letzten Befehl ist das Token-Secret.",
@@ -658,6 +677,11 @@
   "load": {
     "failed": "Die Daten konnten nicht geladen werden: {error}"
   },
+  "tls_check": {
+    "unreachable": "Von Labdex aus auf Port 443 nicht erreichbar",
+    "handshake_failed": "TLS-Handshake fehlgeschlagen",
+    "unreadable": "Zertifikat nicht lesbar"
+  },
   "tokens": {
     "title": "API-Tokens",
     "intro": "Damit lesen Skripte und Programme wie Home Assistant Labdex ohne Login. Ein Token kann nur lesen, nie etwas ändern, und sieht die Einstellungen aus config.yaml nicht.",
@@ -674,5 +698,16 @@
     "revoke_name": "{name} widerrufen",
     "revoke_confirm": "Wirklich widerrufen?",
     "env": "Ein weiteres Token ist über LABDEX_API_TOKEN gesetzt."
+  },
+  "backup": {
+    "title": "Sicherung",
+    "intro": "Eine ZIP-Datei mit allem, was Labdex speichert: Notizen, Runbook-Aufgaben und der Scan-Verlauf. API-Tokens und SSH-Schlüssel sind nicht dabei. Darfst du config.yaml bearbeiten, liegt eine Kopie mit maskierten Passwörtern und Tokens bei.",
+    "download": "Sicherung herunterladen",
+    "choose": "Sicherung wiederherstellen",
+    "warning": "Das ersetzt alle Notizen, Aufgaben und Scans in Labdex durch die aus der Sicherung. config.yaml und die API-Tokens bleiben, wie sie sind.",
+    "confirm": "Alles ersetzen",
+    "restoring": "Wird wiederhergestellt…",
+    "done": "Sicherung wiederhergestellt. Scans: {scans}, Notizen: {notes}. Die vorherige Datenbank liegt unter {path}.",
+    "no_restore": "Um hier eine Sicherung wiederherzustellen, richte einen Login oder LABDEX_CONFIG_EDIT=true ein."
   }
 }

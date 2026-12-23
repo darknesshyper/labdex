@@ -86,6 +86,7 @@ class EntityDetail(BaseModel):
     note: str
     changes: list[EntityChange]
     findings: list[Finding]
+    has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 
 
 # -- runbook ----------------------------------------------------------------------------
@@ -357,3 +358,10 @@ class ApiTokens(BaseModel):
 
 class NewApiToken(ApiTokenOut):
     token: str  # shown once
+
+
+# -- backup -------------------------------------------------------------------------------
+class RestoreResult(BaseModel):
+    scans: int
+    notes: int
+    previous: str  # where the replaced database was kept
