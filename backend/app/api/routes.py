@@ -442,7 +442,8 @@ def _runbook(session: Session, host_id: int) -> dict[str, Any]:
     inv = Inventory(session)
     host = inv.host(host_id)
     if host is None:
-        for book in kept_runbooks(session, inv, settings.runbook_max_age_days):
+        kept, _ = kept_runbooks(session, inv, settings.runbook_max_age_days)
+        for book in kept:
             if book["host"]["id"] == host_id:
                 return book
         raise HTTPException(404, "No runbook for this entity")
@@ -452,8 +453,13 @@ def _runbook(session: Session, host_id: int) -> dict[str, Any]:
 @router.get("/runbooks", response_model=list[schemas.RunbookSummary])
 def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
     inv = Inventory(session)
-    books = [build_runbook(inv, host, stored_tasks(session, host.id)) for host in inv.hosts()]
-    books += kept_runbooks(session, inv, settings.runbook_max_age_days)
+    kept, covered = kept_runbooks(session, inv, settings.runbook_max_age_days)
+    books = [
+        build_runbook(inv, host, stored_tasks(session, host.id))
+        for host in inv.hosts()
+        if host.id not in covered
+    ]
+    books += kept
     return [
         {
             **book["host"],

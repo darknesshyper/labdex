@@ -165,6 +165,17 @@ def test_host_on_a_missing_guest_is_not_doubled(session):
     assert "Kept from" in files["runbook/vm1.md"]
 
 
+def test_runbook_list_does_not_double_a_host_on_a_missing_guest(client):
+    vm = ("pve", "vm", "vm1")
+    docker = [("dk", "docker_host", "vm1-docker"), ("dk", "container", "app")]
+    with Session(db.get_engine()) as session:
+        _scan(session, "ok", [], [vm, *docker], [("vm1-docker", "vm1"), ("app", "vm1-docker")])
+        assert [b["name"] for b in client.get("/api/runbooks").json()] == ["vm1"]
+        _scan(session, "partial", ["pve: down"], docker, [("app", "vm1-docker")])
+    books = client.get("/api/runbooks").json()
+    assert [(b["name"], b["kept"]) for b in books] == [("vm1", True)]
+
+
 def test_snapshot_without_members_still_exports(tmp_path, session):
     # A snapshot row from an adopted database may have no members (NULL).
     b = _source(tmp_path, "dockerb", ["app-b"])
