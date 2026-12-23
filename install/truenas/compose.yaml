@@ -1,0 +1,14 @@
+# Labdex as a custom app on TrueNAS: Apps > Discover Apps > ⋮ > Install via YAML, with the
+# name labdex. Create a dataset for the data first and let the user apps (568) write to it.
+services:
+  labdex:
+    image: ghcr.io/darknesshyper/labdex:latest
+    user: "568:568"                      # the user and group "apps"
+    ports:
+      - "8000:8000"
+    volumes:
+      - /mnt/tank/labdex:/data           # your dataset
+    environment:
+      LABDEX_AUTH: password
+      LABDEX_PASSWORD: ""                # choose one for the web UI; write a $ as $$
+    restart: unless-stopped

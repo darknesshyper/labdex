@@ -1,11 +1,31 @@
 import { expect, test } from '../fixtures';
 
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`keyboard users can skip the header in ${colorScheme} mode`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		await page.goto('/');
+		const skip = page.getByRole('link', { name: 'Skip to content' });
+		await expect(skip).toBeAttached();
+		await page.keyboard.press('Tab');
+		await expect(skip).toBeFocused();
+		await expect(skip).toBeInViewport();
+		await expect(skip).toHaveCSS('clip', 'auto');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('main')).toBeFocused();
+		// The sticky header must not cover the top of the page after the jump.
+		const header = (await page.getByRole('banner').boundingBox())!;
+		const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+		expect(heading.y).toBeGreaterThanOrEqual(header.y + header.height);
+	});
+}
+
 const pages = [
 	{ nav: 'Topology', path: '/topology/', heading: 'Topology' },
 	{ nav: 'Network', path: '/network/', heading: 'Network' },
 	{ nav: 'Changes', path: '/changes/', heading: 'Changes' },
 	{ nav: 'Runbooks', path: '/runbooks/', heading: 'Rebuild runbooks' },
 	{ nav: 'Security', path: '/security/', heading: 'Security hints' },
+	{ nav: 'Updates', path: '/updates/', heading: 'Image updates' },
 	{ nav: 'Sources', path: '/sources/', heading: 'Sources' },
 	{ nav: 'Help', path: '/help/', heading: 'Help' }
 ];
@@ -51,6 +71,20 @@ test.describe('every page', () => {
 		await expect(page.getByRole('heading', { name: 'pve1', level: 1 })).toBeVisible();
 	});
 
+	test('Enter opens the focused topology entry', async ({ page }) => {
+		await page.goto('/topology/');
+		const node = page.getByRole('link', { name: 'pve1, Proxmox nodes' });
+		await expect(node).toBeVisible();
+		await page.getByRole('button', { name: /^Theme:/ }).focus();
+		await page.keyboard.press('Tab');
+		await expect(node).toBeFocused();
+		await expect(node).not.toHaveAttribute('aria-roledescription');
+		await expect(node).toHaveAccessibleDescription(/Enter to open/);
+		await expect(node).toHaveCSS('outline-style', 'solid');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('heading', { name: 'pve1', level: 1 })).toBeVisible();
+	});
+
 	test('network and security show findings from the demo data', async ({ page }) => {
 		await page.goto('/network/');
 		await expect(page.getByRole('heading', { name: 'IP addresses' })).toBeVisible();
@@ -85,6 +119,7 @@ test.describe('every page', () => {
 			['/topology/', '**/api/topology'],
 			['/network/', '**/api/network'],
 			['/security/', '**/api/security'],
+			['/updates/', '**/api/updates'],
 			['/changes/', '**/api/scans**']
 		];
 		for (const [path, url] of failing) {

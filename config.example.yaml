@@ -23,6 +23,7 @@ sources:
       address: 10.0.10.21         # lets Labdex link this host to its Proxmox VM
       path_map:                   # optional: host folder -> where it is mounted in Labdex
         /srv: /hostfs/srv         # see "Compose files" in the README
+      # check_updates: true       # look for newer images; asks their registries on the internet
   - name: nas01
     type: linux
     options:
@@ -38,6 +39,7 @@ sources:
     options:
       url: http://10.0.10.21:8080 # Traefik API; optional username/password for basic auth
       # (plain http sends credentials unencrypted: use https or a trusted network)
+      # check_certificates: false # do not read the certificates of the HTTPS domains (any proxy)
   # - name: npm
   #   type: nginx_proxy_manager
   #   options:

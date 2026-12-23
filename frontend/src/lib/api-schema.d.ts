@@ -93,6 +93,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Backup
+         * @description The database and, for those who may edit it, config.yaml with its secrets masked.
+         *
+         *     With an API token the backup has no config.yaml, like the rest of the API.
+         */
+        get: operations["download_backup_api_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore
+         * @description Replace the database with the one from a backup. The ZIP file is the request body.
+         */
+        post: operations["restore_api_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/changes": {
         parameters: {
             query?: never;
@@ -321,6 +363,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/inventory.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Inventory Csv
+         * @description The latest scan as CSV, one row per entry, for a spreadsheet (issue #182).
+         */
+        get: operations["download_inventory_csv_api_export_inventory_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/rackula.zip": {
         parameters: {
             query?: never;
@@ -354,6 +416,26 @@ export interface paths {
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hooks/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Hook
+         * @description Start a scan in the background with LABDEX_SCAN_HOOK_TOKEN. Does not wait for it.
+         */
+        post: operations["scan_hook_api_hooks_scan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -652,6 +734,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Updates
+         * @description Containers and what the registries of their images have (issue #75), for the sources
+         *     with `check_updates`.
+         */
+        get: operations["list_updates_api_updates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -771,6 +874,53 @@ export interface components {
             /** Working Dir */
             working_dir: string | null;
         };
+        /** ContainerUpdate */
+        ContainerUpdate: {
+            /** Checked At */
+            checked_at: string | null;
+            entity: components["schemas"]["Ref"];
+            host: components["schemas"]["Ref"] | null;
+            /** Image */
+            image: string;
+            /** Newer */
+            newer: string | null;
+            /** Newer Major */
+            newer_major: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Rebuilt */
+            rebuilt: boolean;
+        };
+        /**
+         * DnsRestore
+         * @description What to enter again on a DNS server that runs on this host.
+         */
+        DnsRestore: {
+            /** Custom Rules */
+            custom_rules?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Product */
+            product?: string | null;
+            /** Tables */
+            tables: components["schemas"]["DnsTable"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
+        };
+        /** DnsTable */
+        DnsTable: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
         /**
          * Entity
          * @description A stable node across scans, identified by source + kind + external_id.
@@ -823,12 +973,15 @@ export interface components {
             entity: components["schemas"]["EntityOut"];
             /** Findings */
             findings: components["schemas"]["Finding"][];
+            /** Has Runbook */
+            has_runbook: boolean;
             /** Impact */
             impact: components["schemas"]["ImpactItem"][];
             /** Note */
             note: string;
             /** Related */
             related: components["schemas"]["RelatedItem"][];
+            update: components["schemas"]["ImageUpdate"] | null;
         };
         /** EntityOut */
         EntityOut: {
@@ -885,6 +1038,14 @@ export interface components {
              * @default []
              */
             disks: components["schemas"]["GuestDisk"][];
+            /**
+             * @default {
+             *       "bridges": [],
+             *       "storages": [],
+             *       "unreadable": []
+             *     }
+             */
+            needs: components["schemas"]["GuestNeeds"];
             /**
              * Network
              * @default {}
@@ -979,10 +1140,67 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * GuestNeeds
+         * @description What the Proxmox node must have before the guest can be recreated.
+         */
+        GuestNeeds: {
+            /**
+             * Bridges
+             * @default []
+             */
+            bridges: components["schemas"]["NeededBridge"][];
+            /**
+             * Storages
+             * @default []
+             */
+            storages: components["schemas"]["NeededStorage"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HookResult */
+        HookResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "started" | "already_running";
+        };
+        /** ImageUpdate */
+        ImageUpdate: {
+            /** Checked At */
+            checked_at: string | null;
+            /** Image */
+            image: string;
+            /** Newer */
+            newer: string | null;
+            /** Newer Major */
+            newer_major: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Rebuilt */
+            rebuilt: boolean;
+        };
+        /** ImageUpdates */
+        ImageUpdates: {
+            /** Checked At */
+            checked_at: string | null;
+            /** Checking */
+            checking: boolean;
+            /** Containers */
+            containers: components["schemas"]["ContainerUpdate"][];
+            /** Enabled */
+            enabled: boolean;
         };
         /** ImpactItem */
         ImpactItem: {
@@ -1032,6 +1250,40 @@ export interface components {
              * @enum {string}
              */
             via: "dns" | "dhcp";
+        };
+        /** NeededBridge */
+        NeededBridge: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /** Attached To */
+            attached_to?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Vlan Aware
+             * @default false
+             */
+            vlan_aware: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** NeededStorage */
+        NeededStorage: {
+            /** Content */
+            content?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Name */
+            name: string;
+        } & {
+            [key: string]: unknown;
         };
         /** NetworkInfo */
         NetworkInfo: {
@@ -1153,6 +1405,15 @@ export interface components {
             /** Namespace */
             namespace: string;
         };
+        /** RestoreResult */
+        RestoreResult: {
+            /** Notes */
+            notes: number;
+            /** Previous */
+            previous: string;
+            /** Scans */
+            scans: number;
+        };
         /** RouteItem */
         RouteItem: {
             /** Domain */
@@ -1168,6 +1429,11 @@ export interface components {
         Runbook: {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
+            /**
+             * Dns Servers
+             * @default []
+             */
+            dns_servers: components["schemas"]["DnsRestore"][];
             guest: components["schemas"]["Guest"] | null;
             host: components["schemas"]["Ref"];
             /** Impact */
@@ -1609,6 +1875,50 @@ export interface operations {
             };
         };
     };
+    download_backup_api_backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+        };
+    };
+    restore_api_backup_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResult"];
+                };
+            };
+        };
+    };
     list_changes_api_changes_get: {
         parameters: {
             query?: {
@@ -2011,6 +2321,26 @@ export interface operations {
             };
         };
     };
+    download_inventory_csv_api_export_inventory_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+        };
+    };
     download_rackula_api_export_rackula_zip_get: {
         parameters: {
             query?: {
@@ -2060,6 +2390,35 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    scan_hook_api_hooks_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A scan is already running */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookResult"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookResult"];
                 };
             };
         };
@@ -2527,6 +2886,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    list_updates_api_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageUpdates"];
                 };
             };
         };

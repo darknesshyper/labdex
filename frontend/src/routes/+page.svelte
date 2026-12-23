@@ -55,6 +55,13 @@
 		class="ml-auto rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
 		>{t('inventory.rackula')}</a
 	>
+	<a
+		href="/api/export/inventory.csv"
+		download
+		title={t('inventory.csv_hint')}
+		class="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
+		>{t('inventory.csv')}</a
+	>
 	<input
 		type="search"
 		bind:value={query}
@@ -85,7 +92,10 @@
 				<img src="/favicon.svg" alt="" width="40" height="40" class="size-10" />
 				<h2 id="setup-title" class="card-title text-lg">{t('setup.title')}</h2>
 			</div>
-			{#if setup.state === 'missing'}
+			{#if setup.editable && setup.state !== 'invalid'}
+				<p>{t('setup.add_sources')}</p>
+				<a class="btn btn-primary mr-3" href="/sources/">{t('setup.open_sources')}</a>
+			{:else if setup.state === 'missing'}
 				<p>{t('setup.missing', { path: setup.config_file })}</p>
 				<ol class="list-decimal space-y-1 pl-6">
 					<li>{t('setup.step_copy')}</li>

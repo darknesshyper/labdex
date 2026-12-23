@@ -243,8 +243,27 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
         return datetime.fromtimestamp(int(ts), UTC).strftime("%Y-%m-%d %H:%M") if ts else None
 
     pbs = guest.get("pbs") or {}  # None without a backup server
+    needs = guest.get("needs") or {}  # runbooks kept from an older version have none
+
+    def needed(part: str, title: str) -> tuple[str, list[dict[str, Any]]]:
+        if part in needs.get("kept", []):
+            title += " (from an earlier scan, not readable in the last one)"
+        elif part in needs.get("unreadable", []):
+            return title, [{"note": "Labdex could not read this from the node."}]
+        elif part == "storages" and "locations" in needs.get("kept", []):
+            missing = any(not s.get("location") for s in needs["storages"])
+            title += (
+                " (some locations from an earlier scan, Labdex could not read the others)"
+                if missing
+                else " (locations from an earlier scan, not readable in the last one)"
+            )
+        elif part == "storages" and "locations" in needs.get("unreadable", []):
+            title += " (Labdex could not read the locations)"
+        return title, needs.get(part) or []
 
     tables = [
+        needed("storages", "Storage it needs on the node"),
+        needed("bridges", "Bridges it needs on the node"),
         ("Settings", [{"key": k, "value": v} for k, v in guest.get("settings", {}).items()]),
         (
             "Disks and mounts",

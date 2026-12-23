@@ -170,6 +170,9 @@ class Settings(BaseSettings):
     # Edit config.yaml from the web UI without login (issue #119). With login it is always on.
     config_edit: bool = False
 
+    # Serve /metrics for Prometheus (issue #92). With a login it needs an API token.
+    metrics: bool = False
+
     # Login (see app/auth.py): none, password or proxy (forward-auth header).
     auth: Literal["none", "password", "proxy"] = "none"
     password_hash: str | None = None
@@ -177,6 +180,7 @@ class Settings(BaseSettings):
     auth_proxy_header: str = "Remote-User"
     auth_trusted_proxies: str = ""  # comma-separated IPs/CIDRs allowed to set the header
     api_token: str | None = None  # a read-only API token (app/tokens.py), besides those in the UI
+    scan_hook_token: str | None = None  # starts a scan (app/api/hook_routes.py), nothing else
     secure_cookies: bool = False  # set when TLS ends at a proxy and Labdex sees plain http
     # Host names Labdex answers to (comma-separated, `*.example.com` allowed). Empty: any.
     # Setting it stops DNS rebinding from a web page opened in a browser on your network.
@@ -186,7 +190,7 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         return f"sqlite:///{self.data_dir / 'labdex.db'}"
 
-    def _raw_config(self) -> dict[str, Any]:
+    def raw_config(self) -> dict[str, Any]:
         if not self.config_file.exists():
             return {}
         try:
@@ -210,7 +214,7 @@ class Settings(BaseSettings):
     def load_sources(self) -> list[SourceConfig]:
         if self.demo:
             return [SourceConfig(name="demo", type="demo")]
-        entries = self._raw_config().get("sources")
+        entries = self.raw_config().get("sources")
         if entries is None:
             entries = []
         if not isinstance(entries, list):
@@ -239,7 +243,7 @@ class Settings(BaseSettings):
         return sources
 
     def load_export(self) -> ExportConfig | None:
-        raw = self._raw_config().get("export")
+        raw = self.raw_config().get("export")
         try:
             return ExportConfig(**raw) if raw else None
         except TypeError:
@@ -248,7 +252,7 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: export: {_fields(exc)}") from None
 
     def load_rack(self) -> RackConfig:
-        raw = self._raw_config().get("rack")
+        raw = self.raw_config().get("rack")
         try:
             return RackConfig(**raw) if raw else RackConfig()
         except TypeError:
@@ -257,7 +261,7 @@ class Settings(BaseSettings):
             raise ConfigError(f"{self.config_file}: rack: {_fields(exc)}") from None
 
     def load_notify(self) -> NotifyConfig | None:
-        raw = None if self.demo else self._raw_config().get("notify")
+        raw = None if self.demo else self.raw_config().get("notify")
         if raw is None:
             return None
         where = f"{self.config_file}: notify"
@@ -278,7 +282,12 @@ class Settings(BaseSettings):
 
     def config_status(self) -> dict[str, Any]:
         """What the first-run screen needs to know (issue #74). No option values."""
-        info: dict[str, Any] = {"config_file": str(self.config_file), "error": None, "sources": 0}
+        info: dict[str, Any] = {
+            "config_file": str(self.config_file),
+            "editable": self.config_editable,
+            "error": None,
+            "sources": 0,
+        }
         if self.demo:
             return {**info, "state": "demo", "sources": 1}
         if not self.config_file.exists():

@@ -13,13 +13,15 @@ from collections import defaultdict
 from collections.abc import Hashable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.collectors.base import CollectedEntity
 from app.collectors.pbs import BACKUPS_PART
-from app.core.inventory import Inventory
 from app.core.kinds import GUEST_KINDS, Kind, Rel
 from app.core.upstreams import Index
+
+if TYPE_CHECKING:
+    from app.core.inventory import Inventory
 
 GlobalKey = tuple[str, str, str]
 
@@ -135,11 +137,12 @@ class GuestBackups:
 
 
 def guest_backups(inv: Inventory) -> dict[int, GuestBackups] | None:
-    """Per VM and LXC of a scan, its backups; None when the scan has no backup server."""
-    stores = {e.id: e for e in inv.entities.values() if e.kind == Kind.BACKUP_STORE}
+    """Per VM and LXC of a scan, its backups; None when the scan has no backup server.
+    Use `Inventory.backups`, which works this out once."""
+    stores = {e.id: e for e in inv.by_kind[Kind.BACKUP_STORE]}
     if not stores:
         return None
-    guests = [e for e in inv.entities.values() if e.kind in GUEST_KINDS]
+    guests = [e for kind in GUEST_KINDS for e in inv.by_kind[kind]]
     found, unclear = assign(
         [(i, inv.attrs(i)) for i in stores],
         [(g.id, g.kind, g.external_id, g.name) for g in guests],

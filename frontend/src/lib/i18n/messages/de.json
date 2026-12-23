@@ -1,5 +1,6 @@
 {
   "nav": {
+    "skip_to_content": "Zum Inhalt springen",
     "inventory": "Inventar",
     "topology": "Topologie",
     "changes": "Änderungen",
@@ -9,6 +10,7 @@
     "main": "Hauptnavigation",
     "runbooks": "Runbooks",
     "security": "Sicherheit",
+    "updates": "Updates",
     "help": "Hilfe",
     "sources": "Quellen",
     "network": "Netzwerk",
@@ -23,7 +25,9 @@
     "no_match": "Nichts passt zu „{query}“.",
     "count": "{count} Einträge",
     "rackula": "Rack-Layout für Rackula",
-    "rackula_hint": "Die physischen Hosts als Start-Layout für Rackula herunterladen (.Rackula.zip)"
+    "rackula_hint": "Die physischen Hosts als Start-Layout für Rackula herunterladen (.Rackula.zip)",
+    "csv": "Inventar als CSV",
+    "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)"
   },
   "changes": {
     "title": "Änderungen",
@@ -54,6 +58,7 @@
     "notes": "Eigene Notizen",
     "save": "Speichern",
     "saved": "Gespeichert",
+    "save_error": "Die Notiz konnte nicht gespeichert werden. Dein Text ist noch da. Versuche es erneut.",
     "history": "Verlauf",
     "history_scan": "Scan {id} · {date}",
     "show_more": "Alle {count} Zeilen anzeigen",
@@ -67,8 +72,16 @@
   },
   "topology": {
     "title": "Topologie",
+    "keyboard": "Mit der Eingabetaste öffnest du diesen Eintrag. Mit der Leertaste wählst du ihn aus und mit den Pfeiltasten verschiebst du ihn.",
     "route": "Route",
-    "legend": "Legende"
+    "legend": "Legende",
+    "download": "Herunterladen als",
+    "download_failed": "Das Bild konnte nicht erstellt werden. Versuch es mit der SVG-Datei.",
+    "format": {
+      "svg": "SVG",
+      "png": "PNG",
+      "drawio": "draw.io"
+    }
   },
   "value": {
     "yes": "ja",
@@ -95,11 +108,17 @@
     "tls": "TLS",
     "dns": "DNS",
     "dhcp": "DHCP",
-    "docs": "Dokumentation"
+    "docs": "Dokumentation",
+    "node_storage": "Speicher",
+    "node_network": "Netzwerk",
+    "filters": "Filter",
+    "dns_settings": "DNS-Einstellungen",
+    "dns_clients": "DNS-Clients"
   },
   "field": {
     "reference": "Image",
     "digest": "Digest",
+    "digests": "Alle Digests",
     "created": "Gebaut am",
     "state": "Status",
     "health": "Healthcheck",
@@ -162,7 +181,7 @@
     "matched": "Zugeordnet zu",
     "https": "HTTPS",
     "certificate": "Zertifikat",
-    "provider": "Aussteller",
+    "provider": "Zertifikatsanbieter",
     "expires_on": "Läuft ab",
     "forced": "HTTPS erzwungen",
     "active": "Aktiv",
@@ -177,10 +196,56 @@
     "expires": "Läuft ab",
     "owner": "Verantwortlich",
     "docs": "Doku",
+    "issuer": "Aussteller",
+    "names": "Gültig für",
+    "covers_domain": "Gilt für diese Domain",
+    "check": "Zertifikatsprüfung",
+    "locations": "Speicherorte",
+    "bridges": "Bridges",
+    "storages": "Storages",
+    "zfs_pools": "ZFS-Pools",
+    "disks": "Festplatten",
+    "interfaces": "Schnittstellen",
     "unreadable": "Nicht lesbar",
+    "location": "Ort",
+    "content": "Inhalt",
+    "shared": "Geteilt",
     "used_gb": "Belegt (GB)",
     "total_gb": "Gesamt (GB)",
+    "size_gb": "Größe (GB)",
+    "device": "Gerät",
+    "model": "Modell",
+    "serial": "Seriennummer",
+    "used_for": "Verwendet für",
+    "addresses": "Adressen",
+    "gateway": "Gateway",
+    "vlan": "VLAN",
+    "vlan_aware": "VLAN-fähig",
+    "bond_mode": "Bond-Modus",
     "comment": "Kommentar",
+    "kind": "Typ",
+    "attached_to": "Hängt an",
+    "product": "Produkt",
+    "block_lists": "Sperrlisten",
+    "allow_lists": "Freigabelisten",
+    "custom_rules": "Eigene Regeln",
+    "rules_count": "Regeln",
+    "updated_on": "Zuletzt aktualisiert",
+    "domains": "Erlaubte und gesperrte Domains",
+    "groups": "Gruppen",
+    "action": "Aktion",
+    "clients": "Clients",
+    "ids": "Adressen und IDs",
+    "own_settings": "Eigene Einstellungen",
+    "filtering": "Filterung",
+    "parental": "Jugendschutz",
+    "safe_browsing": "Sicheres Surfen",
+    "own_blocked_services": "Eigene Dienstsperren",
+    "blocked_services": "Gesperrte Dienste",
+    "tags": "Tags",
+    "dns_settings": "DNS-Einstellungen",
+    "key": "Einstellung",
+    "value": "Wert",
     "path": "Pfad",
     "gc_schedule": "Garbage Collection",
     "prune_jobs": "Prune-Jobs",
@@ -209,6 +274,7 @@
     "linux_host": "Linux-Hosts",
     "dns_record": "DNS-Einträge",
     "dhcp_lease": "DHCP-Leases",
+    "dns_server": "DNS-Server",
     "backup_store": "Backup-Datastores"
   },
   "relation": {
@@ -334,6 +400,12 @@
     "not_found": "Runbook nicht gefunden",
     "not_found_text": "Für diesen Eintrag gibt es kein Runbook. Runbooks gibt es für Hosts, VMs und LXCs aus dem letzten Scan.",
     "to_list": "Alle Runbooks",
+    "needs_unreadable": "Labdex konnte das nicht vom Node lesen: {parts}",
+    "guest_needs_storage": "Benötigter Speicher auf dem Node",
+    "guest_needs_bridges": "Benötigte Bridges auf dem Node",
+    "dns_title": "DNS-Server {name} wiederherstellen",
+    "dns_intro": "Trage das in {product} wieder ein:",
+    "dns_unreadable": "Labdex konnte das nicht lesen: {parts}",
     "restore": "Aus Backup wiederherstellen",
     "restore_intro": "Das neueste brauchbare Backup ist vom {date} und liegt im Datastore {datastore}. Ersetze <pbs-storage> durch den Namen des Backup-Servers unter Rechenzentrum → Storage in Proxmox.",
     "restore_intro_ns": "Das neueste brauchbare Backup ist vom {date} und liegt im Datastore {datastore}, Namespace {namespace}. Ersetze <pbs-storage> durch den Namen des Backup-Servers unter Rechenzentrum → Storage in Proxmox; dieser Storage muss denselben Namespace verwenden.",
@@ -363,12 +435,50 @@
       "unpinned_image": "Image {image} hat keinen Versions-Tag: ein Neuaufbau kann etwas anderes ziehen.",
       "old_image": "Image gebaut am {date}, vor über einem Jahr.",
       "sensitive_mount": "Host-Ordner {source} beschreibbar unter {target} eingebunden: der Container kann ihn auf dem Host verändern.",
+      "certificate_expired": "Das Zertifikat ist am {date} abgelaufen: Browser verweigern die Seite.",
+      "certificate_expires": "Das Zertifikat läuft am {date} ab: Prüfe, ob die Erneuerung funktioniert.",
       "no_backup": "Kein Backup dieses Gasts auf dem Backup-Server.",
       "backup_not_on_server": "Ein Backup-Job schreibt diesen Gast nach {storage}, aber auf dem Backup-Server liegt kein Backup davon.",
       "old_backup": "Das neueste Backup ist vom {date}, also älter als eine Woche.",
       "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
+  },
+  "updates": {
+    "title": "Image-Updates",
+    "intro": "Container, für deren Image es in der Registry eine neuere Version gibt. Labdex zeigt sie nur an und lädt oder aktualisiert nie ein Image.",
+    "load_failed": "Image-Updates konnten nicht geladen werden: {error}",
+    "off": "Ausgeschaltet. Zum Einschalten eine Docker-Quelle bearbeiten und „Nach neueren Images suchen“ ankreuzen oder check_updates: true in config.yaml setzen, dann einen Scan starten.",
+    "off_privacy": "Labdex fragt dann die Registries deiner Images, z. B. Docker Hub, nach ihren Tags. Sie sehen die Image-Namen und deine öffentliche IP-Adresse.",
+    "to_sources": "Zu den Quellen",
+    "checking": "Die Registries werden abgefragt. Neue Antworten erscheinen hier von selbst.",
+    "checked_at": "Zuletzt geprüft: {date}",
+    "empty": "Keine Container im letzten Scan.",
+    "card": "Image-Update",
+    "col_container": "Container",
+    "col_image": "Genutztes Image",
+    "col_result": "In der Registry",
+    "newer": "Neuere Version:",
+    "newer_major": "Neue Hauptversion:",
+    "rebuilt": "Derselbe Tag hat jetzt einen anderen Build.",
+    "up_to_date": "Nichts Neueres gefunden.",
+    "last_answer": "Angezeigt wird die letzte Antwort.",
+    "group": {
+      "outdated": "Neuere Version verfügbar",
+      "unknown": "Nicht verglichen",
+      "current": "Nichts Neueres gefunden"
+    },
+    "reason": {
+      "no_tag": "Das Image ist auf einen Digest festgelegt oder hat keinen Namen, es gibt also keinen Tag zum Vergleichen.",
+      "local": "Lokal gebaut oder aus einer Registry auf dem Docker-Host selbst.",
+      "pending": "Noch nicht geprüft.",
+      "no_access": "Die Registry hat dieses Image nicht oder verlangt eine Anmeldung. Labdex liest nur öffentliche Images.",
+      "rate_limited": "Die Registry nimmt gerade keine weiteren Anfragen an. Labdex versucht es nach einem späteren Scan erneut.",
+      "unreachable": "Die Registry war nicht erreichbar.",
+      "failed": "Die Registry hat eine Antwort geschickt, die Labdex nicht versteht.",
+      "tag_gone": "Die Registry hat diesen Tag nicht mehr, und eine neuere Version wurde nicht gefunden.",
+      "no_digest": "Der Tag enthält keine Version, und Labdex kann nicht lesen, welcher Build läuft. Erlaube IMAGES=1 im Socket-Proxy."
+    }
   },
   "schedule": {
     "title": "Geplante Scans",
@@ -396,7 +506,7 @@
         "title": "Erste Schritte",
         "items": {
           "0": "Labdex liest dein Homelab aus seinen Quellen aus und dokumentiert es. Dort ändert es nie etwas.",
-          "1": "Kopiere config.example.yaml nach data/config.yaml, trage deine Quellen ein und starte Labdex neu.",
+          "1": "Füge deine Quellen auf der Seite „Quellen“ hinzu, sobald Labdex eine Anmeldung hat, oder von Hand in config.yaml im Datenordner (siehe config.example.yaml).",
           "2": "Starte einen Scan unter „Änderungen“ oder warte auf den geplanten Scan. Nach dem ersten Scan ist das Inventar gefüllt.",
           "3": "Nur mal anschauen? Starte Labdex mit LABDEX_DEMO=1, dann siehst du es mit Demo-Daten."
         }
@@ -405,24 +515,26 @@
         "title": "Was die Seiten zeigen",
         "items": {
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
-          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
+          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
-          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin."
+          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
+          "9": "Topologie als Datei: „Herunterladen als“ in der Topologie speichert das Diagramm als SVG oder PNG für Wiki und Präsentation oder als draw.io-Datei zum Weiterbearbeiten. Verschobene Kästen bleiben an ihrem Platz.",
+          "10": "Updates: Container, für deren Image es in der Registry eine neuere Version gibt. Aus, bis du bei einer Docker-Quelle „Nach neueren Images suchen“ einschaltest. Labdex aktualisiert nie selbst etwas."
         }
       },
       "sources": {
         "title": "Unterstützte Quellen",
         "items": {
-          "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent.",
+          "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent. Ein Node zeigt auch seine Storages, ZFS-Pools, Festplatten, Bridges und VLANs.",
           "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
-          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs.",
-          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge und Leases.",
+          "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
+          "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server.",
           "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie."
         }
       },
@@ -431,7 +543,7 @@
         "items": {
           "0": "Labdex braucht nur Lesezugriff. Nutze eigene Tokens und Benutzer, die nur lesen dürfen, wo die Quelle das erlaubt.",
           "1": "Werte, deren Namen nach einem Secret aussehen (Passwort, Token, Key, Secret, …), werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden. Andere Umgebungsvariablen bleiben, wie sie sind.",
-          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein. Benachrichtigungen nennen, was sich geändert hat, aber nicht die alten oder neuen Werte."
+          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein oder schaltest die Suche nach Image-Updates ein, die Image-Namen an deren Registries sendet. Benachrichtigungen nennen, was sich geändert hat, aber nicht die alten oder neuen Werte."
         }
       },
       "tips": {
@@ -441,7 +553,8 @@
           "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
           "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
           "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml.",
-          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen."
+          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen.",
+          "5": "Sicherung: Unten auf der Seite Quellen lädst du alles, was Labdex speichert, als eine Datei herunter und stellst es später wieder her, auch auf einem neuen Server."
         }
       }
     },
@@ -489,6 +602,8 @@
   "setup": {
     "title": "Willkommen bei Labdex",
     "missing": "Noch keine Konfiguration gefunden. Labdex sucht sie unter {path}.",
+    "add_sources": "Füge deine erste Quelle hinzu, zum Beispiel Proxmox, einen Docker-Host oder einen Linux-Host. Starte dann einen Scan unter „Änderungen“.",
+    "open_sources": "Zu den Quellen",
     "step_copy": "Kopiere config.example.yaml aus dem Repository an diesen Pfad.",
     "step_sources": "Trage deine Quellen ein (Proxmox, Docker, Linux-Hosts, Reverse-Proxys, DNS).",
     "step_restart": "Starte Labdex neu und starte dann einen Scan unter „Änderungen“.",
@@ -582,6 +697,7 @@
       "url": "URL",
       "address": "IP-Adresse dieses Hosts",
       "path_map": "Compose-Ordner",
+      "check_updates": "Nach neueren Images suchen",
       "key_file": "SSH-Schlüsseldatei",
       "port": "SSH-Port",
       "trust_on_first_use": "Host-Schlüssel beim ersten Verbinden vertrauen",
@@ -589,14 +705,17 @@
       "sudo_ss": "Ports Root-Diensten zuordnen (braucht die sudoers-Regel)",
       "username": "Benutzername",
       "password": "Passwort",
-      "email": "E-Mail"
+      "email": "E-Mail",
+      "check_certificates": "Zertifikate der Domains lesen"
     },
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
       "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
+      "check_updates": "Fragt die Registries der Images, z. B. Docker Hub, höchstens etwa einmal am Tag pro Image. Sie sehen die Image-Namen und deine öffentliche IP-Adresse. Es wird nichts geladen oder aktualisiert.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
-      "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt."
+      "trust_on_first_use": "Aus: Hosts, deren Schlüssel noch nicht in data/ssh/known_hosts steht, werden abgelehnt.",
+      "check_certificates": "Labdex baut zu jeder aktiven HTTPS-Domain eine TLS-Verbindung auf Port 443 auf, um Aussteller und Ablaufdatum ihres Zertifikats zu lesen. Wildcard-Domains werden nicht geprüft."
     },
     "setup": {
       "proxmox": "Auf einem Proxmox-Node einen Nur-Lese-Benutzer und API-Token anlegen. Das Secret aus dem letzten Befehl ist das Token-Secret.",
@@ -639,10 +758,10 @@
   "load": {
     "failed": "Die Daten konnten nicht geladen werden: {error}"
   },
-  "verify_state": {
-    "ok": "geprüft",
-    "failed": "Prüfung fehlgeschlagen",
-    "unverified": "nicht geprüft"
+  "tls_check": {
+    "unreachable": "Von Labdex aus auf Port 443 nicht erreichbar",
+    "handshake_failed": "TLS-Handshake fehlgeschlagen",
+    "unreadable": "Zertifikat nicht lesbar"
   },
   "tokens": {
     "title": "API-Tokens",
@@ -660,5 +779,21 @@
     "revoke_name": "{name} widerrufen",
     "revoke_confirm": "Wirklich widerrufen?",
     "env": "Ein weiteres Token ist über LABDEX_API_TOKEN gesetzt."
+  },
+  "backup": {
+    "title": "Sicherung",
+    "intro": "Eine ZIP-Datei mit allem, was Labdex speichert: Notizen, Runbook-Aufgaben und der Scan-Verlauf. API-Tokens und SSH-Schlüssel sind nicht dabei. Darfst du config.yaml bearbeiten, liegt eine Kopie mit maskierten Passwörtern und Tokens bei.",
+    "download": "Sicherung herunterladen",
+    "choose": "Sicherung wiederherstellen",
+    "warning": "Das ersetzt alle Notizen, Aufgaben und Scans in Labdex durch die aus der Sicherung. config.yaml und die API-Tokens bleiben, wie sie sind.",
+    "confirm": "Alles ersetzen",
+    "restoring": "Wird wiederhergestellt…",
+    "done": "Sicherung wiederhergestellt. Scans: {scans}, Notizen: {notes}. Die vorherige Datenbank liegt unter {path}.",
+    "no_restore": "Um hier eine Sicherung wiederherzustellen, richte einen Login oder LABDEX_CONFIG_EDIT=true ein."
+  },
+  "verify_state": {
+    "ok": "geprüft",
+    "failed": "Prüfung fehlgeschlagen",
+    "unverified": "nicht geprüft"
   }
 }

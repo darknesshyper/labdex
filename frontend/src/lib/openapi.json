@@ -361,6 +361,166 @@
         "title": "ComposeStep",
         "type": "object"
       },
+      "ContainerUpdate": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/Ref"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "newer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer"
+          },
+          "newer_major": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer Major"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rebuilt": {
+            "title": "Rebuilt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "newer",
+          "newer_major",
+          "rebuilt",
+          "checked_at",
+          "reason",
+          "entity",
+          "host"
+        ],
+        "title": "ContainerUpdate",
+        "type": "object"
+      },
+      "DnsRestore": {
+        "description": "What to enter again on a DNS server that runs on this host.",
+        "properties": {
+          "custom_rules": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Rules"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/DnsTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "unreadable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreadable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tables"
+        ],
+        "title": "DnsRestore",
+        "type": "object"
+      },
+      "DnsTable": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "rows"
+        ],
+        "title": "DnsTable",
+        "type": "object"
+      },
       "Entity": {
         "description": "A stable node across scans, identified by source + kind + external_id.",
         "properties": {
@@ -508,6 +668,10 @@
             "title": "Findings",
             "type": "array"
           },
+          "has_runbook": {
+            "title": "Has Runbook",
+            "type": "boolean"
+          },
           "impact": {
             "items": {
               "$ref": "#/components/schemas/ImpactItem"
@@ -525,6 +689,16 @@
             },
             "title": "Related",
             "type": "array"
+          },
+          "update": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -535,7 +709,9 @@
           "compose_service",
           "note",
           "changes",
-          "findings"
+          "findings",
+          "update",
+          "has_runbook"
         ],
         "title": "EntityDetail",
         "type": "object"
@@ -682,6 +858,14 @@
             },
             "title": "Disks",
             "type": "array"
+          },
+          "needs": {
+            "$ref": "#/components/schemas/GuestNeeds",
+            "default": {
+              "bridges": [],
+              "storages": [],
+              "unreadable": []
+            }
           },
           "network": {
             "additionalProperties": true,
@@ -923,6 +1107,38 @@
         "title": "GuestDisk",
         "type": "object"
       },
+      "GuestNeeds": {
+        "additionalProperties": true,
+        "description": "What the Proxmox node must have before the guest can be recreated.",
+        "properties": {
+          "bridges": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeededBridge"
+            },
+            "title": "Bridges",
+            "type": "array"
+          },
+          "storages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeededStorage"
+            },
+            "title": "Storages",
+            "type": "array"
+          },
+          "unreadable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreadable",
+            "type": "array"
+          }
+        },
+        "title": "GuestNeeds",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -934,6 +1150,127 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HookResult": {
+        "properties": {
+          "status": {
+            "enum": [
+              "started",
+              "already_running"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HookResult",
+        "type": "object"
+      },
+      "ImageUpdate": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "newer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer"
+          },
+          "newer_major": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer Major"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rebuilt": {
+            "title": "Rebuilt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "newer",
+          "newer_major",
+          "rebuilt",
+          "checked_at",
+          "reason"
+        ],
+        "title": "ImageUpdate",
+        "type": "object"
+      },
+      "ImageUpdates": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "checking": {
+            "title": "Checking",
+            "type": "boolean"
+          },
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerUpdate"
+            },
+            "title": "Containers",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "checking",
+          "checked_at",
+          "containers"
+        ],
+        "title": "ImageUpdates",
         "type": "object"
       },
       "ImpactItem": {
@@ -1058,6 +1395,102 @@
           "via"
         ],
         "title": "NamedBy",
+        "type": "object"
+      },
+      "NeededBridge": {
+        "additionalProperties": true,
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "attached_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attached To"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "vlan_aware": {
+            "default": false,
+            "title": "Vlan Aware",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NeededBridge",
+        "type": "object"
+      },
+      "NeededStorage": {
+        "additionalProperties": true,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NeededStorage",
         "type": "object"
       },
       "NetworkInfo": {
@@ -1375,6 +1808,29 @@
         "title": "RestorePlan",
         "type": "object"
       },
+      "RestoreResult": {
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "previous": {
+            "title": "Previous",
+            "type": "string"
+          },
+          "scans": {
+            "title": "Scans",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scans",
+          "notes",
+          "previous"
+        ],
+        "title": "RestoreResult",
+        "type": "object"
+      },
       "RouteItem": {
         "properties": {
           "domain": {
@@ -1427,6 +1883,14 @@
               "$ref": "#/components/schemas/BackupItem"
             },
             "title": "Backup",
+            "type": "array"
+          },
+          "dns_servers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DnsRestore"
+            },
+            "title": "Dns Servers",
             "type": "array"
           },
           "guest": {
@@ -2401,6 +2865,51 @@
         "summary": "Revoke Token"
       }
     },
+    "/api/backup": {
+      "get": {
+        "description": "The database and, for those who may edit it, config.yaml with its secrets masked.\n\nWith an API token the backup has no config.yaml, like the rest of the API.",
+        "operationId": "download_backup_api_backup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Backup"
+      }
+    },
+    "/api/backup/restore": {
+      "post": {
+        "description": "Replace the database with the one from a backup. The ZIP file is the request body.",
+        "operationId": "restore_api_backup_restore_post",
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Restore"
+      }
+    },
     "/api/changes": {
       "get": {
         "description": "What a scan changed compared with the one before (`scan_id`, default the latest), or\neverything that differs between two scans (`from`, and `to`, default the latest).",
@@ -2941,6 +3450,21 @@
         "summary": "Download Handbook"
       }
     },
+    "/api/export/inventory.csv": {
+      "get": {
+        "description": "The latest scan as CSV, one row per entry, for a spreadsheet (issue #182).",
+        "operationId": "download_inventory_csv_api_export_inventory_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Inventory Csv"
+      }
+    },
     "/api/export/rackula.zip": {
       "get": {
         "description": "Physical hosts as a Rackula layout to open there (issue #15).\n\nThe rack height comes from `?height=`, else `rack.height` in config.yaml, else 42.",
@@ -3004,6 +3528,35 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/hooks/scan": {
+      "post": {
+        "description": "Start a scan in the background with LABDEX_SCAN_HOOK_TOKEN. Does not wait for it.",
+        "operationId": "scan_hook_api_hooks_scan_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookResult"
+                }
+              }
+            },
+            "description": "A scan is already running"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scan Hook"
       }
     },
     "/api/network": {
@@ -3591,6 +4144,25 @@
           }
         },
         "summary": "Topology"
+      }
+    },
+    "/api/updates": {
+      "get": {
+        "description": "Containers and what the registries of their images have (issue #75), for the sources\nwith `check_updates`.",
+        "operationId": "list_updates_api_updates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageUpdates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Updates"
       }
     }
   }

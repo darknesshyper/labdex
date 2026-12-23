@@ -1,11 +1,14 @@
+import threading
 from pathlib import Path
 
 import yaml
+from sqlalchemy import event
 from sqlmodel import select
 
+from app.collectors.base import CollectedEntity, CollectResult
 from app.config import SourceConfig
 from app.core.scan import run_scan
-from app.models import Change, Entity, Relation
+from app.models import Change, Entity, EntitySnapshot, Relation
 
 DEMO = [SourceConfig(name="demo", type="demo")]
 
@@ -14,10 +17,10 @@ def test_first_scan_adds_everything(session):
     scan = run_scan(session, DEMO)
     assert scan.status == "ok"
     entities = session.exec(select(Entity)).all()
-    assert len(entities) == 25
+    assert len(entities) == 26
     changes = session.exec(select(Change).where(Change.scan_id == scan.id)).all()
     assert {c.kind for c in changes} == {"added"}
-    assert len(session.exec(select(Relation)).all()) == 25
+    assert len(session.exec(select(Relation)).all()) == 26
 
 
 def test_second_scan_detects_modified_and_removed(session, tmp_path: Path):
@@ -131,3 +134,64 @@ def test_failed_source_keeps_route(tmp_path, session):
             select(Relation).where(Relation.scan_id == s.id, Relation.type == "routes_to")
         ).all()
         assert [r.to_id for r in routes] == [target.id]
+
+
+def test_item_that_returns_is_compared_with_its_last_state(session, tmp_path):
+    def homelab(**images):
+        return {
+            "entities": [
+                {"kind": "container", "id": name, "attributes": {"image": image}}
+                for name, image in images.items()
+            ]
+        }
+
+    run_scan(session, [_write(tmp_path, "docker", homelab(web="web:1", db="db:1"))])
+    run_scan(session, [_write(tmp_path, "docker", homelab(web="web:2"))])
+    scan = run_scan(session, [_write(tmp_path, "docker", homelab(web="web:2", db="db:2"))])
+    changes = session.exec(select(Change).where(Change.scan_id == scan.id)).all()
+    assert [(c.kind, c.diff) for c in changes] == [
+        ("modified", {"image": {"old": "db:1", "new": "db:2"}})
+    ]
+
+
+def test_scan_does_not_read_the_history(engine, session):
+    """The work of a scan must not grow with the number of scans that are kept."""
+    statements, loaded = [], []
+    event.listen(engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+
+    def on_load(snapshot, _):
+        loaded.append(snapshot.id)
+
+    def cost():
+        statements.clear()
+        loaded.clear()
+        run_scan(session, DEMO)
+        session.expunge_all()
+        return len(statements)
+
+    event.listen(EntitySnapshot, "load", on_load)
+    try:
+        cost()
+        second = cost()
+        for _ in range(4):
+            cost()
+        assert cost() == second
+        assert loaded == []  # nothing changed, so no old attributes are needed
+    finally:
+        event.remove(EntitySnapshot, "load", on_load)
+
+
+def test_sources_are_read_at_the_same_time(session, monkeypatch):
+    both = threading.Barrier(2, timeout=5)
+
+    class Slow:
+        def collect(self, source):
+            both.wait()  # raises unless the other source is being read as well
+            if source.name == "broken":
+                raise ValueError("no answer")
+            return CollectResult([CollectedEntity("node", "pve", "pve")])
+
+    monkeypatch.setattr("app.core.scan.get_collector", lambda _: Slow())
+    scan = run_scan(session, [SourceConfig(name=n, type="x") for n in ("broken", "pve")])
+    assert scan.status == "partial"
+    assert scan.errors == ["broken: no answer"]

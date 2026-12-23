@@ -41,6 +41,7 @@ export function formatValue(key: string, v: unknown): string {
   if (key === "origin") return t(v === "custom" ? "origin.custom" : "origin.package");
   if (key === "ips_source" && has(`ips_source.${v}`)) return t(`ips_source.${v}`);
   if (key === "verify_state" && has(`verify_state.${v}`)) return t(`verify_state.${v}`);
+  if (key === "check" && has(`tls_check.${v}`)) return t(`tls_check.${v}`);
   if (key === "type" && has(`proxy.${v}`)) return t(`proxy.${v}`);
   if (typeof v === "boolean") return t(v ? "value.yes" : "value.no");
   if (typeof v === "number" && key.endsWith("_bytes")) return bytes(v);

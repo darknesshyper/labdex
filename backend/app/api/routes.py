@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import uuid
 from typing import Annotated, Any
 
@@ -13,8 +15,8 @@ from app.core.compare import compare_scans
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
-from app.core.inventory import Inventory, latest_scan_id
-from app.core.network import network_overview
+from app.core.inventory import HOST_KINDS, Inventory, latest_attributes, latest_scan_id
+from app.core.network import _ip, network_overview
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
@@ -23,8 +25,9 @@ from app.core.runbook import build_runbook, stored_tasks
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
+from app.core.updates import container_update, image_updates
 from app.db import get_session
-from app.models import Change, Entity, EntitySnapshot, Note, Relation, RunbookTask, Scan, now
+from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -71,11 +74,6 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
     entity = session.get(Entity, entity_id)
     if not entity:
         raise HTTPException(404, "Entity not found")
-    snapshot = session.exec(
-        select(EntitySnapshot)
-        .where(EntitySnapshot.entity_id == entity_id)
-        .order_by(EntitySnapshot.scan_id.desc())
-    ).first()
     note = session.get(Note, entity_id)
     changes = [
         {**c.model_dump(), "scan_started_at": started}
@@ -103,7 +101,7 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
                 "entity": {"id": other.id, "kind": other.kind, "name": other.name},
             }
         )
-    attributes = snapshot.attributes if snapshot else {}
+    attributes = latest_attributes(session, entity)
     return {
         "entity": entity,
         "impact": _impact(session, latest, entity_id),
@@ -113,7 +111,17 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
         "note": note.markdown if note else "",
         "changes": changes,
         "findings": security_findings(session, entity_id),
+        "update": _update(session, entity, attributes) if entity.last_seen_scan == latest else None,
+        "has_runbook": entity.kind in HOST_KINDS and Inventory(session).host(entity_id) is not None,
     }
+
+
+def _update(session: Session, entity: Entity, attributes: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        sources = settings.load_sources()
+    except ConfigError:  # the inventory and the sources page say what is wrong with it
+        return None
+    return container_update(session, entity, attributes, sources)
 
 
 def _compose_service(
@@ -133,12 +141,7 @@ def _compose_service(
     )
     if project is None:
         return None
-    snapshot = session.exec(
-        select(EntitySnapshot)
-        .where(EntitySnapshot.entity_id == project["id"])
-        .order_by(EntitySnapshot.scan_id.desc())
-    ).first()
-    files = snapshot.attributes.get("files", []) if snapshot else []
+    files = latest_attributes(session, session.get(Entity, project["id"])).get("files", [])
     return {"project": project, "service": service, **service_blocks(files, service)}
 
 
@@ -296,6 +299,63 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
     )
 
 
+def _csv_cell(value: str) -> str:
+    """A cell that a spreadsheet must not run as a formula (names come from the homelab).
+
+    Leading whitespace/control characters count too: some importers trim
+    them before deciding a cell is a formula ("\t=SUM(...)" must not slip by).
+    """
+    return "'" + value if value.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@") else value
+
+
+def _inventory_csv(session: Session) -> str:
+    inv = Inventory(session)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["name", "kind", "source", "status", "ip_addresses"])
+    for e in inv.by_kind_and_name():
+        attrs = inv.attrs(e.id)
+        ips: list[str] = []
+        network_ips = (attrs.get("network") or {}).get("ips") or []
+        for ip in [
+            *(attrs.get("ips") or []),
+            *network_ips,
+            attrs.get("address"),
+            (attrs.get("dhcp") or {}).get("ip"),
+        ]:
+            # `address` can be a host name (docker-01.lan); only real IPs belong here.
+            valid = _ip(ip) if ip else None
+            if valid and valid not in ips:
+                ips.append(valid)
+        writer.writerow(
+            [
+                _csv_cell(e.name),
+                _csv_cell(e.kind),
+                _csv_cell(e.source),
+                _csv_cell(
+                    str(attrs.get("status") or (attrs.get("runtime") or {}).get("state") or "")
+                ),
+                _csv_cell("; ".join(ips)),
+            ]
+        )
+    return out.getvalue()
+
+
+@router.get(
+    "/export/inventory.csv",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def download_inventory_csv(session: SessionDep) -> Response:
+    """The latest scan as CSV, one row per entry, for a spreadsheet (issue #182)."""
+    return Response(
+        # BOM so Excel opens non-ASCII names as UTF-8 instead of mangling them.
+        "\ufeff" + _inventory_csv(session),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="labdex-inventory.csv"'},
+    )
+
+
 @router.get(
     "/export/handbook.html",
     response_class=Response,
@@ -380,7 +440,7 @@ def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
 
 def _runbook(session: Session, host_id: int) -> dict[str, Any]:
     inv = Inventory(session)
-    host = next((h for h in inv.hosts() if h.id == host_id), None)
+    host = inv.host(host_id)
     if host is None:
         raise HTTPException(404, "No runbook for this entity")
     return build_runbook(inv, host, stored_tasks(session, host_id))
@@ -465,3 +525,14 @@ def network(session: SessionDep) -> dict[str, Any]:
 @router.get("/security")
 def list_security(session: SessionDep) -> list[dict[str, Any]]:
     return security_findings(session)
+
+
+@router.get("/updates", response_model=schemas.ImageUpdates)
+def list_updates(session: SessionDep) -> dict[str, Any]:
+    """Containers and what the registries of their images have (issue #75), for the sources
+    with `check_updates`."""
+    try:
+        sources = settings.load_sources()
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
+    return image_updates(session, sources)

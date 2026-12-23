@@ -39,6 +39,7 @@
   --kind-dns-record: #0e7490;
   --kind-dhcp-lease: #64748b;
   --kind-backup-store: #a16207;
+  --kind-dns-server: #be185d;
   color-scheme: light;
 }
 
@@ -55,6 +56,7 @@
   --kind-dns-record: #22d3ee;
   --kind-dhcp-lease: #94a3b8;
   --kind-backup-store: #facc15;
+  --kind-dns-server: #f472b6;
   --color-bg: #09090b;
   --color-surface: #111113;
   --color-surface-2: #1f1f23;

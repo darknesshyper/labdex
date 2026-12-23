@@ -35,6 +35,22 @@ test.describe('rebuild runbooks', () => {
 		await expect(page.getByLabel(/keep a copy of the encryption key/)).toBeVisible();
 	});
 
+	test('names the storage and bridges a guest needs on its node', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /docker-01/ }).click();
+		await expect(page.getByRole('heading', { name: 'Storage it needs on the node' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'pve/data' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Bridges it needs on the node' })).toBeVisible();
+	});
+
+	test('lists what to enter again on a DNS server', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /adguard/ }).click();
+		await expect(page.getByRole('heading', { name: 'Restore DNS server adguard-dns' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'AdGuard DNS filter' })).toBeVisible();
+		await expect(page.getByText('||telemetry.example.net^')).toBeVisible();
+	});
+
 	test('a ticked task stays ticked and lowers the open count', async ({ page }) => {
 		await page.goto('/runbook/?id=3');
 		const tasks = page.locator('section', { has: page.getByRole('heading', { name: 'Open tasks' }) });

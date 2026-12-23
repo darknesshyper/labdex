@@ -5,6 +5,7 @@
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
 	import FindingList from '#lib/components/FindingList.svelte';
+	import ImageUpdateText from '#lib/components/ImageUpdateText.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import DiffView from '#lib/components/DiffView.svelte';
 	import {
@@ -26,15 +27,31 @@
 	const detail = $derived(entity.data);
 	let note = $state('');
 	let saved = $state(false);
+	let saveFailed = $state(false);
+	let saving = $state(false);
 
 	$effect(() => {
 		note = detail?.note ?? '';
+		saved = false;
+		saveFailed = false;
+		saving = false;
 	});
 
 	async function save() {
-		await api.saveNote(id, note);
-		saved = true;
-		setTimeout(() => (saved = false), 1500);
+		const entry = detail;
+		saved = false;
+		saveFailed = false;
+		saving = true;
+		try {
+			await api.saveNote(id, note);
+			if (entry !== detail) return;
+			saved = true;
+			setTimeout(() => (saved = false), 1500);
+		} catch {
+			if (entry === detail) saveFailed = true;
+		} finally {
+			if (entry === detail) saving = false;
+		}
 	}
 
 	const isObject = (v: unknown): v is Row =>
@@ -62,15 +79,6 @@
 		(detail?.attributes.config as Row | undefined)?.env_filtered === false
 	);
 	const label = fieldLabel;
-	let runbookHosts = $state<number[]>([]);
-	$effect(() => {
-		api
-			.runbooks()
-			.then((books) => (runbookHosts = books.map((b) => b.id)))
-			.catch(() => (runbookHosts = [])); // the link is optional; the page shows its own errors
-	});
-	// Derived from the entity on screen, so the link never points at the previous one.
-	const hasRunbook = $derived(detail !== null && runbookHosts.includes(detail.entity.id));
 	const changeColor = {
 		added: 'text-emerald-700 dark:text-emerald-400',
 		removed: 'text-red-700 dark:text-red-400',
@@ -121,7 +129,7 @@
 	</p>
 	<div class="mb-6 flex flex-wrap items-baseline justify-between gap-4">
 		<h1 class="text-2xl font-semibold tracking-tight break-all">{detail.entity.name}</h1>
-		{#if hasRunbook}
+		{#if detail.has_runbook}
 			<a href="/runbook/?id={detail.entity.id}" class="text-sm text-link hover:underline"
 				>{t('entity.runbook')}</a
 			>
@@ -155,6 +163,8 @@
 											</div>
 										{/each}
 									</div>
+								{:else if field === 'custom_rules' && typeof value === 'string'}
+									<CodeBlock code={value} />
 								{:else if isTable(value)}
 									<!-- Focusable, so that it can be scrolled with the keyboard. -->
 									<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -232,6 +242,21 @@
 					<FindingList findings={detail.findings} showEntity={false} />
 				</section>
 			{/if}
+			{#if detail.update}
+				<section class="card" aria-labelledby="update-title">
+					<h2 class="card-title" id="update-title">{t('updates.card')}</h2>
+					<div class="space-y-1 text-sm">
+						<ImageUpdateText update={detail.update} />
+					</div>
+					{#if detail.update.checked_at}
+						<p class="mt-2 text-xs text-subtle">
+							{t('updates.checked_at', {
+								date: new Date(detail.update.checked_at).toLocaleString(i18n.locale)
+							})}
+						</p>
+					{/if}
+				</section>
+			{/if}
 			{#if detail.related.length}
 				<section class="card">
 					<h2 class="card-title">{t('entity.related')}</h2>
@@ -259,13 +284,19 @@
 				<h2 class="card-title" id="notes-title">{t('entity.notes')}</h2>
 				<textarea
 					aria-labelledby="notes-title"
+					aria-describedby={saveFailed ? 'note-save-error' : undefined}
 					bind:value={note}
 					rows="8"
 					class="input w-full p-2 font-mono"
 				></textarea>
-				<button onclick={save} class="btn btn-primary mt-2"
+				<button onclick={save} disabled={saving} class="btn btn-primary mt-2"
 					>{saved ? t('entity.saved') : t('entity.save')}</button
 				>
+				{#if saveFailed}
+					<p id="note-save-error" class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
+						{t('entity.save_error')}
+					</p>
+				{/if}
 			</section>
 			<section class="card">
 				<h2 class="card-title">{t('entity.history')}</h2>

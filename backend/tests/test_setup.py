@@ -13,7 +13,8 @@ def _settings(tmp_path, text=None):
 
 
 def test_missing(tmp_path):
-    assert _settings(tmp_path).config_status()["state"] == "missing"
+    status = _settings(tmp_path).config_status()
+    assert status["state"] == "missing" and not status["editable"]
 
 
 def test_empty_and_ok(tmp_path):

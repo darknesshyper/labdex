@@ -3,12 +3,18 @@
 Local DNS records (rewrites, custom records, CNAMEs) become `dns_record` entities, one per name;
 DHCP leases become `dhcp_lease` entities, one per MAC address. The matcher later links both to
 the host, VM or LXC that owns the address (see app.core.names).
+
+The server itself becomes one `dns_server` entity with its lists, rules and settings (see
+app.core.dns_server).
 """
 
 from __future__ import annotations
 
 import ipaddress
+import logging
+from collections.abc import Callable
 from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
 import requests
 
@@ -16,6 +22,15 @@ from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
 from app.collectors.options import SourceOptions, UrlAuthOptions, opt, optional_secret, parse
 from app.config import SourceConfig
+from app.core.dns_server import (
+    adguard_clients,
+    adguard_filters,
+    adguard_settings,
+    pihole_filters,
+    pihole_settings,
+)
+
+log = logging.getLogger(__name__)
 
 
 def _record_type(answer: str) -> str:
@@ -82,6 +97,26 @@ def dhcp_leases(server: str, leases: list[dict[str, Any]]) -> list[CollectedEnti
     return [result[k] for k in sorted(result)]
 
 
+def dns_server(
+    source: SourceConfig, product: str, url: str, parts: dict[str, Callable[[], Any]]
+) -> CollectedEntity:
+    """The server itself. A part that cannot be read (older version, no permission) is left out
+    and named in `unreadable`; records and leases are worth keeping without it."""
+    attributes: dict[str, Any] = {"product": product, "address": urlsplit(url).hostname}
+    unreadable = []
+    for name, read in parts.items():
+        try:
+            attributes[name] = read()
+        except (requests.RequestException, ValueError, TypeError, AttributeError, KeyError) as exc:
+            log.warning("%s: %s unavailable: %s", source.name, name, exc.__class__.__name__)
+            unreadable.append(name)
+    if unreadable:
+        attributes["unreadable"] = unreadable
+    return CollectedEntity(
+        kind="dns_server", external_id=source.name, name=source.name, attributes=attributes
+    )
+
+
 # --- AdGuard Home ----------------------------------------------------------------------------
 
 
@@ -126,7 +161,18 @@ class AdGuardCollector:
             dhcp = http.get_json(s, f"{base}/control/dhcp/status")
         except requests.HTTPError:  # DHCP off or not available on this platform
             dhcp = None
-        return adguard_result(rewrites, dhcp)
+        result = adguard_result(rewrites, dhcp)
+
+        def get(path: str) -> dict:
+            return http.get_json(s, f"{base}/control/{path}")
+
+        parts = {
+            "filters": lambda: adguard_filters(get("filtering/status")),
+            "dns_settings": lambda: adguard_settings(get("dns_info")),
+            "dns_clients": lambda: {"clients": adguard_clients(get("clients"))},
+        }
+        result.entities.append(dns_server(source, "AdGuard Home", base, parts))
+        return result
 
 
 # --- Pi-hole ---------------------------------------------------------------------------------
@@ -207,6 +253,19 @@ class PiholeCollector:
                 leases = http.get_json(s, f"{base}/api/dhcp/leases").get("leases")
             except requests.HTTPError:
                 leases = None
+
+            def get(path: str, key: str) -> Any:
+                return http.get_json(s, f"{base}/api/{path}")[key]
+
+            parts = {
+                "filters": lambda: pihole_filters(
+                    get("lists", "lists"), get("domains", "domains"), get("groups", "groups")
+                ),
+                "dns_settings": lambda: pihole_settings(get("config/dns", "config")["dns"]),
+            }
+            server = dns_server(source, "Pi-hole", base, parts)
         finally:
             self._logout(s, base)
-        return pihole_result(hosts, cnames, leases)
+        result = pihole_result(hosts, cnames, leases)
+        result.entities.append(server)
+        return result

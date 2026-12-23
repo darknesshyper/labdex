@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
+from functools import cache
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -13,6 +14,7 @@ from pydantic import ConfigDict
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig
+from app.core.registry import RegistryError
 
 DEFAULT_FILE = Path(__file__).resolve().parents[3] / "demo" / "homelab.yaml"
 
@@ -66,3 +68,26 @@ class DemoCollector:
                 )
             )
         return result
+
+
+@cache
+def _registries() -> dict[str, Any]:
+    return yaml.safe_load(DEFAULT_FILE.read_text())["registries"]
+
+
+class DemoRegistry:
+    """Stands in for app/core/registry.py: the demo never goes online."""
+
+    def __init__(self, host: str):
+        self._images = _registries().get(host, {})
+
+    def tags(self, repository: str) -> list[str]:
+        return self._image(repository)["tags"]
+
+    def digest(self, repository: str, tag: str) -> str | None:
+        return self._image(repository)["digest"]
+
+    def _image(self, repository: str) -> dict[str, Any]:
+        if repository not in self._images:
+            raise RegistryError("no_access")
+        return self._images[repository]

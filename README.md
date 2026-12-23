@@ -20,7 +20,7 @@ Every homelab has documentation that is out of date the day after it was written
 
 | | What Labdex captures |
 | --- | --- |
-| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS records and DHCP leases |
+| **What runs** | Proxmox nodes, VMs, LXCs, Docker and Linux hosts, containers, systemd services, domains, DNS servers, DNS records and DHCP leases |
 | **How it runs** | Images and tags, ports, volumes, networks, env vars (secrets masked), Compose project, VM resources, which domain routes where |
 | **How to rebuild it** | A generated runbook per host: VM config, packages, Compose and unit files, proxy routes, and which paths belong in your backup |
 
@@ -36,14 +36,69 @@ Images are built for `linux/amd64` and `linux/arm64` (e.g. Raspberry Pi 4/5). Ta
 
 Open http://localhost:8000.
 
+## Install
+
+| On | How |
+| --- | --- |
+| [Proxmox VE](#proxmox-ve) | One command creates a container with Labdex |
+| [Docker](#docker-compose) | Compose file with a read-only socket proxy |
+| [Unraid](#unraid) | Template for the Docker page |
+| [TrueNAS](#truenas) | YAML for a custom app |
+
+### Proxmox VE
+
+From version 0.4.0. In the shell of a Proxmox VE 9 node:
+
+```bash
+bash -c "$(curl -fsSL https://github.com/darknesshyper/labdex/releases/latest/download/proxmox.sh)"
+```
+
+The script shows what it will do and asks before it starts. It creates an unprivileged Debian container (2 CPU cores, 1 GB memory, 4 GB disk, address from DHCP) and installs Labdex in it as a systemd service, without Docker. Labdex gets a password and a new read-only user on this Proxmox VE (`labdex@pve`, role PVEAuditor), then runs its first scan. The script prints the address and the password at the end.
+
+- **Update:** `pct exec <ID> -- labdex update` on the node. Settings and data stay. If the new version does not start, the one before comes back.
+- **New password:** `pct exec <ID> -- labdex password`
+- **Files:** `pct enter <ID>` opens a shell in the container. `/data` is the data folder with `config.yaml`. The [settings](#settings) are in `/etc/labdex.env`; run `systemctl restart labdex` after a change.
+- **Remove:** destroy the container, then run `pveum user delete labdex@pve`.
+
+To install without questions, set `var_unattended=yes` and what should differ from the defaults:
+
+```bash
+export var_unattended=yes var_net=10.0.10.50/24 var_gateway=10.0.10.1
+bash -c "$(curl -fsSL https://github.com/darknesshyper/labdex/releases/latest/download/proxmox.sh)"
+```
+
+The others are `var_ctid`, `var_hostname`, `var_cpu`, `var_ram` (MB), `var_disk` (GB), `var_container_storage`, `var_brg` (bridge), `var_vlan`, `var_password`, and `var_proxmox=no` if Labdex should not read this Proxmox VE.
+
+### Docker Compose
+
+1. Copy `compose.example.yaml` to a new folder and create the folder `data` next to it.
+2. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
+3. `docker compose -f compose.example.yaml up -d`
+
+### Unraid
+
+1. Fetch the template in the terminal of Unraid:
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-Labdex.xml https://raw.githubusercontent.com/darknesshyper/labdex/main/install/unraid/labdex.xml
+   ```
+2. Under **Docker > Add Container**, choose **Labdex** as the template, enter a password and click **Apply**.
+
+### TrueNAS
+
+1. Create a dataset for the data and let the user `apps` (568) write to it.
+2. Under **Apps > Discover Apps**, open the menu ⋮, choose **Install via YAML** and name the app `labdex`.
+3. Paste [this file](install/truenas/compose.yaml), with the path of your dataset and a password.
+
+On Unraid and TrueNAS, Labdex runs with the user id of the system. Git does not push over SSH that way, so use an HTTPS remote for the [Git export](#markdown-export).
+
 ## Connect your homelab
 
-1. Copy `config.example.yaml` to `data/config.yaml` and fill in your sources.
-2. Proxmox: create an API token with the **PVEAuditor** role.
-   VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
-3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
-4. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
-5. `docker compose -f compose.example.yaml up -d`
+With a [login](#login), which every install above except Docker Compose turns on, add your sources on the [Sources page](#sources-page). Or copy `config.example.yaml` to `config.yaml` in the data folder and fill them in.
+
+- Proxmox: create an API token with the **PVEAuditor** role.
+  VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
+  Nodes show their storages, ZFS pools, disks, bridges and VLANs; the same role covers that. Disks are listed without SMART data, so a scan does not wake sleeping disks. How full a storage is counts as a reading, not as a change.
+- Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 
 Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. Each source's options are checked when the file is loaded: a missing required option, a value of the wrong kind or an option the source type does not know (a typo) is named in the message. `GET /api/setup` returns the same state.
 
@@ -62,12 +117,14 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_DEMO` | off | `1` shows the demo homelab instead of your sources |
 | `LABDEX_AUTH` and related | `none` | Optional login, see [Login](#login) |
 | `LABDEX_API_TOKEN` | none | A read-only API token for scripts, see [API tokens](#api-tokens) |
+| `LABDEX_SCAN_HOOK_TOKEN` | none | Lets other tools start a scan, see [Start a scan from outside](#start-a-scan-from-outside) |
+| `LABDEX_METRICS` | off | `1` turns on `/metrics` for Prometheus, see [Metrics](#metrics) |
 | `LABDEX_CONFIG_EDIT` | off | `true` allows editing `config.yaml` on the sources page without a login (with a login it is always on) |
 | `LABDEX_ALLOWED_HOSTS` | any | Host names Labdex answers to, comma-separated (`labdex.home.lan,*.example.org`). Set it to stop web pages from reaching Labdex through DNS rebinding; `localhost` always works |
 
 ### Linux hosts (SSH)
 
-For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** (one optional rule, see below) and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`.
+For services that run directly on a host (systemd), Labdex logs in over SSH as a dedicated user **without sudo** (one optional rule, see below) and runs read-only commands: `systemctl list-units/show/cat`, `ss -tln`, `apt-mark showmanual`, `/etc/os-release`, `nproc`, `/proc/meminfo`.
 
 1. Create a key in the data folder: `ssh-keygen -t ed25519 -N "" -f data/ssh/id_ed25519`
 2. On each host:
@@ -79,7 +136,7 @@ For services that run directly on a host (systemd), Labdex logs in over SSH as a
    ```
 3. Add a `linux` source to `config.yaml` (see `config.example.yaml`).
 
-What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
+What you get: every service you created yourself (units outside `/lib/systemd`), plus package services that listen on a port, with their unit file and drop-ins (secrets in `Environment=` masked), user, working directory and ports. The host page lists OS, kernel, CPU cores, memory, listening ports and manually installed packages. Host keys are trusted on first use and stored in `data/ssh/known_hosts`; a changed key is refused.
 
 Without root, `ss` cannot see which process owns a port of another user, so services running as root show no ports. The host's port list is always complete. To link ports to every service, allow exactly one read-only command through sudo and set `sudo_ss: true` on the source:
 
@@ -105,6 +162,20 @@ options:
 ```
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
+
+### Image updates
+
+Labdex can show which containers run an image that has a newer version: on the Updates page, on the container's page and as `GET /api/updates`. It only shows them and never pulls or updates anything.
+
+This is off by default, because it is the one thing for which Labdex asks servers outside your homelab. Turn it on per Docker source with `check_updates: true` in `config.yaml`, or with "Look for newer images" on the Sources page.
+
+- **What leaves your network:** requests for the tags and the digest of each image, sent to the registry it comes from (Docker Hub, GHCR, ...). The registry sees the image name, its tag and your public IP address. No login is sent. Labdex needs outgoing HTTPS for this.
+- **How often:** after a scan, at most about once a day per image; after a temporary failure at the earliest an hour later. Docker Hub does not count these requests as pulls. If a registry reports too many requests, Labdex stops asking it and tries again after a later scan.
+- **What is compared:** tags that look the same apart from their numbers, so `16.4-alpine` is compared with `16.6-alpine` and `17.2-alpine`, but not with `17.2`. A new major version is listed separately. Tags follow no standard, so treat the result as a hint and read the release notes.
+- **Tags without a version**, such as `latest`: Labdex compares the digest and says when the tag has a different build now. This needs `IMAGES=1` in the socket proxy, as in `compose.example.yaml`.
+- **Not compared:** private images, images built locally, and images pinned to a digest without a tag.
+
+The answers are kept apart from the scans: a new release is no change in your homelab, so it appears neither under Changes nor in notifications or the export.
 
 ### Your own notes as container labels
 
@@ -150,6 +221,8 @@ Labdex reads which domain goes where and links each upstream to the container, s
 - **Caddy:** the admin API listens on `localhost:2019` by default and can also *change* the config. If you expose it to Labdex, keep it on a private network (e.g. a Docker network shared only with Labdex). Labdex only sends `GET /config/`.
 
 **Credentials over plain HTTP:** with an `http://` URL, the Traefik basic-auth password and the NPM password (and its session token) cross the network unencrypted. That is fine on a trusted LAN segment or a Docker network shared only with Labdex; otherwise put the API behind HTTPS and use an `https://` URL (`verify_ssl: false` for self-signed certificates). Passwords in upstream URLs are masked before they are stored.
+
+**Certificates:** for every active HTTPS domain Labdex starts a TLS connection to `<domain>:443` during a scan and reads issuer, names and expiry of the certificate that is really served. It requests nothing after the handshake. From 14 days before expiry the domain is listed under the security hints. Labdex must be able to resolve and reach the domain itself; if it cannot, the domain page says so. Wildcard hosts, switched-off hosts and other ports are not checked. If a service such as Cloudflare sits in front, you see its certificate, as your visitors do. Set `check_certificates: false` on a proxy source to skip this.
 
 Matching works best when upstreams use container names or the Docker host's address with a published port; container bridge IPs work too as long as they are unique across your Docker hosts.
 
@@ -201,8 +274,12 @@ Local DNS records and DHCP leases complete the picture of names and addresses. E
     password: "..."                 # an app password (Settings > Web interface / API)
 ```
 
-- **AdGuard Home:** reads DNS rewrites (`/control/rewrite/list`) and, if AdGuard is your DHCP server, dynamic and static leases (`/control/dhcp/status`). The API has no read-only role; Labdex only sends GET requests.
-- **Pi-hole v6:** reads local DNS records (`dns.hosts`), CNAME records and DHCP leases. Labdex logs in with the password, reads, and logs out again, because Pi-hole allows only a few API sessions at once. Pi-hole v5 is not supported.
+- **AdGuard Home:** reads DNS rewrites (`/control/rewrite/list`) and, if AdGuard is your DHCP server, dynamic and static leases (`/control/dhcp/status`). The API has no read-only role; Labdex only sends GET requests. It also reads block and allow lists with your own rules (`/control/filtering/status`), the DNS settings (`/control/dns_info`) and the clients you set up (`/control/clients`).
+- **Pi-hole v6:** reads local DNS records (`dns.hosts`), CNAME records and DHCP leases. Labdex logs in with the password, reads, and logs out again, because Pi-hole allows only a few API sessions at once. Pi-hole v5 is not supported. It also reads lists, allowed and denied domains, groups and the DNS settings.
+
+The server itself becomes a **DNS server** entry, linked to the machine it runs on (by the address in `url`). The runbook of that machine lists the lists, rules and settings to enter again. The change view reports added or removed lists and changed rules, but not that a list was updated or how many rules it has. Upstream addresses are kept as they are, including a profile id in a NextDNS or ControlD address; only credentials are masked. The address of a private list is kept too: Labdex masks `user:password@` and `token=…` in it, but cannot recognise a secret that is part of the path.
+
+If two instances are kept in sync (for example with AdGuardHome-sync), one of them as a source is enough: the second would only repeat the same records and lists.
 
 The same note on plain HTTP applies: the password crosses the network unencrypted with an `http://` URL.
 
@@ -255,6 +332,16 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 - **After every scan:** set `export.dir` in `config.yaml`. Use an empty folder (or a subfolder of your docs repository): Labdex only writes, replaces and removes files it wrote itself (listed in `.labdex-export`), and stops with an error if a file it would write already exists without being its own.
 - **Git:** clone your docs repository first (e.g. `git clone git@github.com:you/homelab-docs.git /path/to/data/docs-repo`), point `export.dir` to a subfolder of it (`/data/docs-repo/homelab`), then set `export.git.commit` and `export.git.push`. Labdex runs `git add`, `git commit` and `git push` in it, committing only the files of the export (other changes in the repository stay out of the commit), and uses the working copy's own remote, identity and credentials; mount an SSH key and a `known_hosts` file for the `labdex` user, or use an HTTPS remote with a credential helper. Labdex never stores Git credentials. A failed push is logged and does not stop scanning.
 
+### Topology as an image or draw.io file
+
+**Download as** in the topology saves the whole diagram, with the boxes where you moved them:
+
+- **SVG** for wikis and documents. It stays sharp at any size, so take it for a large homelab; browsers limit the size of a PNG.
+- **PNG** for slides and chats.
+- **draw.io** to edit it further in [draw.io](https://www.drawio.com/) (diagrams.net). The lines stay attached to the boxes.
+
+SVG and PNG use the colors of the theme you see, light or dark; draw.io has a dark mode of its own. Your browser creates the files, nothing is sent anywhere.
+
 ### Notifications
 
 After a scan that found changes or new security hints, Labdex can send a short message. Add the targets under `notify:` in `config.yaml`:
@@ -286,7 +373,7 @@ notify:
 
 ### Rack layout for Rackula
 
-"Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes, OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
+"Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes and Linux hosts, plus OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
 
 
 ## Login
@@ -336,11 +423,88 @@ rest:
         value_template: "{{ value_json | length }}"
 ```
 
+## Start a scan from outside
+
+A webhook starts a scan right after something changed, for example after a deployment. Set `LABDEX_SCAN_HOOK_TOKEN` to at least 32 characters (`openssl rand -hex 32`) and call:
+
+```sh
+curl -fsS -X POST -H "Authorization: Bearer $LABDEX_SCAN_HOOK_TOKEN" https://labdex.home.lan/api/hooks/scan
+```
+
+- The scan runs in the background: the answer `{"status":"started"}` comes right away, the result is on the changes page.
+- If a scan is already running, the answer is `{"status":"already_running"}` and no second one starts. That scan may have read a source before your change.
+- The hook starts at most one scan per minute; earlier calls get status 429 with `Retry-After`.
+- The token can do nothing else, not even read the inventory. It is separate from the login and works without one too.
+- With forward auth, let this path through your proxy without a login.
+
+**GitHub Actions**, as the last step of a deployment. The runner must reach Labdex, so use a self-hosted runner or a VPN:
+
+```yaml
+- name: Update the Labdex documentation
+  run: curl -fsS -X POST -H "Authorization: Bearer $TOKEN" https://labdex.home.lan/api/hooks/scan
+  env:
+    TOKEN: ${{ secrets.LABDEX_SCAN_HOOK_TOKEN }}
+```
+
+**Watchtower** calls the hook through its notifications (add `&disabletls=yes` if Labdex has no HTTPS). It also sends one when it starts:
+
+```yaml
+environment:
+  WATCHTOWER_NOTIFICATIONS: shoutrrr
+  WATCHTOWER_NOTIFICATION_URL: "generic://labdex.home.lan/api/hooks/scan?@authorization=Bearer%20YOUR_TOKEN"
+```
+
+## Metrics
+
+With `LABDEX_METRICS=1`, Prometheus can watch Labdex itself at `/metrics`. With a login, it needs an [API token](#api-tokens):
+
+```yaml
+scrape_configs:
+  - job_name: labdex
+    scheme: https
+    authorization:
+      credentials_file: /etc/prometheus/labdex_token   # leave out without a login
+    static_configs:
+      - targets: [labdex.home.lan]
+```
+
+| Metric | Meaning |
+| --- | --- |
+| `labdex_last_scan_timestamp_seconds`, `labdex_last_scan_duration_seconds` | When the last scan finished and how long it took |
+| `labdex_last_scan_status{status}` | `1` for the result of the last scan: `ok`, `partial` or `failed` |
+| `labdex_scan_running` | `1` while a scan runs |
+| `labdex_source_up{source}` | `0` if the last scan could not read the source |
+| `labdex_source_last_success_timestamp_seconds{source}`, `labdex_source_duration_seconds{source}` | When the source was last read, and how long the last scan took to read it |
+| `labdex_entities{kind}` | Entries in the last scan |
+| `labdex_scans_stored`, `labdex_database_size_bytes` | Size of the history |
+| `labdex_build_info{version}` | The running version |
+
+Two alerts that make sense: `labdex_source_up == 0`, and `time() - labdex_last_scan_timestamp_seconds > 2 * 86400` with the default interval of 24 hours.
+
+## Backup
+
+Your notes, runbook tasks and the scan history exist only in Labdex. There are two ways to back them up:
+
+- **The data folder** (`./data`, mounted as `/data`) is the complete backup: database, `config.yaml` with its secrets, SSH keys and session key. Stop Labdex while you copy it, or a scan could change the database halfway through. Keep the copy as safe as the passwords in it.
+- **Download backup** at the bottom of the Sources page gives you one ZIP file while Labdex keeps running. It holds the database (`labdex.db`) and, with a login or `LABDEX_CONFIG_EDIT=true`, a copy of `config.yaml` with passwords and tokens masked. API tokens, SSH keys and the session key are not in it.
+
+With an [API token](#api-tokens), a script can fetch the ZIP file every night (without `config.yaml`):
+
+```bash
+curl -fsS -H "Authorization: Bearer $TOKEN" -o "labdex-$(date +%F).zip" https://labdex.home.lan/api/backup
+```
+
+**Restore** the ZIP file on the same page. This needs a login or `LABDEX_CONFIG_EDIT=true`. Labdex checks the file, brings a backup from an older version up to date and refuses one from a newer version. It then replaces the database, so everything added since the backup is gone; the previous database is kept as `labdex.db.before-restore` in the data folder. `config.yaml` and the API tokens stay as they are.
+
+On a new server, put the `config.yaml` from the ZIP file into the new data folder, fill in the masked values and create new SSH keys, then start Labdex and restore the file. Without the UI, stop Labdex and copy `labdex.db` from the ZIP file into the data folder.
+
 ## Upgrading
 
-1. Back up the data folder (`./data`, mounted as `/data`). It holds the database, your notes and runbook tasks, and the SSH keys.
+1. [Back up](#backup) the data folder.
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
+
+On Proxmox VE, run `pct exec <ID> -- labdex update` instead (see [Proxmox VE](#proxmox-ve)). On Unraid and TrueNAS, update the app there.
 
 The example Compose file pins the minor version (`:0.3`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
 
@@ -350,7 +514,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 - Read-only everywhere: PVEAuditor role, socket proxy without POST, view-only proxy accounts, only GET requests.
 - Values of variables that look like secrets (`*PASSWORD*`, `*TOKEN*`, `*KEY*`, …) are masked before they are stored.
-- No telemetry. Everything stays on your machine, except what you send out yourself with the Git export or notifications.
+- No telemetry. Everything stays on your machine, except what you send out yourself with the Git export or notifications, and the image names sent to their registries if you turn on [image updates](#image-updates) (off by default).
 
 ### Security hints
 

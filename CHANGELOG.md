@@ -9,6 +9,28 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Added
 - Proxmox Backup Server as a source: last backup, verification and retention per VM and LXC, the restore command in the runbook, and hints for missing, old or failed backups (#60).
+- The inventory page offers the whole inventory as a CSV download for a spreadsheet (#182).
+- Updates page and a box on each container's page show newer versions of the images in use. Off by default, because it asks the registries on the internet; turn it on per Docker source with `check_updates` (#75).
+- Start a scan from outside, for example after a deployment, with `POST /api/hooks/scan` and its own token `LABDEX_SCAN_HOOK_TOKEN` (#91).
+- Prometheus metrics about the last scan, the sources and the database at `/metrics`, turned on with `LABDEX_METRICS=1` (#92).
+- Download a backup of everything Labdex stores and restore it on the sources page, or with `/api/backup` (#93).
+- HTTPS domains show who issued their certificate and when it expires, read with a TLS handshake; a security hint warns 14 days before. Turn it off per proxy source with `check_certificates: false` (#76).
+- Italian translation of the web UI (#186).
+- AdGuard Home and Pi-hole appear as DNS servers with their blocklists, custom rules, upstream servers and clients or groups; the runbook of their host lists what to enter again (#112).
+- Download the topology as SVG, PNG or draw.io file, with the boxes where you moved them (#77).
+- Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
+- Install on Proxmox VE with one command, without Docker; a template for Unraid and a file for TrueNAS (#101).
+- With a login, the first start leads to the Sources page instead of asking for a config file (#101).
+- Linux hosts show their CPU cores and memory, read over SSH from `nproc` and `/proc/meminfo` (#185).
+- Keyboard users can skip the header and jump straight to the main content (#156).
+
+### Changed
+- Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
+
+### Fixed
+- In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
+- The note editor keeps the draft and shows an error when a save fails (#176).
+- Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
 
 ## [0.3.0] - 2026-12-21
 

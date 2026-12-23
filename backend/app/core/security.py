@@ -8,9 +8,9 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.core.backups import backup_findings, guest_backups
+from app.core.backups import backup_findings
 from app.core.inventory import Inventory, latest_scan
-from app.core.kinds import Kind, parse_published
+from app.core.kinds import GUEST_KINDS, Kind, parse_published
 from app.core.source_results import failed_sources
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
@@ -28,6 +28,7 @@ ALL_INTERFACES = ("0.0.0.0", "::", "")
 # Ports a reverse proxy itself publishes; flagging them would only add noise.
 PROXY_PORTS = {80, 443}
 OLD_IMAGE = timedelta(days=365)
+CERTIFICATE_WARNING = timedelta(days=14)
 
 
 def _parse_time(value: Any) -> datetime | None:
@@ -151,6 +152,10 @@ def _guest_findings(
     session: Session, scan: Scan, now: datetime, entity_id: int | None
 ) -> list[dict[str, Any]]:
     """Backup hints for VMs and LXCs, when the scan read a Proxmox Backup Server."""
+    if entity_id is not None:
+        entity = session.get(Entity, entity_id)
+        if entity is None or entity.kind not in GUEST_KINDS:
+            return []  # spares the page of every other entry reading the whole scan
     query = select(Entity.id).join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
     query = query.where(EntitySnapshot.scan_id == scan.id, Entity.kind == Kind.BACKUP_STORE)
     if session.exec(query.limit(1)).first() is None:
@@ -167,7 +172,7 @@ def _guest_findings(
         is not None
     )
     result = []
-    for guest_id, backups in (guest_backups(inv) or {}).items():
+    for guest_id, backups in (inv.backups or {}).items():
         if entity_id not in (None, guest_id):
             continue
         backups.incomplete = backups.incomplete or unread
@@ -194,6 +199,35 @@ def _guest_findings(
     return result
 
 
+def domain_findings(
+    attrs: dict[str, Any], now: datetime
+) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """The certificate of a proxied domain that has expired or soon will."""
+    if (attrs.get("proxy") or {}).get("active") is False:
+        return []  # switched off in the proxy: nobody sees its certificate
+    expires = _parse_time((attrs.get("tls") or {}).get("expires_on"))
+    if expires is None or expires - now > CERTIFICATE_WARNING:
+        return []
+    date = expires.date().isoformat()
+    if expires <= now:
+        return [
+            (
+                "high",
+                "certificate_expired",
+                f"The certificate expired on {date}: browsers refuse the page.",
+                {"date": date},
+            )
+        ]
+    return [
+        (
+            "medium",
+            "certificate_expires",
+            f"The certificate expires on {date}: check whether its renewal works.",
+            {"date": date},
+        )
+    ]
+
+
 def security_findings(
     session: Session, entity_id: int | None = None, scan: Scan | None = None
 ) -> list[dict[str, Any]]:
@@ -205,7 +239,7 @@ def security_findings(
     query = (
         select(Entity, EntitySnapshot)
         .join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
-        .where(EntitySnapshot.scan_id == scan.id, Entity.kind == "container")
+        .where(EntitySnapshot.scan_id == scan.id, Entity.kind.in_(("container", "domain")))
     )
     if entity_id is not None:
         query = query.where(Entity.id == entity_id)
@@ -216,9 +250,11 @@ def security_findings(
     )
     result = []
     for entity, snapshot in session.exec(query):
-        for severity, kind, text, params in container_findings(
-            snapshot.attributes, entity.id in routed, now
-        ):
+        if entity.kind == "domain":
+            found = domain_findings(snapshot.attributes, now)
+        else:
+            found = container_findings(snapshot.attributes, entity.id in routed, now)
+        for severity, kind, text, params in found:
             result.append(
                 {
                     "severity": severity,

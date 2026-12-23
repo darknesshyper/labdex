@@ -77,6 +77,15 @@ class Finding(BaseModel):
     entity: Ref
 
 
+class ImageUpdate(BaseModel):
+    image: str
+    newer: str | None  # tag with the same major version
+    newer_major: str | None
+    rebuilt: bool  # the tag points to a newer build than the one that runs
+    checked_at: Timestamp | None
+    reason: str | None  # why the answer is missing or old
+
+
 class EntityDetail(BaseModel):
     entity: EntityOut
     impact: list[ImpactItem]
@@ -86,6 +95,8 @@ class EntityDetail(BaseModel):
     note: str
     changes: list[EntityChange]
     findings: list[Finding]
+    update: ImageUpdate | None  # None: not a container, or its image is not looked up
+    has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 
 
 # -- runbook ----------------------------------------------------------------------------
@@ -159,6 +170,35 @@ class BackupServerState(BaseModel):
     restore: RestorePlan | None
 
 
+class NeededStorage(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    kind: str | None = None
+    location: str | None = None
+    content: str | None = None
+
+
+class NeededBridge(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    addresses: list[str] = []
+    attached_to: str | None = None
+    vlan_aware: bool = False
+    comment: str | None = None
+
+
+class GuestNeeds(BaseModel):
+    """What the Proxmox node must have before the guest can be recreated."""
+
+    model_config = ConfigDict(extra="allow")
+
+    storages: list[NeededStorage] = []
+    bridges: list[NeededBridge] = []
+    unreadable: list[str] = []
+
+
 class Guest(BaseModel):
     """How to recreate a Proxmox VM or LXC; stored attributes of older scans may lack parts."""
 
@@ -175,6 +215,7 @@ class Guest(BaseModel):
     backup_jobs: list[BackupJob] | None  # None: could not be read
     snapshots: list[Snapshot]
     pbs: BackupServerState | None = None  # None: no backup server in the scan
+    needs: GuestNeeds = GuestNeeds()
 
 
 class StepFile(BaseModel):
@@ -232,6 +273,22 @@ class RunbookImpact(Ref):
     depth: int
 
 
+class DnsTable(BaseModel):
+    key: str
+    rows: list[dict[str, Any]]
+
+
+class DnsRestore(BaseModel):
+    """What to enter again on a DNS server that runs on this host."""
+
+    id: int
+    name: str
+    product: str | None = None
+    tables: list[DnsTable]
+    custom_rules: str | None = None
+    unreadable: list[str] = []
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
@@ -241,6 +298,7 @@ class Runbook(BaseModel):
     guest: Guest | None
     packages: list[str]
     steps: list[ComposeStep | ServiceStep]
+    dns_servers: list[DnsRestore] = []  # runbooks kept from an older version have none
     backup: list[BackupItem]
     routes: list[RouteItem]
     tasks: list[RunbookTask]
@@ -298,6 +356,19 @@ class NetworkInfo(BaseModel):
     errors: list[str]
 
 
+# -- image updates ------------------------------------------------------------------------
+class ContainerUpdate(ImageUpdate):
+    entity: Ref
+    host: Ref | None
+
+
+class ImageUpdates(BaseModel):
+    enabled: bool  # for at least one source
+    checking: bool  # the registries are being asked right now
+    checked_at: Timestamp | None
+    containers: list[ContainerUpdate]
+
+
 # -- sources ----------------------------------------------------------------------------
 class SourceStatus(BaseModel):
     name: str
@@ -344,3 +415,10 @@ class ApiTokens(BaseModel):
 
 class NewApiToken(ApiTokenOut):
     token: str  # shown once
+
+
+# -- backup -------------------------------------------------------------------------------
+class RestoreResult(BaseModel):
+    scans: int
+    notes: int
+    previous: str  # where the replaced database was kept

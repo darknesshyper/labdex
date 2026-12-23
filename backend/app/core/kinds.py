@@ -24,6 +24,7 @@ class Kind(StrEnum):
     DNS_RECORD = "dns_record"
     DHCP_LEASE = "dhcp_lease"
     BACKUP_STORE = "backup_store"  # datastore of a Proxmox Backup Server
+    DNS_SERVER = "dns_server"  # AdGuard Home or Pi-hole itself, one per source
 
 
 class Rel(StrEnum):
