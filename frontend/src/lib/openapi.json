@@ -3263,6 +3263,21 @@
         "summary": "Download Handbook"
       }
     },
+    "/api/export/inventory.csv": {
+      "get": {
+        "description": "The latest scan as CSV, one row per entry, for a spreadsheet (issue #182).",
+        "operationId": "download_inventory_csv_api_export_inventory_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Inventory Csv"
+      }
+    },
     "/api/export/rackula.zip": {
       "get": {
         "description": "Physical hosts as a Rackula layout to open there (issue #15).\n\nThe rack height comes from `?height=`, else `rack.height` in config.yaml, else 42.",

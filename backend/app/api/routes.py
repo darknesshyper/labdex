@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import uuid
 from typing import Annotated, Any
 
@@ -14,7 +16,7 @@ from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
 from app.core.inventory import HOST_KINDS, Inventory, latest_attributes, latest_scan_id
-from app.core.network import network_overview
+from app.core.network import _ip, network_overview
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
@@ -294,6 +296,63 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
         rackula_zip(build_layout(hosts, height)),
         media_type="application/zip",
         headers={"Content-Disposition": 'attachment; filename="homelab.Rackula.zip"'},
+    )
+
+
+def _csv_cell(value: str) -> str:
+    """A cell that a spreadsheet must not run as a formula (names come from the homelab).
+
+    Leading whitespace/control characters count too: some importers trim
+    them before deciding a cell is a formula ("\t=SUM(...)" must not slip by).
+    """
+    return "'" + value if value.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@") else value
+
+
+def _inventory_csv(session: Session) -> str:
+    inv = Inventory(session)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["name", "kind", "source", "status", "ip_addresses"])
+    for e in inv.by_kind_and_name():
+        attrs = inv.attrs(e.id)
+        ips: list[str] = []
+        network_ips = (attrs.get("network") or {}).get("ips") or []
+        for ip in [
+            *(attrs.get("ips") or []),
+            *network_ips,
+            attrs.get("address"),
+            (attrs.get("dhcp") or {}).get("ip"),
+        ]:
+            # `address` can be a host name (docker-01.lan); only real IPs belong here.
+            valid = _ip(ip) if ip else None
+            if valid and valid not in ips:
+                ips.append(valid)
+        writer.writerow(
+            [
+                _csv_cell(e.name),
+                _csv_cell(e.kind),
+                _csv_cell(e.source),
+                _csv_cell(
+                    str(attrs.get("status") or (attrs.get("runtime") or {}).get("state") or "")
+                ),
+                _csv_cell("; ".join(ips)),
+            ]
+        )
+    return out.getvalue()
+
+
+@router.get(
+    "/export/inventory.csv",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def download_inventory_csv(session: SessionDep) -> Response:
+    """The latest scan as CSV, one row per entry, for a spreadsheet (issue #182)."""
+    return Response(
+        # BOM so Excel opens non-ASCII names as UTF-8 instead of mangling them.
+        "\ufeff" + _inventory_csv(session),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="labdex-inventory.csv"'},
     )
 
 

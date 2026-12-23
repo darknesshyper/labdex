@@ -29,6 +29,17 @@ test.describe('exports', () => {
 		expect(html).not.toMatch(/<(script|link|img)[^>]+(src|href)="https?:/);
 	});
 
+	test('the inventory downloads as CSV', async ({ page }) => {
+		await page.goto('/');
+		const download = page.waitForEvent('download');
+		await page.getByRole('link', { name: 'Inventory as CSV' }).click();
+		const file = await download;
+		expect(file.suggestedFilename()).toBe('labdex-inventory.csv');
+		const csv = (await readFile(await file.path())).toString();
+		expect(csv).toContain('name,kind,source,status,ip_addresses');
+		expect(csv).toContain('docker-01');
+	});
+
 	test('the Rackula layout downloads', async ({ page }) => {
 		await page.goto('/');
 		const download = page.waitForEvent('download');

@@ -1,3 +1,4 @@
+import csv
 import io
 import os
 import subprocess
@@ -6,7 +7,9 @@ import zipfile
 from sqlmodel import Session
 
 from app import db
+from app.api.routes import _inventory_csv
 from app.core.export import build_export, git_publish, write_export
+from app.models import Entity, EntitySnapshot, Scan
 
 
 def _files(client):
@@ -199,3 +202,51 @@ def test_url_credentials_with_at_sign_in_password_are_masked_whole():
         mask_url_credentials("see https://host.invalid/a?b=c@d")
         == "see https://host.invalid/a?b=c@d"
     )
+
+
+def test_inventory_csv_columns_quoting_and_formula_guard(session):
+    scan = Scan(status="ok")
+    session.add(scan)
+    session.commit()
+    for name, attrs in [
+        ("=SUM(A1:A2)", {"status": "running", "ips": ["192.168.1.10", "192.168.1.10"]}),
+        ('comma, "quoted"', {"address": "192.168.1.11", "dhcp": {"ip": "192.168.1.12"}}),
+        ("\t=SUM(A1:A2)", {}),
+        # The Docker collector's shape: status in runtime.state, IPs in network.ips.
+        # A host name in `address` is not an IP and must not land in the column.
+        ("docker-01", {"address": "docker-01.lan", "ips": ["10.0.0.5"]}),
+        ("dns-by-name", {"address": "dns.lan"}),
+        (
+            "web",
+            {"runtime": {"state": "running"}, "network": {"ips": ["172.17.0.2", "172.17.0.2"]}},
+        ),
+    ]:
+        e = Entity(source="docker", kind="container", external_id=name, name=name)
+        session.add(e)
+        session.commit()
+        session.add(EntitySnapshot(entity_id=e.id, scan_id=scan.id, attributes=attrs, hash=name))
+    session.commit()
+    rows = list(csv.reader(io.StringIO(_inventory_csv(session))))
+    assert rows[0] == ["name", "kind", "source", "status", "ip_addresses"]
+    by_name = {r[0]: r for r in rows[1:]}
+    assert by_name["'=SUM(A1:A2)"][3:] == ["running", "192.168.1.10"]
+    assert by_name['comma, "quoted"'][4] == "192.168.1.11; 192.168.1.12"
+    assert "'\t=SUM(A1:A2)" in by_name
+    assert by_name["web"][3:] == ["running", "172.17.0.2"]
+    assert by_name["docker-01"][4] == "10.0.0.5"
+    assert by_name["dns-by-name"][4] == ""
+
+
+def test_inventory_csv_empty_database_is_header_only(session):
+    rows = list(csv.reader(io.StringIO(_inventory_csv(session))))
+    assert rows == [["name", "kind", "source", "status", "ip_addresses"]]
+
+
+def test_inventory_csv_endpoint(client):
+    r = client.get("/api/export/inventory.csv")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/csv")
+    assert r.content.startswith(b"\xef\xbb\xbf")  # UTF-8 BOM for Excel
+    rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
+    assert rows[0] == ["name", "kind", "source", "status", "ip_addresses"]
+    assert len(rows) > 1

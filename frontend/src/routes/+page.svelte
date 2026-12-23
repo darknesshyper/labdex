@@ -55,6 +55,13 @@
 		class="ml-auto rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
 		>{t('inventory.rackula')}</a
 	>
+	<a
+		href="/api/export/inventory.csv"
+		download
+		title={t('inventory.csv_hint')}
+		class="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
+		>{t('inventory.csv')}</a
+	>
 	<input
 		type="search"
 		bind:value={query}
