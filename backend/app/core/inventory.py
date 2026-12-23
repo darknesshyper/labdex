@@ -7,20 +7,25 @@ is not used for this: it can point to a scan that is still running or finished l
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import cached_property
 from typing import Any
 
+from sqlalchemy import Row
 from sqlmodel import Session, select
 
+from app.core.impact import Edges, dependents_in, impact_edges
 from app.core.kinds import GUEST_KINDS, Kind, Rel
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
 HOST_KINDS = (*GUEST_KINDS, Kind.DOCKER_HOST, Kind.LINUX_HOST)
 
+Link = Row[tuple[int, int, str]]  # from_id, to_id and type of a relation
+
 
 def latest_scan(session: Session) -> Scan | None:
     """The latest finished scan; a scan in progress has no result yet."""
     return session.exec(
-        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc())
+        select(Scan).where(Scan.status != "running").order_by(Scan.id.desc()).limit(1)
     ).first()
 
 
@@ -29,24 +34,38 @@ def latest_scan_id(session: Session) -> int | None:
     return scan.id if scan else None
 
 
+def latest_attributes(session: Session, entity: Entity) -> dict[str, Any]:
+    """What the scan that last saw the entity recorded, without reading its older snapshots."""
+    return (
+        session.exec(
+            select(EntitySnapshot.attributes).where(
+                EntitySnapshot.scan_id == entity.last_seen_scan,
+                EntitySnapshot.entity_id == entity.id,
+            )
+        ).first()
+        or {}
+    )
+
+
 class Inventory:
     """A finished scan (the latest one unless given), indexed by entity."""
 
     def __init__(self, session: Session, scan: Scan | None = None):
         self.scan = scan if scan is not None else latest_scan(session)
-        scan_id = self.scan.id if self.scan else -1
+        self._session = session
+        self._scan_id = scan_id = self.scan.id if self.scan else -1
         in_scan = select(EntitySnapshot.entity_id).where(EntitySnapshot.scan_id == scan_id)
         self.entities: dict[int, Entity] = {
             e.id: e for e in session.exec(select(Entity).where(Entity.id.in_(in_scan)))
         }
-        self.attributes: dict[int, dict[str, Any]] = {
-            s.entity_id: s.attributes
-            for s in session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == scan_id))
-        }
         # Every relation of the scan, also to entities of a source that failed: they are kept
         # for matching, and tell e.g. that a host runs on a guest that this scan did not see.
-        self.relations: list[Relation] = list(
-            session.exec(select(Relation).where(Relation.scan_id == scan_id))
+        self.relations: list[Link] = list(
+            session.exec(
+                select(Relation.from_id, Relation.to_id, Relation.type).where(
+                    Relation.scan_id == scan_id
+                )
+            )
         )
         self.out: dict[int, list[tuple[str, int]]] = defaultdict(list)
         self.into: dict[int, list[tuple[str, int]]] = defaultdict(list)
@@ -54,7 +73,7 @@ class Inventory:
             self.out[r.from_id].append((r.type, r.to_id))
             self.into[r.to_id].append((r.type, r.from_id))
 
-    def shown_relations(self) -> list[Relation]:
+    def shown_relations(self) -> list[Link]:
         """Relations between entities this scan saw."""
         return [
             r for r in self.relations if r.from_id in self.entities and r.to_id in self.entities
@@ -62,6 +81,33 @@ class Inventory:
 
     def by_kind_and_name(self) -> list[Entity]:
         return sorted(self.entities.values(), key=lambda e: (e.kind, e.name))
+
+    @cached_property
+    def attributes(self) -> dict[int, dict[str, Any]]:
+        """Read on first use: by far the largest part of a scan, and lists do without it."""
+        rows = self._session.exec(
+            select(EntitySnapshot.entity_id, EntitySnapshot.attributes).where(
+                EntitySnapshot.scan_id == self._scan_id
+            )
+        )
+        return dict(rows.all())
+
+    # The two indexes below are for code that runs once per host or per entity: walking the
+    # whole scan each time adds up to seconds in a large homelab.
+    @cached_property
+    def by_kind(self) -> dict[str, list[Entity]]:
+        kinds: dict[str, list[Entity]] = defaultdict(list)
+        for e in self.entities.values():
+            kinds[e.kind].append(e)
+        return kinds
+
+    @cached_property
+    def _impact_edges(self) -> Edges:
+        return impact_edges(self.shown_relations())
+
+    def dependents(self, entity_id: int) -> list[dict[str, Any]]:
+        """Everything that is affected if the entity is down (#87)."""
+        return dependents_in(self._impact_edges, entity_id)
 
     def attrs(self, entity_id: int) -> dict[str, Any]:
         return self.attributes.get(entity_id) or {}
@@ -94,6 +140,10 @@ class Inventory:
 
         hosts = [e for e in self.entities.values() if is_host(e)]
         return sorted(hosts, key=lambda e: (e.name.lower(), e.kind))
+
+    def host(self, entity_id: int) -> Entity | None:
+        """The entity if it is one of the hosts, i.e. has a runbook of its own."""
+        return next((h for h in self.hosts() if h.id == entity_id), None)
 
     def subtree(self, host_id: int) -> list[Entity]:
         """Everything that runs on the host, directly or through a Docker or Linux host."""

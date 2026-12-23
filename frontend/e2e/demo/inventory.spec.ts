@@ -80,6 +80,60 @@ test.describe('inventory and entity pages', () => {
 		);
 	});
 
+	test('a failed note save keeps the draft and a successful retry clears the alert', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: /^immich-server/ }).click();
+		const note = page.getByRole('textbox', { name: 'Notes' });
+		const draft = 'Check the photo library after the move.';
+		await note.fill(draft);
+
+		const endpoint = '**/api/entities/*/note';
+		const save = page.getByRole('button', { name: 'Save', exact: true });
+		const alert = page.getByRole('alert');
+		await page.route(endpoint, (route) => route.abort(), { times: 1 });
+		await save.click();
+		await expect(alert).toContainText('Could not save the note');
+		await expect(note).toHaveValue(draft);
+
+		// Hold the retry open to check that a second failure gets a fresh alert.
+		let failRetry!: () => void;
+		const retry = new Promise<void>((resolve) => (failRetry = resolve));
+		await page.route(endpoint, (route) => retry.then(() => route.abort()), { times: 1 });
+		await save.click();
+		try {
+			await expect(save).toBeDisabled();
+			await expect(alert).toHaveCount(0);
+			await expect(note).toBeEditable();
+		} finally {
+			failRetry();
+		}
+		await expect(alert).toContainText('Could not save the note');
+		await expect(note).toHaveAccessibleDescription(/Could not save the note/);
+		await expect(note).toHaveValue(draft);
+
+		await save.click();
+		await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();
+		await expect(alert).toHaveCount(0);
+		await expect(note).toHaveAccessibleDescription('');
+		await page.reload();
+		await expect(note).toHaveValue(draft);
+	});
+
+	test('wide VM tables scroll inside the page at phone width', async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 812 });
+		await page.goto('/');
+		const vms = page.locator('section', { has: page.getByRole('heading', { name: /^VMs?\b/ }) });
+		await vms.getByRole('link', { name: /^docker-01/ }).click();
+		await expect(page.getByRole('cell', { name: 'nightly' })).toBeVisible();
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBe(375);
+
+		const jobs = page.getByRole('region', { name: /backup[_ ]jobs/i });
+		await expect(jobs).toHaveAttribute('tabindex', '0');
+		await jobs.press('ArrowRight');
+		await expect.poll(() => jobs.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+	});
+
 	test('a host links to its rebuild runbook', async ({ page }) => {
 		await page.goto('/');
 		// docker-01 exists as VM, Docker host and DHCP lease; the VM is the one with a runbook.

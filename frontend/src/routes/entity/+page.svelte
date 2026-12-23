@@ -26,15 +26,31 @@
 	const detail = $derived(entity.data);
 	let note = $state('');
 	let saved = $state(false);
+	let saveFailed = $state(false);
+	let saving = $state(false);
 
 	$effect(() => {
 		note = detail?.note ?? '';
+		saved = false;
+		saveFailed = false;
+		saving = false;
 	});
 
 	async function save() {
-		await api.saveNote(id, note);
-		saved = true;
-		setTimeout(() => (saved = false), 1500);
+		const entry = detail;
+		saved = false;
+		saveFailed = false;
+		saving = true;
+		try {
+			await api.saveNote(id, note);
+			if (entry !== detail) return;
+			saved = true;
+			setTimeout(() => (saved = false), 1500);
+		} catch {
+			if (entry === detail) saveFailed = true;
+		} finally {
+			if (entry === detail) saving = false;
+		}
 	}
 
 	const isObject = (v: unknown): v is Row =>
@@ -62,15 +78,6 @@
 		(detail?.attributes.config as Row | undefined)?.env_filtered === false
 	);
 	const label = fieldLabel;
-	let runbookHosts = $state<number[]>([]);
-	$effect(() => {
-		api
-			.runbooks()
-			.then((books) => (runbookHosts = books.map((b) => b.id)))
-			.catch(() => (runbookHosts = [])); // the link is optional; the page shows its own errors
-	});
-	// Derived from the entity on screen, so the link never points at the previous one.
-	const hasRunbook = $derived(detail !== null && runbookHosts.includes(detail.entity.id));
 	const changeColor = {
 		added: 'text-emerald-700 dark:text-emerald-400',
 		removed: 'text-red-700 dark:text-red-400',
@@ -121,7 +128,7 @@
 	</p>
 	<div class="mb-6 flex flex-wrap items-baseline justify-between gap-4">
 		<h1 class="text-2xl font-semibold tracking-tight break-all">{detail.entity.name}</h1>
-		{#if hasRunbook}
+		{#if detail.has_runbook}
 			<a href="/runbook/?id={detail.entity.id}" class="text-sm text-link hover:underline"
 				>{t('entity.runbook')}</a
 			>
@@ -261,13 +268,19 @@
 				<h2 class="card-title" id="notes-title">{t('entity.notes')}</h2>
 				<textarea
 					aria-labelledby="notes-title"
+					aria-describedby={saveFailed ? 'note-save-error' : undefined}
 					bind:value={note}
 					rows="8"
 					class="input w-full p-2 font-mono"
 				></textarea>
-				<button onclick={save} class="btn btn-primary mt-2"
+				<button onclick={save} disabled={saving} class="btn btn-primary mt-2"
 					>{saved ? t('entity.saved') : t('entity.save')}</button
 				>
+				{#if saveFailed}
+					<p id="note-save-error" class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
+						{t('entity.save_error')}
+					</p>
+				{/if}
 			</section>
 			<section class="card">
 				<h2 class="card-title">{t('entity.history')}</h2>

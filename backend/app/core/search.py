@@ -61,10 +61,19 @@ def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -
     ).all()
     notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown}
 
+    def may_match(path: str, text: str) -> bool:
+        """Masking is slow, so skip it where nothing can match. It only ever inserts MASK: a
+        word without "*" that is in the masked text is in the original as well."""
+        low = f"{path} {text}".lower()
+        return any("*" in t or t in low for t in terms)
+
     hits = []
     for entity, attributes in rows:
         fields = [("name", entity.name)]
-        fields += [(p, _masked(p, text)) for p, text in _fields(attributes or {})]
+        # What is searched and shown below is always the masked text.
+        fields += [
+            (p, _masked(p, text)) for p, text in _fields(attributes or {}) if may_match(p, text)
+        ]
         if note := notes.get(entity.id):
             fields.append(("note", note))
         # Keys count too, so an env var name finds its container even when the value is masked.

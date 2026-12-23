@@ -1,5 +1,6 @@
 {
   "nav": {
+    "skip_to_content": "Zum Inhalt springen",
     "inventory": "Inventar",
     "topology": "Topologie",
     "changes": "Änderungen",
@@ -54,6 +55,7 @@
     "notes": "Eigene Notizen",
     "save": "Speichern",
     "saved": "Gespeichert",
+    "save_error": "Die Notiz konnte nicht gespeichert werden. Dein Text ist noch da. Versuche es erneut.",
     "history": "Verlauf",
     "history_scan": "Scan {id} · {date}",
     "show_more": "Alle {count} Zeilen anzeigen",
@@ -67,8 +69,16 @@
   },
   "topology": {
     "title": "Topologie",
+    "keyboard": "Mit der Eingabetaste öffnest du diesen Eintrag. Mit der Leertaste wählst du ihn aus und mit den Pfeiltasten verschiebst du ihn.",
     "route": "Route",
-    "legend": "Legende"
+    "legend": "Legende",
+    "download": "Herunterladen als",
+    "download_failed": "Das Bild konnte nicht erstellt werden. Versuch es mit der SVG-Datei.",
+    "format": {
+      "svg": "SVG",
+      "png": "PNG",
+      "drawio": "draw.io"
+    }
   },
   "value": {
     "yes": "ja",
@@ -430,14 +440,15 @@
         "title": "Was die Seiten zeigen",
         "items": {
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
-          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt.",
+          "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen oder Images ohne Version.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
-          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin."
+          "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
+          "9": "Topologie als Datei: „Herunterladen als“ in der Topologie speichert das Diagramm als SVG oder PNG für Wiki und Präsentation oder als draw.io-Datei zum Weiterbearbeiten. Verschobene Kästen bleiben an ihrem Platz."
         }
       },
       "sources": {
