@@ -302,6 +302,8 @@ Labdex scans every 24 hours by default. Change the interval under **Changes** (0
 
 Scans older than 180 days are deleted after each scan, together with their snapshots and changes (`LABDEX_KEEP_SCANS_DAYS`, 0 keeps everything). The newest 30 scans (`LABDEX_KEEP_SCANS_MIN`) always stay, and so does the last scan in which each item was seen, so removed items keep their last state. Items, notes and runbook tasks are never deleted. The **Changes** page shows how many scans are kept and how big the database is.
 
+Notes, runbook tasks and history belong to an item of one source. When you rename a source in `config.yaml`, the first scan that reads it under the new name recognises it by what it finds and keeps its items. If much changed at the same time, or two old names fit, the items are listed as new; the old ones are not deleted, and renaming the source back brings them up again.
+
 ### What depends on what
 
 Every page that has dependents shows "If this goes down": everything that runs on the entity, needs it, routes or resolves to it, as a tree. A Proxmox node lists its VMs, their Docker hosts, the containers on them, and the domains and DNS records that point there. Runbooks list the same as "Down while rebuilding", and the Markdown export has it on the same pages.
