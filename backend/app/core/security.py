@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 from app.core.backups import backup_findings
 from app.core.inventory import Inventory, latest_scan
 from app.core.kinds import GUEST_KINDS, Kind, parse_published
-from app.core.source_results import failed_sources
+from app.core.source_results import failed_sources, last_read
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -161,7 +161,8 @@ def _guest_findings(
     if session.exec(query.limit(1)).first() is None:
         return []
     inv = Inventory(session, scan)
-    # A second backup server that could not be read may hold what seems to be missing.
+    # A second backup server that could not be read may hold what seems to be missing. A source
+    # that was never read may be one: only its data would tell.
     failed = failed_sources(session, scan)
     unread = bool(failed) and (
         session.exec(
@@ -170,6 +171,7 @@ def _guest_findings(
             .limit(1)
         ).first()
         is not None
+        or any(last_read(session, name) is None for name in failed)
     )
     result = []
     for guest_id, backups in (inv.backups or {}).items():

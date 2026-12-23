@@ -219,6 +219,13 @@ def has_active_backup(jobs: list[dict] | None) -> bool | None:
     return any(j.get("enabled") and j.get("certain") for j in jobs)
 
 
+PBS_NONE = "The backup server has no backup of this guest."
+PBS_INCOMPLETE = (
+    "Labdex found no backup of this guest, but could not read every backup or tell which guest "
+    "it belongs to."
+)
+
+
 def restore_text(guest: dict[str, Any]) -> tuple[str, str] | None:
     """Explanation and command to restore a guest from the backup server, if it has a backup."""
     restore = (guest.get("pbs") or {}).get("restore")
@@ -303,7 +310,8 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
             else [{"job": "–", "note": "Labdex could not read the backup jobs from Proxmox."}],
         ),
         (
-            "Backups on the backup server",
+            "Backups on the backup server"
+            + (" (may be incomplete)" if pbs.get("incomplete") and pbs.get("backups") else ""),
             [
                 {
                     "datastore": b.get("datastore"),
@@ -315,7 +323,8 @@ def guest_tables(guest: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]
                     "encrypted": b.get("encrypted"),
                 }
                 for b in pbs.get("backups") or []
-            ],
+            ]
+            or ([{"note": PBS_INCOMPLETE if pbs["incomplete"] else PBS_NONE}] if pbs else []),
         ),
         (
             "Snapshots",

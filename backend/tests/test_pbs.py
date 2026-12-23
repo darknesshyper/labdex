@@ -16,6 +16,7 @@ from app.core.backups import (
     restore_plan,
     retention_for,
 )
+from app.core.guest import guest_tables
 from app.core.inventory import Inventory
 from app.core.runbook import build_runbook, export_runbooks
 from app.core.scan import run_scan
@@ -297,6 +298,31 @@ def test_missing_backups_are_not_claimed_when_some_could_not_be_read(lab):
     assert lab.hints() == set()
     lab.scan(pbs2=RuntimeError("down"))
     assert lab.hints() == set()
+
+
+def test_missing_backups_are_not_claimed_when_a_source_was_never_read(lab):
+    lab.scan(pve=[guest("101", "a")], pbs=[store()], pbs2=RuntimeError("down"))
+    assert lab.hints() == set()
+    lab.scan(pbs2=[store(name="second")])
+    assert lab.hints() == {("a", "no_backup")}
+
+
+@pytest.mark.parametrize(
+    ("backups", "title", "note"),
+    [
+        (
+            store(row(), unreadable=["backups"]),
+            "Backups on the backup server (may be incomplete)",
+            "",
+        ),
+        (store(unreadable=["backups"]), "Backups on the backup server", "could not read every"),
+        (store(), "Backups on the backup server", "has no backup"),
+    ],
+)
+def test_exports_say_when_the_backup_list_is_empty_or_incomplete(lab, backups, title, note):
+    lab.scan(pve=[guest("101", "a", guest=DETAILS)], pbs=[backups])
+    rows = dict(guest_tables(lab.book()["guest"]))[title]
+    assert note in rows[0].get("note", "")
 
 
 def test_unclear_owner_is_not_reported_as_missing(lab):
