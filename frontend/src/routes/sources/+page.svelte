@@ -8,6 +8,7 @@
 		type SourceTest
 	} from '#lib/api.js';
 	import ApiTokens from '#lib/components/ApiTokens.svelte';
+	import Backup from '#lib/components/Backup.svelte';
 	import ConfigSections from '#lib/components/ConfigSections.svelte';
 	import Notifications from '#lib/components/Notifications.svelte';
 	import SourceForm from '#lib/components/SourceForm.svelte';
@@ -322,3 +323,6 @@
 
 <Notifications />
 <ApiTokens />
+{#if config}
+	<Backup editable={config.editable} demo={config.demo ?? false} onrestored={load} />
+{/if}

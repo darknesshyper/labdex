@@ -35,6 +35,13 @@ test.describe('inventory and entity pages', () => {
 		);
 	});
 
+	test('a domain shows who issued its certificate and when it expires', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: /^nas\.home\.example/ }).click();
+		await expect(page.getByText('Example Home CA')).toBeVisible();
+		await expect(page.getByText('Expires', { exact: true })).toBeVisible();
+	});
+
 	test('a Proxmox node shows its storage and network', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('link', { name: /^pve1/ }).first().click();
@@ -110,6 +117,21 @@ test.describe('inventory and entity pages', () => {
 		await expect(note).toHaveAccessibleDescription('');
 		await page.reload();
 		await expect(note).toHaveValue(draft);
+	});
+
+	test('wide VM tables scroll inside the page at phone width', async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 812 });
+		await page.goto('/');
+		const vms = page.locator('section', { has: page.getByRole('heading', { name: /^VMs?\b/ }) });
+		await vms.getByRole('link', { name: /^docker-01/ }).click();
+		await expect(page.getByRole('cell', { name: 'nightly' })).toBeVisible();
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBe(375);
+
+		const jobs = page.getByRole('region', { name: /backup[_ ]jobs/i });
+		await expect(jobs).toHaveAttribute('tabindex', '0');
+		await jobs.press('ArrowRight');
+		await expect.poll(() => jobs.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 	});
 
 	test('a host links to its rebuild runbook', async ({ page }) => {

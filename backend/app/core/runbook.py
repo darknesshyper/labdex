@@ -23,7 +23,6 @@ from sqlmodel import Session, select
 
 from app.core.dns_server import keep_plan, restore_plan
 from app.core.guest import create_command, has_active_backup
-from app.core.impact import dependents
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
 from app.core.node import guest_needs, keep_needs
@@ -185,9 +184,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 service=s.name,
             )
     projects = [
-        p
-        for p in inv.entities.values()
-        if p.kind == "compose_project" and set(inv.sources(p.id, "member_of")) & ids
+        p for p in inv.by_kind["compose_project"] if set(inv.sources(p.id, "member_of")) & ids
     ]
     for p in _start_order(inv, projects):
         a = inv.attrs(p.id)
@@ -277,9 +274,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 )
 
     routes = []
-    for d in inv.entities.values():
-        if d.kind != "domain":
-            continue
+    for d in inv.by_kind["domain"]:
         for target in inv.targets(d.id, "routes_to"):
             if target in ids:
                 proxy = inv.attrs(d.id).get("proxy") or {}
@@ -350,9 +345,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                 "kind": inv.entities[d["id"]].kind,
                 "depth": d["depth"],
             }
-            for d in dependents(
-                ((src, dst, rel) for src, outs in inv.out.items() for rel, dst in outs), host.id
-            )
+            for d in inv.dependents(host.id)
         ],
     }
 
@@ -371,8 +364,8 @@ def host_sources(inv: Inventory, host_id: int) -> list[str]:
     domains that route to it."""
     members = {e.id for e in inv.subtree(host_id)}
     sources = {inv.entities[i].source for i in members}
-    for d in inv.entities.values():
-        if d.kind == "domain" and members.intersection(inv.targets(d.id, "routes_to")):
+    for d in inv.by_kind["domain"]:
+        if members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)
     return sorted(sources)
 
