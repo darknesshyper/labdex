@@ -25,9 +25,15 @@ log = logging.getLogger(__name__)
 MACHINE_KINDS = frozenset({"node", "docker_host", "linux_host", "dns_server"})
 
 
+def _named_after_source(source: str, entity: Entity | CollectedEntity) -> bool:
+    """Only a DNS server takes its ID from the source. A machine that happens to have the same
+    name as its source, such as the Proxmox node `pve` in a source `pve`, keeps it."""
+    return entity.kind == "dns_server" and entity.external_id == source
+
+
 def _identity(source: str, entity: Entity | CollectedEntity, attributes: dict) -> tuple:
     """What stays the same about an entry when its source is renamed."""
-    if entity.external_id == source:  # named after the source, such as a DNS server
+    if _named_after_source(source, entity):
         return (entity.kind, None, attributes.get("address"), attributes.get("product"))
     return (entity.kind, entity.external_id, entity.name)
 
@@ -49,14 +55,16 @@ def _last_read(session: Session, source: str) -> set[tuple]:
         select(Entity).where(Entity.source == source, Entity.last_seen_scan == last)
     )
     return {
-        _identity(source, e, latest_attributes(session, e) if e.external_id == source else {})
+        _identity(
+            source, e, latest_attributes(session, e) if _named_after_source(source, e) else {}
+        )
         for e in entities
     }
 
 
 def _rename(session: Session, old: str, new: str) -> None:
     for entity in session.exec(select(Entity).where(Entity.source == old)):
-        if entity.external_id == old:
+        if _named_after_source(old, entity):
             entity.external_id = new
             if entity.name == old:
                 entity.name = new

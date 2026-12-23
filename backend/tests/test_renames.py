@@ -132,3 +132,23 @@ def test_no_guess_between_two_candidates(session):
     run_scan(session, [source("new")])
 
     assert sorted(s for s, _ in entities(session).values()) == ["a"] * 3 + ["b"] * 3 + ["new"] * 3
+
+
+@pytest.mark.parametrize(
+    "found",
+    [
+        machine("pve1", "web", "db"),
+        # A second node, so that one machine matches in any case.
+        [*machine("pve1", "web", "db", "mail"), CollectedEntity("node", "pve2", "pve2")],
+    ],
+)
+def test_source_named_like_its_machine(session, found):
+    HOMELAB["pve"] = found
+    run_scan(session, [source("pve1")])
+    before = entities(session)
+
+    second = run_scan(session, [source("new")])
+
+    assert entities(session) == {i: ("new", name) for i, (_, name) in before.items()}
+    assert changes(session, second) == []
+    assert "pve1" in session.exec(select(Entity.external_id)).all()
