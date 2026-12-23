@@ -19,6 +19,8 @@ test.describe('a source that could not be read', () => {
 		await page.reload();
 		const warning = page.getByRole('alert');
 		await expect(warning).toContainText('could not read: proxmox-e2e');
+		// The sources page asks again: that request must not outlive the test in the handler above.
+		await page.unrouteAll({ behavior: 'wait' });
 		await warning.getByRole('link').click();
 		await expect(page.getByRole('heading', { name: 'Sources', level: 1 })).toBeVisible();
 	});
