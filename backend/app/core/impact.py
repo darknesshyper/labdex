@@ -11,11 +11,12 @@ from collections.abc import Iterable
 from typing import Any
 
 # Relation types where the *source* stops working when the *target* goes down.
-AFFECTS_SOURCE = {"runs_on", "depends_on", "routes_to", "resolves_to", "mounts"}
+AFFECTS_SOURCE = {"runs_on", "depends_on", "routes_to", "resolves_to", "mounts", "connected_to"}
 # Relation types where the *target* is affected when the *source* goes down.
 AFFECTS_TARGET = {"member_of"}
 
-MAX_DEPTH = 6
+# router <- switch <- node <- VM <- Linux host <- Docker host <- container <- domain <- DNS record
+MAX_DEPTH = 10
 
 # Entity id -> what is affected directly when it goes down, as (id, relation type).
 Edges = dict[int, list[tuple[int, str]]]

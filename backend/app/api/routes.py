@@ -15,7 +15,15 @@ from app.core.compare import compare_scans
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
-from app.core.inventory import HOST_KINDS, Inventory, latest_attributes, latest_scan_id
+from app.core.inventory import (
+    HOST_KINDS,
+    Inventory,
+    Link,
+    latest_attributes,
+    latest_scan,
+    latest_scan_id,
+    relations_in,
+)
 from app.core.network import _ip, network_overview
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
@@ -27,7 +35,7 @@ from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.core.updates import container_update, image_updates
 from app.db import get_session
-from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
+from app.models import Change, Entity, Note, RunbookTask, Scan, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -48,10 +56,7 @@ def list_entities(session: SessionDep, kind: str | None = None) -> list[Entity]:
     return [e for e in Inventory(session).by_kind_and_name() if not kind or e.kind == kind]
 
 
-def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[str, Any]]:
-    rels = session.exec(
-        select(Relation.from_id, Relation.to_id, Relation.type).where(Relation.scan_id == scan_id)
-    ).all()
+def _impact(session: Session, rels: list[Link], entity_id: int) -> list[dict[str, Any]]:
     found = dependents(rels, entity_id)
     names = {
         e.id: e for e in session.exec(select(Entity).where(Entity.id.in_([d["id"] for d in found])))
@@ -84,14 +89,13 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
             .order_by(Change.scan_id.desc())
         )
     ]
-    latest = latest_scan_id(session)
+    scan = latest_scan(session)
+    latest = scan.id if scan else None
+    relations = relations_in(session, scan)
     related = []
-    for rel in session.exec(
-        select(Relation).where(
-            Relation.scan_id == latest,
-            (Relation.from_id == entity_id) | (Relation.to_id == entity_id),
-        )
-    ):
+    for rel in relations:
+        if entity_id not in (rel.from_id, rel.to_id):
+            continue
         outgoing = rel.from_id == entity_id
         other = session.get(Entity, rel.to_id if outgoing else rel.from_id)
         related.append(
@@ -104,7 +108,7 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
     attributes = latest_attributes(session, entity)
     return {
         "entity": entity,
-        "impact": _impact(session, latest, entity_id),
+        "impact": _impact(session, relations, entity_id),
         "attributes": attributes,
         "related": related,
         "compose_service": _compose_service(session, entity, attributes, related),

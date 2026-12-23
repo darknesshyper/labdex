@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, type Entity, type SetupInfo } from '#lib/api.js';
 	import KindIcon from '#lib/components/KindIcon.svelte';
-	import { kindLabel } from '#lib/format.js';
+	import { kindLabel, sourceLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { KIND_ORDER } from '#lib/kinds.js';
 
@@ -48,6 +48,9 @@
 			<p class="text-sm text-muted">{t('inventory.count', { count: entities.length })}</p>
 		{/if}
 	</div>
+	{#if loaded && entities.length}
+		<a href="/device/" class="btn border border-line-strong hover:bg-surface-2">{t('device.add')}</a>
+	{/if}
 	<a
 		href="/api/export/rackula.zip"
 		download
@@ -147,7 +150,7 @@
 								class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-2"
 							>
 								<span class="truncate">{e.name}</span>
-								<span class="ml-auto shrink-0 text-xs text-subtle">{e.source}</span>
+								<span class="ml-auto shrink-0 text-xs text-subtle">{sourceLabel(e)}</span>
 							</a>
 						</li>
 					{/each}

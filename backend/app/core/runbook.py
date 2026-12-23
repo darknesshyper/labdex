@@ -25,6 +25,7 @@ from app.core import dns_server
 from app.core.backups import restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.inventory import GUEST_KINDS, Inventory
+from app.core.kinds import Kind, Rel
 from app.core.masking import MASK, mask_text
 from app.core.node import guest_needs, keep_needs
 from app.core.source_results import failed_sources
@@ -88,6 +89,28 @@ def service_command(step: dict[str, Any]) -> str:
     return f"systemctl daemon-reload && systemctl enable --now {shlex.quote(step['unit'] or '')}"
 
 
+def _needed_devices(inv: Inventory, members: set[int]) -> list[dict[str, Any]]:
+    """Devices entered by hand that the host needs, nearest first: what it or anything on it is
+    connected to, runs on or depends on, also through its Proxmox node or another device (#98)."""
+    seen, queue, devices = set(members), sorted(members), []
+    for current in queue:  # grows while it is walked: breadth first
+        for rel in (Rel.RUNS_ON, Rel.CONNECTED_TO, Rel.DEPENDS_ON):
+            for target in inv.targets(current, rel):
+                if target in seen:
+                    continue
+                seen.add(target)
+                queue.append(target)
+                if inv.entities[target].kind == Kind.DEVICE:
+                    devices.append(
+                        {
+                            "name": inv.entities[target].name,
+                            **inv.attrs(target),
+                            "needed_by": inv.entities[current].name,
+                        }
+                    )
+    return devices
+
+
 def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> dict[str, Any]:
     entities = inv.subtree(host.id)
     by_kind: dict[str, list[Entity]] = defaultdict(list)
@@ -97,8 +120,10 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
 
     # Machine: the guest's own settings plus what its Docker/Linux host reported.
     machine: dict[str, Any] = {"kind": host.kind, "name": host.name}
-    node = next(iter(inv.targets(host.id, "runs_on")), None)
-    if node is not None and inv.entities[node].kind == "node":
+    node = next(
+        (t for t in inv.targets(host.id, "runs_on") if inv.entities[t].kind == "node"), None
+    )
+    if node is not None:
         machine["node"] = inv.entities[node].name
     for e in [host, *by_kind["docker_host"], *by_kind["linux_host"]]:
         attrs = dict(inv.attrs(e.id))
@@ -353,6 +378,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             {"id": d.id, "name": d.name, **dns_server.restore_plan(inv.attrs(d.id))}
             for d in by_kind["dns_server"]
         ],
+        "devices": _needed_devices(inv, ids),
         "backup": backup,
         "routes": routes,
         "tasks": tasks,
@@ -383,7 +409,8 @@ def host_sources(inv: Inventory, host_id: int) -> list[str]:
     that route to it and, for a guest, every backup server: also one without a backup of it, as
     "no backup" is only known while that server can be read."""
     members = {e.id for e in inv.subtree(host_id)}
-    sources = {inv.entities[i].source for i in members}
+    # Devices entered by hand come from no source.
+    sources = {inv.entities[i].source for i in members if inv.entities[i].kind != Kind.DEVICE}
     for d in inv.by_kind["domain"]:
         if members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)

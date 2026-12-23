@@ -70,6 +70,44 @@
     "not_found_text": "There is no entry with this id. The link may be wrong or come from another Labdex database.",
     "to_inventory": "To the inventory"
   },
+  "device": {
+    "add": "Add device",
+    "edit": "Edit device",
+    "by_hand": "entered by hand",
+    "title_new": "Add a device",
+    "intro": "For things Labdex cannot read by itself, such as a router, a switch or a UPS. A scan never changes or removes them.",
+    "name": "Name",
+    "type_label": "Type",
+    "ips": "IP addresses",
+    "ips_hint": "One per line.",
+    "links": "Links",
+    "links_hint": "One per line, for example the device's web page or its manual.",
+    "create": "Add and connect",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete device",
+    "delete_text": "Its note and connections are deleted as well.",
+    "delete_confirm": "Really delete",
+    "not_found": "Device not found",
+    "not_found_text": "There is no device with this id. It may have been deleted.",
+    "connections": "Connections",
+    "connections_none": "Not connected to anything yet. Say what this device supplies or needs, and it appears in the topology and under \"If this goes down\".",
+    "connections_hint": "\"Supplies\" is for power and network: a UPS supplies a server, a router supplies a switch. If the device goes down, so does what it supplies.",
+    "relation": "Relation",
+    "entry": "Entry",
+    "choose": "Choose…",
+    "connect": "Connect",
+    "remove": "Remove connection to {name}",
+    "type": {
+      "router": "Router",
+      "switch": "Switch",
+      "access_point": "Access point",
+      "ups": "UPS",
+      "nas": "NAS",
+      "smart_plug": "Smart plug",
+      "other": "Other"
+    }
+  },
   "topology": {
     "title": "Topology",
     "keyboard": "Press Enter to open this entry. Press Space to select it, then use the arrow keys to move it.",
@@ -260,7 +298,9 @@
     "restore_on": "Restore from",
     "backup_count": "Backups kept",
     "backup_bytes": "Size",
-    "encrypted": "Encrypted"
+    "encrypted": "Encrypted",
+    "device_type": "Type",
+    "links": "Links"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -275,7 +315,8 @@
     "dns_record": "DNS records",
     "dhcp_lease": "DHCP leases",
     "dns_server": "DNS servers",
-    "backup_store": "Backup datastores"
+    "backup_store": "Backup datastores",
+    "device": "Devices"
   },
   "relation": {
     "runs_on": {
@@ -305,6 +346,10 @@
     "backs_up": {
       "out": "Backs up",
       "in": "Backed up to"
+    },
+    "connected_to": {
+      "out": "Connected to",
+      "in": "Supplies"
     }
   },
   "compose_error": {
@@ -415,7 +460,10 @@
     "pbs_incomplete": "Labdex could not read every backup or tell which guest it belongs to, so this list may be incomplete.",
     "pbs_count": "{count} kept",
     "pbs_keeps": "retention: {rule}",
-    "pbs_encrypted": "encrypted"
+    "pbs_encrypted": "encrypted",
+    "devices": "Devices it depends on",
+    "devices_intro": "Entered by hand. This host needs them for power, network or data, so check them first.",
+    "devices_needed_by": "needed by {name}"
   },
   "security": {
     "title": "Security hints",
@@ -524,7 +572,8 @@
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
           "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it.",
           "9": "Topology as a file: “Download as” in the topology saves the diagram as SVG or PNG for a wiki or slides, or as a draw.io file to edit further. Boxes you moved stay where you put them.",
-          "10": "Updates: containers whose image has a newer version in its registry. Off until you turn on \"Look for newer images\" for a Docker source. Labdex never updates anything itself."
+          "10": "Updates: containers whose image has a newer version in its registry. Off until you turn on \"Look for newer images\" for a Docker source. Labdex never updates anything itself.",
+          "11": "Devices: add what has no API, such as a router, switch or UPS, with “Add device” on the inventory page. Say what it supplies, and it appears in the topology, in the network overview, in runbooks and under “If this goes down”."
         }
       },
       "sources": {

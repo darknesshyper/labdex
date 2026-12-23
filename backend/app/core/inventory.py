@@ -2,6 +2,7 @@
 
 An entity belongs to a scan when the scan holds a snapshot of it. `Entity.last_seen_scan`
 is not used for this: it can point to a scan that is still running or finished later.
+Devices entered by hand (#98) have no snapshots and belong to every scan.
 """
 
 from __future__ import annotations
@@ -14,9 +15,11 @@ from sqlalchemy import Row
 from sqlmodel import Session, select
 
 from app.core.backups import GuestBackups, guest_backups
+from app.core.devices import all_devices, device_attributes, manual_links
 from app.core.impact import Edges, dependents_in, impact_edges
 from app.core.kinds import GUEST_KINDS, Kind, Rel
-from app.models import Entity, EntitySnapshot, Relation, Scan
+from app.core.source_results import failed_sources
+from app.models import Device, Entity, EntitySnapshot, Relation, Scan
 
 HOST_KINDS = (*GUEST_KINDS, Kind.DOCKER_HOST, Kind.LINUX_HOST)
 
@@ -37,6 +40,9 @@ def latest_scan_id(session: Session) -> int | None:
 
 def latest_attributes(session: Session, entity: Entity) -> dict[str, Any]:
     """What the scan that last saw the entity recorded, without reading its older snapshots."""
+    if entity.kind == Kind.DEVICE:
+        device = session.get(Device, entity.id)
+        return device_attributes(device) if device else {}
     return (
         session.exec(
             select(EntitySnapshot.attributes).where(
@@ -48,8 +54,44 @@ def latest_attributes(session: Session, entity: Entity) -> dict[str, Any]:
     )
 
 
+def relations_in(session: Session, scan: Scan | None) -> list[Link]:
+    """Every relation of the scan, also to entities of a source that failed: they are kept
+    for matching, and tell e.g. that a host runs on a guest that this scan did not see.
+    Relations entered by hand are added under the same rule, so none leads to a removed entry."""
+    scan_id = scan.id if scan else -1
+    found = list(
+        session.exec(
+            select(Relation.from_id, Relation.to_id, Relation.type).where(
+                Relation.scan_id == scan_id
+            )
+        )
+    )
+    manual = manual_links(session)
+    if not manual:
+        return found
+    ends = {i for link in manual for i in link[:2]}
+    failed = failed_sources(session, scan)
+    known = {
+        e.id
+        for e in session.exec(select(Entity).where(Entity.id.in_(ends)))
+        if e.kind == Kind.DEVICE or e.source in failed
+    }
+    known.update(
+        session.exec(
+            select(EntitySnapshot.entity_id).where(
+                EntitySnapshot.scan_id == scan_id, EntitySnapshot.entity_id.in_(ends)
+            )
+        )
+    )
+    present = {tuple(link) for link in found}
+    return found + [
+        m for m in manual if m.from_id in known and m.to_id in known and tuple(m) not in present
+    ]
+
+
 class Inventory:
-    """A finished scan (the latest one unless given), indexed by entity."""
+    """A finished scan (the latest one unless given) plus the devices entered by hand, indexed
+    by entity."""
 
     def __init__(self, session: Session, scan: Scan | None = None):
         self.scan = scan if scan is not None else latest_scan(session)
@@ -59,15 +101,10 @@ class Inventory:
         self.entities: dict[int, Entity] = {
             e.id: e for e in session.exec(select(Entity).where(Entity.id.in_(in_scan)))
         }
-        # Every relation of the scan, also to entities of a source that failed: they are kept
-        # for matching, and tell e.g. that a host runs on a guest that this scan did not see.
-        self.relations: list[Link] = list(
-            session.exec(
-                select(Relation.from_id, Relation.to_id, Relation.type).where(
-                    Relation.scan_id == scan_id
-                )
-            )
-        )
+        devices = all_devices(session)
+        self.entities.update({e.id: e for e, _ in devices})
+        self._devices = {e.id: attributes for e, attributes in devices}
+        self.relations: list[Link] = relations_in(session, self.scan)
         self.out: dict[int, list[tuple[str, int]]] = defaultdict(list)
         self.into: dict[int, list[tuple[str, int]]] = defaultdict(list)
         for r in self.shown_relations():
@@ -75,7 +112,7 @@ class Inventory:
             self.into[r.to_id].append((r.type, r.from_id))
 
     def shown_relations(self) -> list[Link]:
-        """Relations between entities this scan saw."""
+        """Relations between entities this scan saw, devices included."""
         return [
             r for r in self.relations if r.from_id in self.entities and r.to_id in self.entities
         ]
@@ -91,7 +128,7 @@ class Inventory:
                 EntitySnapshot.scan_id == self._scan_id
             )
         )
-        return dict(rows.all())
+        return dict(rows.all()) | self._devices
 
     # The indexes below are for code that runs once per host or per entity: walking the
     # whole scan each time adds up to seconds in a large homelab.

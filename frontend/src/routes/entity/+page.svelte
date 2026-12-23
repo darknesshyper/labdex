@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { api, type EntityDetail, type FieldDiff } from '#lib/api.js';
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
@@ -7,6 +8,7 @@
 	import FindingList from '#lib/components/FindingList.svelte';
 	import ImageUpdateText from '#lib/components/ImageUpdateText.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
+	import DeviceConnections from '#lib/components/DeviceConnections.svelte';
 	import DiffView from '#lib/components/DiffView.svelte';
 	import {
 		composeError,
@@ -16,7 +18,8 @@
 		isSection,
 		kindLabel,
 		relationLabel,
-		sectionLabel
+		sectionLabel,
+		sourceLabel
 	} from '#lib/format.js';
 	import { load } from '#lib/load.svelte.js';
 
@@ -52,6 +55,19 @@
 		} finally {
 			if (entry === detail) saving = false;
 		}
+	}
+
+	const isDevice = $derived(detail?.entity.kind === 'device');
+
+	/** Reads the entry again after its connections changed, without losing an unsaved note. */
+	async function refresh() {
+		const entry = detail;
+		const fresh = await api.entity(id).catch(() => null);
+		if (!fresh || entry !== detail) return;
+		const draft = note;
+		entity.data = fresh;
+		await tick(); // the effect above puts the stored note back first
+		note = draft;
 	}
 
 	const isObject = (v: unknown): v is Row =>
@@ -125,13 +141,17 @@
 	<p class="flex items-center gap-1.5 text-sm text-muted">
 		<KindIcon kind={detail.entity.kind} size={14} />
 		{kindLabel(detail.entity.kind)}
-		<span class="text-subtle">· {detail.entity.source}</span>
+		<span class="text-subtle">· {sourceLabel(detail.entity)}</span>
 	</p>
 	<div class="mb-6 flex flex-wrap items-baseline justify-between gap-4">
 		<h1 class="text-2xl font-semibold tracking-tight break-all">{detail.entity.name}</h1>
 		{#if detail.has_runbook}
 			<a href="/runbook/?id={detail.entity.id}" class="text-sm text-link hover:underline"
 				>{t('entity.runbook')}</a
+			>
+		{:else if isDevice}
+			<a href="/device/?id={detail.entity.id}" class="text-sm text-link hover:underline"
+				>{t('device.edit')}</a
 			>
 		{/if}
 	</div>
@@ -163,6 +183,16 @@
 											</div>
 										{/each}
 									</div>
+								{:else if field === 'links' && isDevice && Array.isArray(value)}
+									<ul class="space-y-1">
+										{#each value as link (link)}
+											<li>
+												<a class="break-all text-link hover:underline" href={link} target="_blank" rel="noreferrer"
+													>{link}</a
+												>
+											</li>
+										{/each}
+									</ul>
 								{:else if field === 'custom_rules' && typeof value === 'string'}
 									<CodeBlock code={value} />
 								{:else if isTable(value)}
@@ -257,7 +287,11 @@
 					{/if}
 				</section>
 			{/if}
-			{#if detail.related.length}
+			{#if isDevice}
+				{#key detail.entity.id}
+					<DeviceConnections id={detail.entity.id} onchange={refresh} />
+				{/key}
+			{:else if detail.related.length}
 				<section class="card">
 					<h2 class="card-title">{t('entity.related')}</h2>
 					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -298,6 +332,7 @@
 					</p>
 				{/if}
 			</section>
+			{#if !isDevice}
 			<section class="card">
 				<h2 class="card-title">{t('entity.history')}</h2>
 				<ol class="space-y-3 text-sm">
@@ -319,6 +354,7 @@
 					{/each}
 				</ol>
 			</section>
+			{/if}
 		</div>
 	</div>
 {/if}
