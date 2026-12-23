@@ -68,6 +68,16 @@ def _read_before(session: Session, scan_id: int) -> tuple[dict[str, int], set[st
     return dict(last_read), set(configured)
 
 
+def _removed_since(session: Session, scan_id: int) -> dict[int, int]:
+    """Entity id -> the last scan before this one that recorded it as removed."""
+    rows = session.exec(
+        select(Change.entity_id, func.max(Change.scan_id))
+        .where(Change.kind == "removed", Change.scan_id < scan_id)
+        .group_by(Change.entity_id)
+    )
+    return dict(rows.all())
+
+
 def _stale_candidates(
     session: Session, failed: set[str], scan_id: int
 ) -> tuple[list[tuple[str, CollectedEntity]], list[tuple[GlobalKey, GlobalKey, str]], dict]:
@@ -187,14 +197,12 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
         for e in session.exec(select(Entity).where(Entity.source.in_({key[0] for key in seen})))
     }
     last_read, configured_before = _read_before(session, scan.id)
-    # Items that a scan has recorded as removed: their source was read without them, or it was
-    # not configured for a while.
+    removed_in = _removed_since(session, scan.id)
     returned = {
         key
         for key in seen
         if key in entities
-        and (last := last_read.get(key[0])) is not None
-        and (entities[key].last_seen_scan < last or key[0] not in configured_before)
+        and removed_in.get(entities[key].id, 0) > (entities[key].last_seen_scan or 0)
     }
     latest = _latest_snapshots(session, [entities[key] for key in seen if key in entities])
     for key, c in seen.items():
@@ -255,6 +263,8 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
             continue
         gone = select(Entity).where(Entity.source == source_name, Entity.last_seen_scan == last)
         for entity in session.exec(gone):
+            if removed_in.get(entity.id, 0) > last:
+                continue  # recorded when the source was taken out of the config
             session.add(Change(scan_id=scan.id, entity_id=entity.id, kind="removed"))
 
     scan.finished_at = now()

@@ -208,6 +208,16 @@ def test_source_taken_out_of_the_config_is_removed_once(session, tmp_path):
     assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == [("added", "web")]
 
 
+def test_removal_and_return_around_a_source_out_of_the_config(session, tmp_path):
+    both = _containers(tmp_path, "web", "db")
+    run_scan(session, [both])
+    assert len(_kinds(session, run_scan(session, []))) == 2
+    # It is back in the config, but cannot be read at first.
+    assert _kinds(session, run_scan(session, [BROKEN])) == []
+    # Only one item is still there: the other one is not removed a second time.
+    assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == [("added", "web")]
+
+
 def test_scan_does_not_read_the_history(engine, session):
     """The work of a scan must not grow with the number of scans that are kept."""
     statements, loaded = [], []
