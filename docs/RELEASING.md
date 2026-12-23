@@ -19,7 +19,8 @@ The tag starts two workflows:
 
 - **Release** checks that the tag matches the version in `pyproject.toml` and creates a
   GitHub release with the tag's section of `CHANGELOG.md` as notes. Tags with a `-`
-  (release candidates) become pre-releases.
+  (release candidates) become pre-releases. It attaches `proxmox.sh` and
+  `labdex.tar.gz` for the install on Proxmox VE and for `labdex update`.
 - **Image** publishes `ghcr.io/darknesshyper/labdex` as `X.Y.Z`, `X.Y` and `latest`.
   Release candidates only get their full version tag. `main` stays the moving
   development tag.

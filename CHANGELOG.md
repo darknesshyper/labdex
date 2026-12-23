@@ -17,6 +17,8 @@ All notable changes to Labdex are listed here. The format follows
 - AdGuard Home and Pi-hole appear as DNS servers with their blocklists, custom rules, upstream servers and clients or groups; the runbook of their host lists what to enter again (#112).
 - Download the topology as SVG, PNG or draw.io file, with the boxes where you moved them (#77).
 - Proxmox nodes show their storages, ZFS pools, disks, bridges and VLANs, and the runbook of a VM or LXC lists the storages and bridges it needs on the node (#89).
+- Install on Proxmox VE with one command, without Docker; a template for Unraid and a file for TrueNAS (#101).
+- With a login, the first start leads to the Sources page instead of asking for a config file (#101).
 - Linux hosts show their CPU cores and memory, read over SSH from `nproc` and `/proc/meminfo` (#185).
 - Keyboard users can skip the header and jump straight to the main content (#156).
 

@@ -1,0 +1,21 @@
+[Unit]
+Description=Labdex, homelab documentation
+Documentation=https://github.com/darknesshyper/labdex
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=labdex
+WorkingDirectory=/opt/labdex/current/backend
+# The same paths as in the Docker image, so every path in the README fits here too.
+Environment=LABDEX_DATA_DIR=/data LABDEX_CONFIG_FILE=/data/config.yaml
+EnvironmentFile=/etc/labdex.env
+ExecStart=/opt/labdex/current/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

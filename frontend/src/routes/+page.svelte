@@ -85,7 +85,10 @@
 				<img src="/favicon.svg" alt="" width="40" height="40" class="size-10" />
 				<h2 id="setup-title" class="card-title text-lg">{t('setup.title')}</h2>
 			</div>
-			{#if setup.state === 'missing'}
+			{#if setup.editable && setup.state !== 'invalid'}
+				<p>{t('setup.add_sources')}</p>
+				<a class="btn btn-primary mr-3" href="/sources/">{t('setup.open_sources')}</a>
+			{:else if setup.state === 'missing'}
 				<p>{t('setup.missing', { path: setup.config_file })}</p>
 				<ol class="list-decimal space-y-1 pl-6">
 					<li>{t('setup.step_copy')}</li>

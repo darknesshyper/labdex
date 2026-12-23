@@ -416,7 +416,7 @@
         "title": "Per iniziare",
         "items": {
           "0": "Labdex legge il tuo homelab dalle sue fonti e lo documenta. Non vi apporta mai alcuna modifica.",
-          "1": "Copia config.example.yaml in data/config.yaml, aggiungi le tue fonti e riavvia Labdex.",
+          "1": "Aggiungi le tue fonti nella pagina Fonti, se Labdex ha un accesso configurato, oppure a mano in config.yaml nella cartella dei dati (vedi config.example.yaml).",
           "2": "Avvia una scansione in \"Modifiche\" o attendi quella pianificata. L'inventario si popola dopo la prima scansione.",
           "3": "Vuoi solo dare un'occhiata? Avvia Labdex con LABDEX_DEMO=1 per vederlo con dati dimostrativi."
         }
@@ -508,6 +508,8 @@
   "setup": {
     "title": "Benvenuto in Labdex",
     "missing": "Nessuna configurazione trovata. Labdex la cerca in {path}.",
+    "add_sources": "Aggiungi la tua prima fonte, per esempio Proxmox, un host Docker o un host Linux. Poi avvia una scansione in \"Modifiche\".",
+    "open_sources": "Vai alle fonti",
     "step_copy": "Copia config.example.yaml dal repository in quel percorso.",
     "step_sources": "Aggiungi le tue fonti (Proxmox, Docker, host Linux, reverse proxy, DNS).",
     "step_restart": "Riavvia Labdex, poi avvia una scansione in \"Modifiche\".",

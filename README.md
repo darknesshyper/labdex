@@ -36,15 +36,69 @@ Images are built for `linux/amd64` and `linux/arm64` (e.g. Raspberry Pi 4/5). Ta
 
 Open http://localhost:8000.
 
+## Install
+
+| On | How |
+| --- | --- |
+| [Proxmox VE](#proxmox-ve) | One command creates a container with Labdex |
+| [Docker](#docker-compose) | Compose file with a read-only socket proxy |
+| [Unraid](#unraid) | Template for the Docker page |
+| [TrueNAS](#truenas) | YAML for a custom app |
+
+### Proxmox VE
+
+From version 0.4.0. In the shell of a Proxmox VE 9 node:
+
+```bash
+bash -c "$(curl -fsSL https://github.com/darknesshyper/labdex/releases/latest/download/proxmox.sh)"
+```
+
+The script shows what it will do and asks before it starts. It creates an unprivileged Debian container (2 CPU cores, 1 GB memory, 4 GB disk, address from DHCP) and installs Labdex in it as a systemd service, without Docker. Labdex gets a password and a new read-only user on this Proxmox VE (`labdex@pve`, role PVEAuditor), then runs its first scan. The script prints the address and the password at the end.
+
+- **Update:** `pct exec <ID> -- labdex update` on the node. Settings and data stay. If the new version does not start, the one before comes back.
+- **New password:** `pct exec <ID> -- labdex password`
+- **Files:** `pct enter <ID>` opens a shell in the container. `/data` is the data folder with `config.yaml`. The [settings](#settings) are in `/etc/labdex.env`; run `systemctl restart labdex` after a change.
+- **Remove:** destroy the container, then run `pveum user delete labdex@pve`.
+
+To install without questions, set `var_unattended=yes` and what should differ from the defaults:
+
+```bash
+export var_unattended=yes var_net=10.0.10.50/24 var_gateway=10.0.10.1
+bash -c "$(curl -fsSL https://github.com/darknesshyper/labdex/releases/latest/download/proxmox.sh)"
+```
+
+The others are `var_ctid`, `var_hostname`, `var_cpu`, `var_ram` (MB), `var_disk` (GB), `var_container_storage`, `var_brg` (bridge), `var_vlan`, `var_password`, and `var_proxmox=no` if Labdex should not read this Proxmox VE.
+
+### Docker Compose
+
+1. Copy `compose.example.yaml` to a new folder and create the folder `data` next to it.
+2. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
+3. `docker compose -f compose.example.yaml up -d`
+
+### Unraid
+
+1. Fetch the template in the terminal of Unraid:
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-Labdex.xml https://raw.githubusercontent.com/darknesshyper/labdex/main/install/unraid/labdex.xml
+   ```
+2. Under **Docker > Add Container**, choose **Labdex** as the template, enter a password and click **Apply**.
+
+### TrueNAS
+
+1. Create a dataset for the data and let the user `apps` (568) write to it.
+2. Under **Apps > Discover Apps**, open the menu ⋮, choose **Install via YAML** and name the app `labdex`.
+3. Paste [this file](install/truenas/compose.yaml), with the path of your dataset and a password.
+
+On Unraid and TrueNAS, Labdex runs with the user id of the system. Git does not push over SSH that way, so use an HTTPS remote for the [Git export](#markdown-export).
+
 ## Connect your homelab
 
-1. Copy `config.example.yaml` to `data/config.yaml` and fill in your sources.
-2. Proxmox: create an API token with the **PVEAuditor** role.
-   VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
-   Nodes show their storages, ZFS pools, disks, bridges and VLANs; the same role covers that. Disks are listed without SMART data, so a scan does not wake sleeping disks. How full a storage is counts as a reading, not as a change.
-3. Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
-4. Labdex runs as user id 1000 inside the image, so `data/` must belong to it: `sudo chown -R 1000:1000 data`. If it does not, Labdex stops at startup and says so.
-5. `docker compose -f compose.example.yaml up -d`
+With a [login](#login), which every install above except Docker Compose turns on, add your sources on the [Sources page](#sources-page). Or copy `config.example.yaml` to `config.yaml` in the data folder and fill them in.
+
+- Proxmox: create an API token with the **PVEAuditor** role.
+  VM and LXC IP addresses come from the running guest: for VMs via the QEMU guest agent (enable it in the VM options and install `qemu-guest-agent`), for LXCs via the container's interfaces. On Proxmox VE 9, PVEAuditor already includes the `VM.GuestAgent.Audit` privilege needed for the agent. On Proxmox VE 8 the agent call needs `VM.Monitor`, which PVEAuditor lacks; without it Labdex falls back to static addresses from the guest config (`ipconfigN`, `netN ip=`) and shows the error on the guest page.
+  Nodes show their storages, ZFS pools, disks, bridges and VLANs; the same role covers that. Disks are listed without SMART data, so a scan does not wake sleeping disks. How full a storage is counts as a reading, not as a change.
+- Docker: expose the socket through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `POST=0`. See `compose.example.yaml`.
 
 Until the first scan, the inventory page shows what is still missing: no `config.yaml`, a file that cannot be read (with line and column, never option values), or no sources yet. Each source's options are checked when the file is loaded: a missing required option, a value of the wrong kind or an option the source type does not know (a typo) is named in the message. `GET /api/setup` returns the same state.
 
@@ -419,6 +473,8 @@ On a new server, put the `config.yaml` from the ZIP file into the new data folde
 1. [Back up](#backup) the data folder.
 2. Pull the new image and restart, in the folder with your Compose file: `docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d` (leave out `-f …` if you renamed it to `compose.yaml`).
 3. The database is migrated automatically on start. Check `docker compose -f compose.example.yaml logs labdex` if the UI does not come up.
+
+On Proxmox VE, run `pct exec <ID> -- labdex update` instead (see [Proxmox VE](#proxmox-ve)). On Unraid and TrueNAS, update the app there.
 
 The example Compose file pins the minor version (`:0.3`): you get bug fixes, and decide yourself when to move to the next minor version. `:latest` always follows the newest release, `:main` the main branch. What changed is listed in the [changelog](CHANGELOG.md). Downgrading is not supported: restore the backup instead.
 
