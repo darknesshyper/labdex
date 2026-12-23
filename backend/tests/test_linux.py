@@ -1,3 +1,9 @@
+import socket
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import paramiko
+
 from app.collectors.base import CollectedEntity
 from app.collectors.linux import (
     FACTS_SCRIPT,
@@ -5,10 +11,13 @@ from app.collectors.linux import (
     facts_script,
     mask_unit_line,
     parse_cat,
+    parse_cpus,
     parse_facts,
+    parse_memory_bytes,
     parse_pid_units,
     parse_show,
     parse_ss,
+    ssh_runner,
 )
 from app.config import SourceConfig
 from app.core.masking import MASK
@@ -34,6 +43,10 @@ LISTEN 0 128 [::]:9000 [::]:*
 borgbackup
 docker-ce
 vim
+@@LABDEX@@
+4
+@@LABDEX@@
+MemTotal:       16316332 kB
 """
 
 SHOW = """Id=cron.service
@@ -96,6 +109,8 @@ def test_parse_facts():
     assert f["units"] == ["cron.service", "paperless.service"]
     assert f["packages"] == ["borgbackup", "docker-ce", "vim"]
     assert {p["port"] for p in f["ports"]} == {22, 8000, 9000}
+    assert f["cpus"] == 4
+    assert f["memory_bytes"] == 16316332 * 1024
 
 
 def test_parse_facts_with_empty_sections():
@@ -106,6 +121,18 @@ def test_parse_facts_with_empty_sections():
     )
     assert f["units"] == [] and f["ports"] == [] and f["packages"] == ["vim"]
     assert f["kernel"] == "6.1"
+    assert f["cpus"] is None and f["memory_bytes"] is None
+
+
+def test_unusable_cpu_and_memory_output_is_left_out():
+    assert parse_cpus("") is None
+    assert parse_cpus("nproc: command not found") is None
+    assert parse_cpus("0") is None
+    assert parse_cpus("-2") is None
+    assert parse_memory_bytes("") is None
+    assert parse_memory_bytes("MemFree:       1024 kB") is None
+    assert parse_memory_bytes("MemTotal:      nope kB") is None
+    assert parse_memory_bytes("MemTotal:       0 kB") is None
 
 
 def test_parse_ss_ipv6_and_process():
@@ -149,6 +176,8 @@ def test_collect_end_to_end():
     result = collector.collect(source)
     host, cron, paperless = result.entities
     assert host.kind == "linux_host" and host.attributes["address"] == "10.0.10.30"
+    assert host.attributes["cpus"] == 4
+    assert host.attributes["memory_bytes"] == 16316332 * 1024
     assert cron.attributes["unit"]["origin"] == "package"
     assert paperless.attributes["unit"]["origin"] == "custom"
     assert (
@@ -197,7 +226,44 @@ def test_port_of_a_child_process_belongs_to_its_unit():
     assert paperless.attributes["runtime"]["ports"] == ["127.0.0.1:8000"]
 
 
+def test_collect_leaves_cpus_and_memory_out_when_output_is_empty():
+    facts = FACTS.replace("4\n@@LABDEX@@\nMemTotal:       16316332 kB", "\n@@LABDEX@@\n")
+
+    def run(cmd):
+        if cmd == FACTS_SCRIPT:
+            return facts
+        return fake_runner(None)(cmd)
+
+    source = SourceConfig(
+        name="nas", type="linux", options={"host": "10.0.10.30", "user": "labdex"}
+    )
+    host = LinuxCollector(runner_factory=lambda s: run).collect(source).entities[0]
+    assert "cpus" not in host.attributes
+    assert "memory_bytes" not in host.attributes
+
+
 def test_parse_pid_units_skips_pids_outside_a_service():
     assert parse_pid_units("900 paperless.service\n901 \nbad line here\n") == {
         900: "paperless.service"
     }
+
+
+def test_hosts_read_at_the_same_time_keep_each_others_keys(tmp_path, monkeypatch):
+    """A lost key would be trusted on first use again, even if the host changed."""
+    known_hosts = tmp_path / "known_hosts"
+    names = [f"10.0.10.{i}" for i in range(1, 9)]
+    all_connecting = threading.Barrier(len(names), timeout=5)
+
+    def connect(self, host, **_):
+        self._transport = paramiko.Transport(socket.socket())  # never started, only logs
+        all_connecting.wait()  # everyone has read the file before anyone writes it
+        self._policy.missing_host_key(self, host, paramiko.ECDSAKey.generate())
+
+    monkeypatch.setattr(paramiko.SSHClient, "connect", connect)
+    options = {"user": "labdex", "known_hosts_file": str(known_hosts)}
+    with ThreadPoolExecutor(len(names)) as pool:
+        sources = [
+            SourceConfig(name=n, type="linux", options={"host": n, **options}) for n in names
+        ]
+        list(pool.map(ssh_runner, sources))
+    assert sorted(line.split()[0] for line in known_hosts.read_text().splitlines()) == names

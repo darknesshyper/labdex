@@ -8,6 +8,8 @@ removed that are still there.
 from __future__ import annotations
 
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from sqlmodel import Session
 
@@ -30,11 +32,20 @@ def scan_running() -> bool:
     return _lock.locked()
 
 
-def run_pipeline(session: Session, sources: list[SourceConfig]) -> Scan:
-    """Scan, then export, notify and prune. Raises ScanRunning instead of waiting for another scan."""
+@contextmanager
+def no_scan() -> Iterator[None]:
+    """Keep scans from running meanwhile. Raises ScanRunning if one already does."""
     if not _lock.acquire(blocking=False):
         raise ScanRunning("A scan is already running")
     try:
+        yield
+    finally:
+        _lock.release()
+
+
+def run_pipeline(session: Session, sources: list[SourceConfig]) -> Scan:
+    """Scan, then export, notify and prune. Raises ScanRunning instead of waiting for another scan."""
+    with no_scan():
         scan = run_scan(session, sources)
         export_after_scan(session, settings.load_export)
         notify_after_scan(session, scan, settings.load_notify)
@@ -42,5 +53,3 @@ def run_pipeline(session: Session, sources: list[SourceConfig]) -> Scan:
         prune_scans(session, settings.keep_scans_days, settings.keep_scans_min)
         session.refresh(scan)  # the commits above expired it; unloaded it serializes as {}
         return scan
-    finally:
-        _lock.release()

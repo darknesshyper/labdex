@@ -15,6 +15,7 @@ export type ContainerUpdate = Schemas["ContainerUpdate"];
 export type SourceStatus = Schemas["SourceStatus"];
 export type ApiToken = Schemas["ApiTokenOut"];
 export type NewApiToken = Schemas["NewApiToken"];
+export type RestoreResult = Schemas["RestoreResult"];
 export type SourceTest = Schemas["SourceTestOk"] | Schemas["SourceTestFailed"];
 
 /** An error answer from the API; `status` is the HTTP status code. */
@@ -100,7 +101,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     // The header proves the request comes from this UI (see backend app/auth.py).
-    headers: { "Content-Type": "application/json", "X-Labdex-CSRF": "1" },
+    headers: { "Content-Type": "application/json", ...init?.headers, "X-Labdex-CSRF": "1" },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
@@ -247,6 +248,12 @@ export const api = {
     }),
   sshKey: () => request<SshKey>("/config/ssh-key"),
   createSshKey: () => request<SshKey>("/config/ssh-key", { method: "POST" }),
+  restoreBackup: (file: File) =>
+    request<RestoreResult>("/backup/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/zip" },
+      body: file,
+    }),
   network: () => request<NetworkInfo>("/network"),
   search: (q: string) =>
     request<SearchHit[]>(`/search?q=${encodeURIComponent(q)}`),

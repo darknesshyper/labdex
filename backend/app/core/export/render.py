@@ -20,11 +20,10 @@ from app.config import settings
 from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables
 from app.core.handbook import build_handbook
-from app.core.impact import dependents
-from app.core.inventory import Inventory, latest_scan
+from app.core.inventory import Inventory, Link, latest_scan
 from app.core.network import network_overview
 from app.core.runbook import export_runbooks
-from app.models import Entity, Note, Relation
+from app.models import Entity, Note
 
 KIND_TITLES = {
     "node": "Proxmox nodes",
@@ -157,9 +156,8 @@ def build_export(session: Session) -> dict[str, str]:
         taken.add(path)
         paths[e.id] = path
 
-    edge_list = [(r.from_id, r.to_id, r.type) for r in relations]
-    outgoing: dict[int, list[Relation]] = defaultdict(list)
-    incoming: dict[int, list[Relation]] = defaultdict(list)
+    outgoing: dict[int, list[Link]] = defaultdict(list)
+    incoming: dict[int, list[Link]] = defaultdict(list)
     for r in relations:
         outgoing[r.from_id].append(r)
         incoming[r.to_id].append(r)
@@ -189,7 +187,7 @@ def build_export(session: Session) -> dict[str, str]:
         ]
         if rel_lines:
             lines += ["", "## Relations", "", *sorted(rel_lines)]
-        affected = dependents(edge_list, e.id)
+        affected = inv.dependents(e.id)
         if affected:
             lines += ["", "## If this goes down", "", "These stop working or lose a part:", ""]
             lines += [

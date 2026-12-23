@@ -237,10 +237,10 @@ def test_a_busy_database_is_tried_again(session, scan_of, monkeypatch):
 
 # -- when it runs ----------------------------------------------------------------------
 def test_nothing_is_asked_unless_switched_on(session, scan_of, monkeypatch):
+    scan_of(web="nginx:latest")
     monkeypatch.setattr(updates.threading, "Thread", None)  # starting one would fail loudly
     monkeypatch.setattr(updates, "Registry", None)
     monkeypatch.setattr(updates.log, "exception", pytest.fail)
-    scan_of(web="nginx:latest")
     disabled = SourceConfig(**{**ON[0].model_dump(), "enabled": False})
     for sources in (OFF, [disabled]):
         updates.check_after_scan(session, sources)
