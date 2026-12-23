@@ -188,7 +188,7 @@
 										{#each value as link (link)}
 											<li>
 												<a class="break-all text-link hover:underline" href={link} target="_blank" rel="noreferrer"
-													>{link}</a
+													>{link}<span class="sr-only"> ({t('help.new_tab')})</span></a
 												>
 											</li>
 										{/each}

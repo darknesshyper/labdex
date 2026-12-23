@@ -300,8 +300,8 @@
 								</span>
 								{#if d.ips.length}<span class="block font-mono text-xs break-all">{d.ips.join(', ')}</span>{/if}
 								{#each d.links as link (link)}
-									<a class="block text-xs break-all text-link hover:underline" href={link} target="_blank" rel="noreferrer"
-										>{link}</a
+									<a class="block py-1 text-xs break-all text-link hover:underline" href={link} target="_blank" rel="noreferrer"
+										>{link}<span class="sr-only"> ({t('help.new_tab')})</span></a
 									>
 								{/each}
 							</li>

@@ -32,7 +32,7 @@
 		const q = query.trim().toLowerCase();
 		const map = new Map<string, Entity[]>();
 		for (const e of entities) {
-			if (q && !e.name.toLowerCase().includes(q) && !e.source.toLowerCase().includes(q)) continue;
+			if (q && !e.name.toLowerCase().includes(q) && !sourceLabel(e).toLowerCase().includes(q)) continue;
 			map.set(e.kind, [...(map.get(e.kind) ?? []), e]);
 		}
 		return [...map.entries()]
