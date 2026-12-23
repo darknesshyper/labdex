@@ -2,6 +2,8 @@
 
 All values are made up."""
 
+import time
+
 import pytest
 import yaml
 
@@ -210,3 +212,80 @@ def test_compose_mapping_under_secret_key_is_masked_but_service_names_are_not():
     svc = out["services"]["keycloak"]
     assert svc["image"] == "quay.io/keycloak/keycloak"
     assert svc["x-credentials"] == {"value": MASK, "nested": {"user": MASK}}
+
+
+# --- Values that a single name-and-word pattern misses --------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        # An HTTP header names the scheme before the credential.
+        ('curl -H "Authorization: Bearer s3cret" x', f'curl -H "Authorization: {MASK}" x'),
+        ("Authorization=Basic s3cret", f"Authorization={MASK}"),
+        ("X-Forwarded: Bearer s3cret-123", f"X-Forwarded: Bearer {MASK}"),
+        # Values with spaces.
+        ('  "DB_PASS=s3cret two" \\', f'  "DB_PASS={MASK}" \\'),
+        ("user: bob\npassword: s3cret two\nport: 1", f"user: bob\npassword: {MASK}\nport: 1"),
+        # Config files and JSON inside a command.
+        ("password = s3cret", f"password = {MASK}"),
+        ('{"token": "s3cret", "port": 1}', f'{{"token": "{MASK}", "port": 1}}'),
+        (r'--json "{\"token\": \"s3cret\"}"', rf'--json "{{\"token\": \"{MASK}\"}}"'),
+        # Short options of tools that are common in health checks.
+        ("redis-cli -h db -a s3cret ping", f"redis-cli -h db -a {MASK} ping"),
+        ("mysqladmin ping -ps3cret -u root", f"mysqladmin ping -p{MASK} -u root"),
+        ("/usr/bin/curl -fsSu bob:s3cret x", f"/usr/bin/curl -fsSu {MASK} x"),
+        ("curl --user 'bob:s3cret' x", f"curl --user '{MASK}' x"),
+        ("sshpass -p s3cret ssh -p 22 x", f"sshpass -p {MASK} ssh -p 22 x"),
+        ("mosquitto_sub -t x -P s3cret", f"mosquitto_sub -t x -P {MASK}"),
+    ],
+)
+def test_text_masks_the_whole_secret(text, masked):
+    assert mask_text(text) == masked
+    assert mask_text(masked) == masked  # masking again changes nothing
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Uses bearer authentication",
+        "Passwords are in the vault",
+        "docker run --name mysql -p 3306:3306 mysql:8",
+        "mysql -p nextcloud",
+        "curl -X PUT -o /dev/null http://app/user",
+        "PrivateTmp=yes",
+        "PrivateDevices=true",
+        "password_file: /run/secrets/db",
+    ],
+)
+def test_text_without_a_secret_stays(text):
+    assert mask_text(text) == text
+
+
+def test_script_after_a_secret_assignment_stays_readable():
+    assert mask_text('sh -c "TOKEN=s3cret app --port 80"') == f'sh -c "TOKEN={MASK} app --port 80"'
+    assert mask_argv(["sh", "-c", "TOKEN=s3cret app"]) == ["sh", "-c", f"TOKEN={MASK} app"]
+
+
+@pytest.mark.parametrize(
+    ("args", "masked"),
+    [
+        (["CMD", "redis-cli", "-a", "s3cret", "ping"], ["CMD", "redis-cli", "-a", MASK, "ping"]),
+        (["mysqladmin", "-ps3cret", "ping"], ["mysqladmin", f"-p{MASK}", "ping"]),
+        (["mysql", "-p", "nextcloud"], ["mysql", "-p", "nextcloud"]),
+        (["curl", "--user=bob:s3cret", "x"], ["curl", f"--user={MASK}", "x"]),
+        (
+            ["/usr/bin/sshpass", "-p", "s3cret", "ssh", "-p", "22"],
+            ["/usr/bin/sshpass", "-p", MASK, "ssh", "-p", "22"],
+        ),
+        (["app", "--password=s3cret two"], ["app", f"--password={MASK}"]),
+    ],
+)
+def test_argv_masks_short_options_and_values_with_spaces(args, masked):
+    assert mask_argv(args) == masked
+
+
+def test_masking_a_very_long_word_is_quick():
+    started = time.perf_counter()
+    mask_text("key" * 50_000)
+    assert time.perf_counter() - started < 5  # took minutes when every part was tried

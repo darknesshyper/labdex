@@ -31,6 +31,7 @@ All notable changes to Labdex are listed here. The format follows
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
+- Masking covers more ways to write a secret in commands, headers and config files. The next scan may list the affected entries as changed; scans stored earlier keep their values. Switches in unit files such as `PrivateTmp=yes` are no longer masked.
 
 ## [0.3.0] - 2026-12-21
 
