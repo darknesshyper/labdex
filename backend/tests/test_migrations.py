@@ -29,6 +29,7 @@ def _drop_later_tables(conn):
     tables that migrations after the baseline add."""
     conn.execute(text("DROP TABLE scansource"))
     conn.execute(text("DROP TABLE apitoken"))
+    conn.execute(text("DROP TABLE imagecheck"))
 
 
 def _version(engine):

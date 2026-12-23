@@ -17,6 +17,7 @@
 		{ href: '/changes/', key: 'nav.changes' },
 		{ href: '/runbooks/', key: 'nav.runbooks' },
 		{ href: '/security/', key: 'nav.security' },
+		{ href: '/updates/', key: 'nav.updates' },
 		{ href: '/sources/', key: 'nav.sources' }
 	];
 

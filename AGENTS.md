@@ -37,6 +37,7 @@ frontend/                SvelteKit (static adapter), Svelte 5, Tailwind 4, TypeS
   src/lib/api.ts         API types and calls (some generated into api-schema.d.ts)
   src/lib/i18n/messages/ en.json, de.json
   e2e/                   Playwright end-to-end tests against the demo backend
+install/                 Proxmox VE script, Unraid template, TrueNAS file; bundle.sh packs a release
 demo/homelab.yaml        demo data used with LABDEX_DEMO=1
 docs/                    releasing, translating, homelab test setup, images
 config.example.yaml      every source type with its options

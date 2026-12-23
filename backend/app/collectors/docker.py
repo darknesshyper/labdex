@@ -20,6 +20,8 @@ class DockerOptions(SourceOptions):
     )
     address: str | None = opt(None, placeholder="10.0.10.21")
     path_map: dict[str, str] | None = None
+    # Look for newer versions of the images in their registries (app/core/updates.py).
+    check_updates: bool = False
 
 
 class DockerCollector:
@@ -119,6 +121,8 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
         else:
             binds.append({"source": m.get("Source"), **entry})
 
+    # One image can have several: from two registries, or because its tag was pushed again.
+    digests = sorted((image or {}).get("RepoDigests") or [])
     cmd = config.get("Cmd")
     entrypoint = config.get("Entrypoint")
     nano_cpus = host_config.get("NanoCpus") or 0
@@ -134,6 +138,7 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
             "image": {
                 "reference": config.get("Image"),
                 "digest": ((image or {}).get("RepoDigests") or [None])[0],
+                **({"digests": digests} if len(digests) > 1 else {}),
                 "created": (image or {}).get("Created"),
             },
             "runtime": {

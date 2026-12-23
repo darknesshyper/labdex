@@ -77,6 +77,15 @@ class Finding(BaseModel):
     entity: Ref
 
 
+class ImageUpdate(BaseModel):
+    image: str
+    newer: str | None  # tag with the same major version
+    newer_major: str | None
+    rebuilt: bool  # the tag points to a newer build than the one that runs
+    checked_at: Timestamp | None
+    reason: str | None  # why the answer is missing or old
+
+
 class EntityDetail(BaseModel):
     entity: EntityOut
     impact: list[ImpactItem]
@@ -86,6 +95,7 @@ class EntityDetail(BaseModel):
     note: str
     changes: list[EntityChange]
     findings: list[Finding]
+    update: ImageUpdate | None  # None: not a container, or its image is not looked up
     has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 
 
@@ -310,6 +320,19 @@ class NetworkInfo(BaseModel):
     conflicts: list[IpConflict | PortConflict]
     incomplete: bool
     errors: list[str]
+
+
+# -- image updates ------------------------------------------------------------------------
+class ContainerUpdate(ImageUpdate):
+    entity: Ref
+    host: Ref | None
+
+
+class ImageUpdates(BaseModel):
+    enabled: bool  # for at least one source
+    checking: bool  # the registries are being asked right now
+    checked_at: Timestamp | None
+    containers: list[ContainerUpdate]
 
 
 # -- sources ----------------------------------------------------------------------------

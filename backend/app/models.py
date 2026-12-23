@@ -128,3 +128,19 @@ class ScanSource(SQLModel, table=True):
     error: str | None = None
     entities: int | None = None  # None for rows carried over from before this table existed
     seconds: float | None = None
+
+
+class ImageCheck(SQLModel, table=True):
+    """What the registry last said about an image that a container uses (issue #75).
+
+    Not part of the snapshots: a release of the image is no change in the homelab."""
+
+    # In full and with the digest that runs: docker.io/library/traefik:v3.2@sha256:... After
+    # an update the container has another one, so an old answer never applies to it.
+    image: str = Field(primary_key=True)
+    tried_at: datetime = Field(default_factory=now)
+    error: str | None = None  # why the last try failed; what follows is from an earlier one
+    checked_at: datetime | None = None
+    newer: str | None = None  # tag with the same major version
+    newer_major: str | None = None
+    digest: str | None = None  # what the image's own tag points to now

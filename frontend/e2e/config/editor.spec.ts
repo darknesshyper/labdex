@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,14 @@ const SECRET = 'e2e-made-up-app-password';
 test.describe.configure({ mode: 'serial' });
 
 test.describe('editing config.yaml on the sources page', () => {
+	test('the first start leads to the sources page', async ({ page }) => {
+		test.skip(existsSync(CONFIG), 'a retry finds the config from last time');
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Welcome to Labdex' })).toBeVisible();
+		await page.getByRole('link', { name: 'Go to Sources' }).click();
+		await expect(page.getByRole('button', { name: 'Add source' })).toBeVisible();
+	});
+
 	test('a new source is written to config.yaml', async ({ page }) => {
 		await page.goto('/sources/');
 		await expect(page.getByRole('button', { name: 'Add source' })).toBeVisible();

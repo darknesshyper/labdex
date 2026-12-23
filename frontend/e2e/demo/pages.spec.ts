@@ -25,6 +25,7 @@ const pages = [
 	{ nav: 'Changes', path: '/changes/', heading: 'Changes' },
 	{ nav: 'Runbooks', path: '/runbooks/', heading: 'Rebuild runbooks' },
 	{ nav: 'Security', path: '/security/', heading: 'Security hints' },
+	{ nav: 'Updates', path: '/updates/', heading: 'Image updates' },
 	{ nav: 'Sources', path: '/sources/', heading: 'Sources' },
 	{ nav: 'Help', path: '/help/', heading: 'Help' }
 ];
@@ -115,6 +116,7 @@ test.describe('every page', () => {
 			['/topology/', '**/api/topology'],
 			['/network/', '**/api/network'],
 			['/security/', '**/api/security'],
+			['/updates/', '**/api/updates'],
 			['/changes/', '**/api/scans**']
 		];
 		for (const [path, url] of failing) {

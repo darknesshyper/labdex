@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Labdex</Name>
+  <Repository>ghcr.io/darknesshyper/labdex:latest</Repository>
+  <Registry>https://github.com/darknesshyper/labdex/pkgs/container/labdex</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/darknesshyper/labdex/issues</Support>
+  <Project>https://github.com/darknesshyper/labdex</Project>
+  <Overview>Homelab documentation that writes itself. Labdex reads Proxmox, Docker, Linux hosts, reverse proxies and DNS servers, read-only, and shows an inventory, a topology, what changed and a rebuild runbook per host. After the first start, add your sources on the Sources page.</Overview>
+  <Category>Tools:Utilities Network:Management Status:Beta</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/darknesshyper/labdex/main/install/unraid/labdex.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/darknesshyper/labdex/main/frontend/static/icon-512.png</Icon>
+  <ExtraParams>--user=99:100</ExtraParams>
+  <Config Name="Web UI port" Target="8000" Default="8000" Mode="tcp" Description="Port of the web UI" Type="Port" Display="always" Required="true" Mask="false">8000</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/labdex" Mode="rw" Description="Database, config.yaml and SSH keys" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/labdex</Config>
+  <Config Name="Password" Target="LABDEX_PASSWORD" Default="" Mode="" Description="Choose a password for the web UI" Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Login" Target="LABDEX_AUTH" Default="password|none|proxy" Mode="" Description="password: one password for the web UI. none: no login, only for a trusted network. proxy: a reverse proxy does the login, see the README." Type="Variable" Display="advanced" Required="true" Mask="false">password</Config>
+</Container>
