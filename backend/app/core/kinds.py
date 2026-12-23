@@ -23,6 +23,7 @@ class Kind(StrEnum):
     DOMAIN = "domain"  # reverse proxy route
     DNS_RECORD = "dns_record"
     DHCP_LEASE = "dhcp_lease"
+    DNS_SERVER = "dns_server"  # AdGuard Home or Pi-hole itself, one per source
 
 
 class Rel(StrEnum):

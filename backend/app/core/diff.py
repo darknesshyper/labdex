@@ -8,9 +8,25 @@ from typing import Any
 # Keys that identify an item in a list of objects, so items can be compared one by one.
 ITEM_KEYS = ("path", "name", "target", "url", "port")
 
+# Readings that move on their own, such as how full a storage is or when a blocklist was last
+# updated. They are stored and shown, but are not a change of the homelab. `total_gb` is one of
+# them: on ZFS the size of a storage is used plus free space, which moves whenever anything else
+# on the pool grows.
+VOLATILE_KEYS = frozenset({"used_gb", "total_gb", "rules_count", "updated_on"})
+
+
+def _stable(value: Any, row: bool = False) -> Any:
+    """The value without volatile readings, at any depth. They only occur in rows, the objects of
+    a list: the same key elsewhere is a setting, such as an environment variable."""
+    if isinstance(value, dict):
+        return {k: _stable(v) for k, v in value.items() if not (row and k in VOLATILE_KEYS)}
+    if isinstance(value, list):
+        return [_stable(v, row=True) for v in value]
+    return value
+
 
 def attributes_hash(attributes: dict[str, Any]) -> str:
-    payload = json.dumps(attributes, sort_keys=True, default=str)
+    payload = json.dumps(_stable(attributes), sort_keys=True, default=str)
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -54,6 +70,7 @@ def diff_attributes(
     Nested objects are followed; lists of objects with an identifying key (path, name, ...)
     are compared item by item (`files[/srv/a/compose.yaml].content`); other lists get
     `added`/`removed`, multi-line strings a unified diff in `lines`."""
+    old, new = _stable(old), _stable(new)
     changed: dict[str, dict[str, Any]] = {}
     for key in sorted(old.keys() | new.keys()):
         a, b = old.get(key), new.get(key)

@@ -120,13 +120,17 @@ def init_db() -> None:
     if _engine is None:
         check_data_dir(settings.data_dir)
     with get_engine().begin() as connection:
-        tables = set(inspect(connection).get_table_names())
-        cfg = alembic_config(connection)
-        if tables and "alembic_version" not in tables:
-            log.info("Database has no migration history yet; adopting it as the baseline")
-            _adopt_unversioned(connection)
-            command.stamp(cfg, BASELINE)
-        command.upgrade(cfg, "head")
+        migrate(connection)
+
+
+def migrate(connection: Connection) -> None:
+    tables = set(inspect(connection).get_table_names())
+    cfg = alembic_config(connection)
+    if tables and "alembic_version" not in tables:
+        log.info("Database has no migration history yet; adopting it as the baseline")
+        _adopt_unversioned(connection)
+        command.stamp(cfg, BASELINE)
+    command.upgrade(cfg, "head")
 
 
 def get_session() -> Iterator[Session]:

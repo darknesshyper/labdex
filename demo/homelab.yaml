@@ -1,6 +1,27 @@
 # A fictional homelab for screenshots, the public demo and UI development.
 entities:
-  - {kind: node, id: pve1, attributes: {status: online, cpus: 8, memory_bytes: 34359738368}}
+  - kind: node
+    id: pve1
+    attributes:
+      status: online
+      cpus: 8
+      memory_bytes: 34359738368
+      node_storage:
+        storages:
+          - {name: local, kind: dir, location: /var/lib/vz, content: "backup, iso, vztmpl", shared: false, active: true, used_gb: 21.4, total_gb: 93.9}
+          - {name: local-lvm, kind: lvmthin, location: pve/data, content: "images, rootdir", shared: false, active: true, used_gb: 142.7, total_gb: 337.9}
+          - {name: pbs, kind: pbs, location: "10.0.10.61:homelab", content: backup, shared: true, active: true, used_gb: 611.0, total_gb: 1829.0}
+          - {name: tank, kind: zfspool, location: tank, content: "images, rootdir", shared: false, active: true, used_gb: 1204.5, total_gb: 3596.0}
+        zfs_pools:
+          - {name: tank, status: ONLINE, size_gb: 3712.0, used_gb: 1204.5}
+        disks:
+          - {device: /dev/nvme0n1, model: Example NVMe 500GB, serial: DEMO-NVME-0001, kind: nvme, size_gb: 465.8, used_for: LVM}
+          - {device: /dev/sda, model: Example HDD 4TB, serial: DEMO-HDD-0001, kind: hdd, size_gb: 3726.0, used_for: ZFS}
+          - {device: /dev/sdb, model: Example HDD 4TB, serial: DEMO-HDD-0002, kind: hdd, size_gb: 3726.0, used_for: ZFS}
+      node_network:
+        interfaces:
+          - {name: vmbr0, kind: bridge, addresses: [10.0.10.5/24], gateway: 10.0.10.1, attached_to: enp3s0, vlan: null, vlan_aware: true, bond_mode: null, comment: Trunk to the main switch}
+          - {name: vmbr0.20, kind: vlan, addresses: [10.0.20.5/24], gateway: null, attached_to: vmbr0, vlan: "20", vlan_aware: false, bond_mode: null, comment: Storage network}
   - kind: vm
     id: "101"
     name: docker-01
@@ -159,6 +180,8 @@ entities:
       address: 10.0.10.2
       os: Debian GNU/Linux 12 (bookworm)
       kernel: 6.8.12-4-pve
+      cpus: 1
+      memory_bytes: 536870912
       listening_ports:
         - {address: 0.0.0.0, port: 22, process: null}
         - {address: 0.0.0.0, port: 53, process: AdGuardHome}
@@ -218,8 +241,35 @@ entities:
         router: nas@file
         entry_points: [websecure]
         upstreams: [{url: "http://10.0.10.60:5000", host: 10.0.10.60, port: 5000}]
-      tls: {https: true, certificate: nas.home.example, provider: letsencrypt, expires_on: "2027-02-14T09:12:00Z"}
+      tls: {https: true, certificate: nas.home.example, issuer: Example Home CA, names: [nas.home.example], covers_domain: true, expires_on: "2099-02-14T09:12:00Z"}
   # Local DNS and DHCP from AdGuard Home
+  - kind: dns_server
+    id: adguard-dns
+    attributes:
+      product: AdGuard Home
+      address: 10.0.10.2
+      filters:
+        active: true
+        block_lists:
+          - {name: AdGuard DNS filter, url: "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt", active: true, rules_count: 58214, updated_on: "2026-12-01T04:00:00Z"}
+          - {name: Example smart TV list, url: "https://lists.example.com/smart-tv.txt", active: false, rules_count: 0, updated_on: null}
+        allow_lists: []
+        custom_rules: |
+          ! Shop links in newsletters
+          @@||click.example.com^
+          ||telemetry.example.net^
+          ||ads.example.org^$client=10.0.10.143
+      dns_settings:
+        protection_enabled: true
+        upstream_dns: ["https://dns10.quad9.net/dns-query", "[/lan/]10.0.10.1"]
+        upstream_mode: load_balance
+        bootstrap_dns: [9.9.9.10]
+        dnssec_enabled: true
+        blocking_mode: default
+        cache_size: 4194304
+      dns_clients:
+        clients:
+          - {name: macbook, ids: [10.0.10.143], own_settings: true, filtering: true, parental: false, safe_browsing: true, own_blocked_services: false, blocked_services: [], upstreams: [], tags: [device_laptop]}
   - {kind: dns_record, id: docker-01.lan, attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.21]}}}
   - {kind: dns_record, id: adguard.lan, attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.2]}}}
   - {kind: dns_record, id: "*.home.example", attributes: {dns: {server: adguard_home, types: [A], answers: [10.0.10.21]}}}
@@ -227,6 +277,7 @@ entities:
   - {kind: dhcp_lease, id: "bc:24:11:5e:0a:21", name: docker-01, attributes: {dhcp: {server: adguard_home, ip: 10.0.10.21, mac: "bc:24:11:5e:0a:21", hostname: docker-01, static: true, expires: null}}}
   - {kind: dhcp_lease, id: "3c:22:fb:91:4d:07", name: macbook, attributes: {dhcp: {server: adguard_home, ip: 10.0.10.143, mac: "3c:22:fb:91:4d:07", hostname: macbook, static: false, expires: "2026-12-02T08:00:00Z"}}}
 relations:
+  - {from: adguard-dns, to: "102", type: runs_on}
   - {from: adguard, from_kind: linux_host, to: "102", type: runs_on}
   - {from: adguard/AdGuardHome.service, to: adguard, to_kind: linux_host, type: runs_on}
   - {from: adguard/ssh.service, to: adguard, to_kind: linux_host, type: runs_on}

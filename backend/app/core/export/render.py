@@ -17,13 +17,13 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import settings
+from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables
 from app.core.handbook import build_handbook
-from app.core.impact import dependents
-from app.core.inventory import Inventory, latest_scan
+from app.core.inventory import Inventory, Link, latest_scan
 from app.core.network import network_overview
 from app.core.runbook import export_runbooks
-from app.models import Entity, Note, Relation
+from app.models import Entity, Note
 
 KIND_TITLES = {
     "node": "Proxmox nodes",
@@ -37,6 +37,7 @@ KIND_TITLES = {
     "domain": "Domains",
     "dns_record": "DNS records",
     "dhcp_lease": "DHCP leases",
+    "dns_server": "DNS servers",
 }
 RELATION_TEXT = {
     "runs_on": "runs on",
@@ -89,7 +90,7 @@ def _table(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-_HEADINGS = {"docs": "Documentation"}
+_HEADINGS = {"docs": "Documentation", "dns_settings": "DNS settings", "dns_clients": "DNS clients"}
 
 
 def _section(name: str, value: Any) -> str:
@@ -110,6 +111,9 @@ def _section(name: str, value: Any) -> str:
             return title + "\n\n".join(blocks)
         return title + _table(value)
     if isinstance(value, dict):
+        # Rules are read line by line, so they get a block of their own.
+        rules = value.get("custom_rules")
+        value = {k: v for k, v in value.items() if k != "custom_rules"}
         nested = {
             k: v
             for k, v in value.items()
@@ -118,6 +122,8 @@ def _section(name: str, value: Any) -> str:
         rows = "\n".join(f"| {k} | {_cell(v)} |" for k, v in value.items() if k not in nested)
         parts = [f"| Key | Value |\n|---|---|\n{rows}"] if rows else []
         parts += [f"**{k}**\n\n{_table(v)}" for k, v in nested.items()]
+        if rules:
+            parts.append(f"**custom_rules**\n\n{_fence(rules)}")
         return title + "\n\n".join(parts)
     return title + _cell(value)
 
@@ -150,9 +156,8 @@ def build_export(session: Session) -> dict[str, str]:
         taken.add(path)
         paths[e.id] = path
 
-    edge_list = [(r.from_id, r.to_id, r.type) for r in relations]
-    outgoing: dict[int, list[Relation]] = defaultdict(list)
-    incoming: dict[int, list[Relation]] = defaultdict(list)
+    outgoing: dict[int, list[Link]] = defaultdict(list)
+    incoming: dict[int, list[Link]] = defaultdict(list)
     for r in relations:
         outgoing[r.from_id].append(r)
         incoming[r.to_id].append(r)
@@ -182,7 +187,7 @@ def build_export(session: Session) -> dict[str, str]:
         ]
         if rel_lines:
             lines += ["", "## Relations", "", *sorted(rel_lines)]
-        affected = dependents(edge_list, e.id)
+        affected = inv.dependents(e.id)
         if affected:
             lines += ["", "## If this goes down", "", "These stop working or lose a part:", ""]
             lines += [
@@ -331,6 +336,16 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
                 else:
                     lines += ["", f"> `{f.get('path')}` was not readable: {f.get('error')}"]
             lines += ["", _fence(step["command"], "sh")]
+    for server in book.get("dns_servers") or []:
+        lines += ["", f"## Restore DNS server {server['name']}", ""]
+        lines += [f"Enter these again in {server['product'] or 'the DNS server'}:"]
+        for table in server["tables"]:
+            title = TABLE_TITLES.get(table["key"], table["key"])
+            lines += ["", f"### {title}", "", _table(table["rows"])]
+        if server["custom_rules"]:
+            lines += ["", "### Custom rules", "", _fence(server["custom_rules"])]
+        if note := unreadable_note(server):
+            lines += ["", f"> {note}"]
     if book["routes"]:
         lines += ["", "## Reverse proxy routes", ""]
         lines += [_table(book["routes"])]

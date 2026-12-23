@@ -10,9 +10,11 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
+from app.api.backup_routes import router as backup_router
 from app.api.config_routes import router as config_router
 from app.api.hook_routes import check_hook_token
 from app.api.hook_routes import router as hook_router
+from app.api.metrics_routes import router as metrics_router
 from app.api.routes import router
 from app.auth import AuthMiddleware, startup_warnings
 from app.auth import router as auth_router
@@ -95,7 +97,9 @@ app.include_router(auth_router)
 app.include_router(tokens_router)
 app.include_router(config_router)
 app.include_router(hook_router)
+app.include_router(backup_router)
 app.include_router(router)
+app.include_router(metrics_router)  # before the UI, which answers every other path
 
 static_dir = settings.static_dir or Path(__file__).resolve().parents[2] / "frontend" / "build"
 if static_dir.is_dir():

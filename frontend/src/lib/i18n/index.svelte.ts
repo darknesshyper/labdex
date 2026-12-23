@@ -4,15 +4,17 @@
  */
 import en from "./messages/en.json";
 import de from "./messages/de.json";
+import it from "./messages/it.json";
 
 type Messages = { [key: string]: string | Messages };
 
 export const languages = [
   { code: "en", name: "English" },
   { code: "de", name: "Deutsch" },
+  { code: "it", name: "Italiano" },
 ] as const;
 
-const catalogs: Record<string, Messages> = { en, de };
+const catalogs: Record<string, Messages> = { en, de, it };
 const STORAGE_KEY = "labdex.locale";
 
 // Storage can be blocked (privacy settings, sandboxed frames); the UI must still load.

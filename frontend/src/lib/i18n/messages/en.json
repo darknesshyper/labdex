@@ -1,5 +1,6 @@
 {
   "nav": {
+    "skip_to_content": "Skip to content",
     "inventory": "Inventory",
     "topology": "Topology",
     "changes": "Changes",
@@ -54,6 +55,7 @@
     "notes": "Notes",
     "save": "Save",
     "saved": "Saved",
+    "save_error": "Could not save the note. Your text is still here. Try again.",
     "history": "History",
     "history_scan": "Scan {id} · {date}",
     "show_more": "Show all {count} lines",
@@ -67,8 +69,16 @@
   },
   "topology": {
     "title": "Topology",
+    "keyboard": "Press Enter to open this entry. Press Space to select it, then use the arrow keys to move it.",
     "route": "Route",
-    "legend": "Legend"
+    "legend": "Legend",
+    "download": "Download as",
+    "download_failed": "The image could not be created. Try the SVG file.",
+    "format": {
+      "svg": "SVG",
+      "png": "PNG",
+      "drawio": "draw.io"
+    }
   },
   "value": {
     "yes": "yes",
@@ -95,7 +105,12 @@
     "tls": "TLS",
     "dns": "DNS",
     "dhcp": "DHCP",
-    "docs": "Documentation"
+    "docs": "Documentation",
+    "node_storage": "Storage",
+    "node_network": "Network",
+    "filters": "Filters",
+    "dns_settings": "DNS settings",
+    "dns_clients": "DNS clients"
   },
   "field": {
     "reference": "Image",
@@ -162,7 +177,7 @@
     "matched": "Matched to",
     "https": "HTTPS",
     "certificate": "Certificate",
-    "provider": "Issuer",
+    "provider": "Certificate provider",
     "expires_on": "Expires",
     "forced": "HTTPS forced",
     "active": "Active",
@@ -176,7 +191,57 @@
     "static": "Static",
     "expires": "Expires",
     "owner": "Owner",
-    "docs": "Docs"
+    "docs": "Docs",
+    "issuer": "Issuer",
+    "names": "Valid for",
+    "covers_domain": "Covers this domain",
+    "check": "Certificate check",
+    "locations": "Storage locations",
+    "bridges": "Bridges",
+    "storages": "Storages",
+    "zfs_pools": "ZFS pools",
+    "disks": "Disks",
+    "interfaces": "Interfaces",
+    "unreadable": "Not readable",
+    "location": "Location",
+    "content": "Content",
+    "shared": "Shared",
+    "used_gb": "Used (GB)",
+    "total_gb": "Total (GB)",
+    "size_gb": "Size (GB)",
+    "device": "Device",
+    "model": "Model",
+    "serial": "Serial number",
+    "used_for": "Used for",
+    "addresses": "Addresses",
+    "gateway": "Gateway",
+    "vlan": "VLAN",
+    "vlan_aware": "VLAN aware",
+    "bond_mode": "Bond mode",
+    "comment": "Comment",
+    "kind": "Type",
+    "attached_to": "Attached to",
+    "product": "Product",
+    "block_lists": "Blocklists",
+    "allow_lists": "Allowlists",
+    "custom_rules": "Custom rules",
+    "rules_count": "Rules",
+    "updated_on": "Last updated",
+    "domains": "Allowed and denied domains",
+    "groups": "Groups",
+    "action": "Action",
+    "clients": "Clients",
+    "ids": "Addresses and IDs",
+    "own_settings": "Own settings",
+    "filtering": "Filtering",
+    "parental": "Parental control",
+    "safe_browsing": "Safe browsing",
+    "own_blocked_services": "Own blocked services",
+    "blocked_services": "Blocked services",
+    "tags": "Tags",
+    "dns_settings": "DNS settings",
+    "key": "Setting",
+    "value": "Value"
   },
   "kind": {
     "node": "Proxmox nodes",
@@ -189,7 +254,8 @@
     "compose_project": "Compose projects",
     "linux_host": "Linux hosts",
     "dns_record": "DNS records",
-    "dhcp_lease": "DHCP leases"
+    "dhcp_lease": "DHCP leases",
+    "dns_server": "DNS servers"
   },
   "relation": {
     "runs_on": {
@@ -308,7 +374,13 @@
     "guest_backups_unknown": "Labdex could not read the backup jobs from Proxmox (the token needs Sys.Audit).",
     "not_found": "Runbook not found",
     "not_found_text": "There is no runbook for this entry. Runbooks exist for hosts, VMs and LXCs in the latest scan.",
-    "to_list": "All runbooks"
+    "to_list": "All runbooks",
+    "needs_unreadable": "Labdex could not read this from the node: {parts}",
+    "guest_needs_storage": "Storage it needs on the node",
+    "guest_needs_bridges": "Bridges it needs on the node",
+    "dns_title": "Restore DNS server {name}",
+    "dns_intro": "Enter these again in {product}:",
+    "dns_unreadable": "Labdex could not read: {parts}"
   },
   "security": {
     "title": "Security hints",
@@ -327,7 +399,9 @@
       "proxy_bypass": "Port {ports} is published on all interfaces although a proxy route exists: it can be reached without the proxy.",
       "unpinned_image": "Image {image} has no version tag: a rebuild can pull something else.",
       "old_image": "Image built on {date}, more than a year ago.",
-      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host."
+      "sensitive_mount": "Host folder {source} mounted read-write at {target}: the container can change it on the host.",
+      "certificate_expired": "The certificate expired on {date}: browsers refuse the page.",
+      "certificate_expires": "The certificate expires on {date}: check whether its renewal works."
     },
     "load_failed": "Could not load security hints: {error}"
   },
@@ -366,24 +440,25 @@
         "title": "What each page shows",
         "items": {
           "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
-          "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom.",
+          "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom. Use Tab to focus a box and Enter to open its entry.",
           "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
           "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces or images without a version.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
-          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it."
+          "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it.",
+          "9": "Topology as a file: “Download as” in the topology saves the diagram as SVG or PNG for a wiki or slides, or as a draw.io file to edit further. Boxes you moved stay where you put them."
         }
       },
       "sources": {
         "title": "Supported sources",
         "items": {
-          "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent.",
+          "0": "Proxmox VE: an API token with the PVEAuditor role. VM addresses come from the QEMU guest agent. A node also shows its storages, ZFS pools, disks, bridges and VLANs.",
           "1": "Docker: the Docker API through a read-only socket proxy. Compose files are read if you mount them.",
           "2": "Linux hosts: SSH with a key. Labdex reads running systemd services and their unit files, listening ports and manually installed packages.",
-          "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs.",
-          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases."
+          "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs. For HTTPS domains Labdex also reads who issued the certificate and when it expires, and warns 14 days before.",
+          "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases, blocklists, own rules and upstream servers."
         }
       },
       "secrets": {
@@ -401,7 +476,8 @@
           "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
           "2": "Language and light or dark mode are switched in the header and remembered in your browser.",
           "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml.",
-          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page."
+          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page.",
+          "5": "Backup: at the bottom of the Sources page you download everything Labdex stores as one file and restore it later, also on a new server."
         }
       }
     },
@@ -548,14 +624,16 @@
       "sudo_ss": "Match ports to root services (needs the sudoers rule)",
       "username": "User name",
       "password": "Password",
-      "email": "E-mail"
+      "email": "E-mail",
+      "check_certificates": "Read the certificates of the domains"
     },
     "help": {
       "address": "Lets Labdex link this host to its Proxmox VM or LXC.",
       "path_map": "Host folder with Compose files and where it is mounted read-only in the Labdex container. Only for the host Labdex runs on. Set from here, the folder in the container must be under /hostfs.",
       "key_file": "Private key inside the container. Create one in “How to set this up”.",
       "verify_ssl": "Turn off for self-signed certificates on your LAN.",
-      "trust_on_first_use": "Off refuses hosts whose key is not in data/ssh/known_hosts yet."
+      "trust_on_first_use": "Off refuses hosts whose key is not in data/ssh/known_hosts yet.",
+      "check_certificates": "Labdex starts a TLS connection to every active HTTPS domain on port 443 to see who issued its certificate and when it expires. Wildcard domains are not checked."
     },
     "setup": {
       "proxmox": "On a Proxmox node, create a read-only user and API token. Use the secret from the last command as token secret.",
@@ -597,6 +675,11 @@
   "load": {
     "failed": "Could not load the data: {error}"
   },
+  "tls_check": {
+    "unreachable": "Not reachable from Labdex on port 443",
+    "handshake_failed": "TLS handshake failed",
+    "unreadable": "Certificate not readable"
+  },
   "tokens": {
     "title": "API tokens",
     "intro": "Let scripts and tools such as Home Assistant read Labdex without a login. A token can only read, never change anything, and does not see the settings in config.yaml.",
@@ -613,5 +696,16 @@
     "revoke_name": "Revoke {name}",
     "revoke_confirm": "Really revoke?",
     "env": "One more token is set with LABDEX_API_TOKEN."
+  },
+  "backup": {
+    "title": "Backup",
+    "intro": "A ZIP file with everything Labdex stores: notes, runbook tasks and the scan history. It has no API tokens and no SSH keys. If you may edit config.yaml, a copy with masked passwords and tokens is included.",
+    "download": "Download backup",
+    "choose": "Restore a backup",
+    "warning": "This replaces all notes, tasks and scans in Labdex with those from the backup. config.yaml and the API tokens stay as they are.",
+    "confirm": "Replace everything",
+    "restoring": "Restoring…",
+    "done": "Backup restored. Scans: {scans}, notes: {notes}. The previous database is kept as {path}.",
+    "no_restore": "To restore a backup here, set up a login or LABDEX_CONFIG_EDIT=true."
   }
 }
