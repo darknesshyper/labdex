@@ -1,5 +1,6 @@
 {
   "nav": {
+    "skip_to_content": "Skip to content",
     "inventory": "Inventory",
     "topology": "Topology",
     "changes": "Changes",

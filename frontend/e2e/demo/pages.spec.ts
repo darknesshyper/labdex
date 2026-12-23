@@ -1,5 +1,24 @@
 import { expect, test } from '../fixtures';
 
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`keyboard users can skip the header in ${colorScheme} mode`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		await page.goto('/');
+		const skip = page.getByRole('link', { name: 'Skip to content' });
+		await expect(skip).toBeAttached();
+		await page.keyboard.press('Tab');
+		await expect(skip).toBeFocused();
+		await expect(skip).toBeInViewport();
+		await expect(skip).toHaveCSS('clip', 'auto');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('main')).toBeFocused();
+		// The sticky header must not cover the top of the page after the jump.
+		const header = (await page.getByRole('banner').boundingBox())!;
+		const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+		expect(heading.y).toBeGreaterThanOrEqual(header.y + header.height);
+	});
+}
+
 const pages = [
 	{ nav: 'Topology', path: '/topology/', heading: 'Topology' },
 	{ nav: 'Network', path: '/network/', heading: 'Network' },
