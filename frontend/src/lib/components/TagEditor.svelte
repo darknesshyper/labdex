@@ -50,7 +50,7 @@
 				<li class={chip}>
 					<a href="/?tag={encodeURIComponent(tag)}" class="truncate py-1 pl-2.5 hover:underline">{tag}</a>
 					<button
-						class="px-2 py-1 text-muted hover:text-fg"
+						class="min-h-6 min-w-6 px-2 text-muted hover:text-fg"
 						aria-label={t('tags.remove', { tag })}
 						disabled={saving}
 						onclick={() => save(own.filter((o) => o !== tag))}>×</button

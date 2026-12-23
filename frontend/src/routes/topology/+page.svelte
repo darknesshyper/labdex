@@ -112,6 +112,9 @@
 	<LoadError error={topology.error} />
 {:else}
 	<TagFilter tags={uniqueTags(drawable.map((n) => n.tags))} hint={t('tags.topology_hint')} />
+	{#if selected.length && topology.data && !kinds.length}
+		<p class="mb-3 text-sm text-muted">{t('tags.no_match')}</p>
+	{/if}
 	{#if kinds.length}
 		<ul class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label={t('topology.legend')}>
 			{#each kinds as kind (kind)}

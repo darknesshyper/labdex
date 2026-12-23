@@ -67,6 +67,11 @@ test.describe('tags', () => {
 		await expect(page.getByRole('link', { name: 'immich-server, Containers' })).toBeVisible();
 	});
 
+	test('the topology says when no entry has all of the selected tags', async ({ page }) => {
+		await page.goto('/topology/?tag=media&tag=no-such-tag');
+		await expect(page.getByText('Nothing has all of the selected tags.')).toBeVisible();
+	});
+
 	test('the network page shows only the ports of tagged entries', async ({ page }) => {
 		await page.goto('/network/');
 		await expect(page.getByRole('link', { name: 'traefik' }).first()).toBeVisible();
