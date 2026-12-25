@@ -5,7 +5,10 @@ from sqlmodel import Session, select
 
 from app import db
 from app.core.export import build_export
+from app.core.export.render import _cell
+from app.core.export.write import write_export
 from app.core.inventory import Inventory
+from app.core.network import network_overview
 from app.core.runbook import build_runbook, export_runbooks
 from app.models import Device, Entity, ManualRelation, Note, Scan, ScanSource
 
@@ -69,6 +72,11 @@ def test_changing_and_deleting_a_device(client):
         for table in (Device, ManualRelation, Note):
             assert session.exec(select(table)).all() == []
         assert session.get(Entity, node) is not None
+    assert (
+        client.put(f"/api/entities/{device['id']}/note", json={"markdown": "x"}).status_code == 404
+    )
+    # An old tab must not reach a newer device through the id of a deleted one.
+    assert _create(client)["id"] != device["id"]
 
 
 def test_relations(client):
@@ -87,6 +95,9 @@ def test_relations(client):
     assert _relate(client, node, ups).status_code == 404
 
     other = _create(client, name="router")["id"]
+    gone = _create(client, name="old")["id"]
+    assert client.delete(f"/api/devices/{gone}").status_code == 200
+    assert _relate(client, switch, gone).status_code == 404
     path = f"/relations/{out[0]['id']}"
     assert client.delete(f"/api/devices/{other}{path}").status_code == 404
     assert client.delete(f"/api/devices/{switch}{path}").json()["relations"] == []
@@ -102,6 +113,7 @@ def test_relations(client):
         {"links": ["javascript:alert(1)"]},
         {"links": ["http://"]},
         {"links": ["http://a b"]},
+        {"links": ["https://admin:pass/word@10.0.10.9/"]},
     ],
 )
 def test_invalid_input_is_refused(client, changes):
@@ -114,6 +126,18 @@ def test_secrets_in_links_are_masked(client):
     assert "hunter2" not in str(device) and "********" in device["links"][0]
     # Saving the form again keeps them as they are.
     assert _create(client, links=device["links"])["links"] == device["links"]
+
+
+def test_a_link_keeps_its_port_whatever_the_host_is_called(client):
+    links = ["https://auth.example:8443/", "http://key-vault.lan:80/a?b=1", "http://[fd00::1]:80/"]
+    assert _create(client, links=links)["links"] == links
+    masked = _create(client, links=["https://auth.example:8443/?token=hunter2"])["links"]
+    assert masked == ["https://auth.example:8443/?token=********"]
+
+
+def test_a_name_is_one_line(client):
+    assert _create(client, name=" ups\r rack\n1 ")["name"] == "ups rack 1"
+    assert _cell("ups\rrack\r\n1") == "ups rack 1"
 
 
 def test_search_topology_csv_and_network(client):
@@ -172,11 +196,12 @@ def test_a_device_on_a_host_belongs_to_its_runbook_only_as_affected(client):
     assert book["devices"] == []
 
 
-def _scanned(session, status="ok", failed=()):
+def _scanned(session, status="ok", failed=(), read=()):
     scan = Scan(status=status)
     session.add(scan)
     session.flush()
     session.add_all([ScanSource(scan_id=scan.id, source=s, status="failed") for s in failed])
+    session.add_all([ScanSource(scan_id=scan.id, source=s, status="ok") for s in read])
     session.commit()
     return scan
 
@@ -200,16 +225,74 @@ def test_a_relation_to_a_removed_entry_is_hidden_until_it_is_back(client):
     assert [d["entity"]["name"] for d in detail["impact"]] == ["old-node"]
 
 
+def test_an_entry_removed_before_its_source_failed_stays_hidden(client):
+    ups = _create(client)["id"]
+    with Session(db.get_engine()) as session:
+        seen = _scanned(session, read=["pve"]).id
+        ids = []
+        for name, last_seen in (("removed", seen), ("unreachable", seen + 1)):
+            entity = Entity(
+                source="pve", kind="node", external_id=name, name=name, last_seen_scan=last_seen
+            )
+            session.add(entity)
+            session.commit()
+            ids.append(entity.id)
+        assert _scanned(session, read=["pve"]).id == seen + 1
+        _scanned(session, "partial", failed=["pve"])
+    for i in ids:
+        _relate(client, ups, i)
+    detail = client.get(f"/api/entities/{ups}").json()
+    assert [r["entity"]["name"] for r in detail["related"]] == ["unreachable"]
+
+
+def test_a_kept_runbook_has_the_devices_of_today(client):
+    old = _create(client, name="ups-old")["id"]
+    with Session(db.get_engine()) as session:
+        inv = Inventory(session)
+        vm = next(e for e in inv.hosts() if e.kind == "vm" and inv.targets(e.id, "runs_on"))
+        vm_id, source, node = vm.id, vm.source, inv.targets(vm.id, "runs_on")[0]
+    _relate(client, old, node)
+    assert client.post("/api/scans").json()["status"] == "ok"
+    with Session(db.get_engine()) as session:
+        _scanned(session, "partial", failed=[source])
+
+    def kept():
+        with Session(db.get_engine()) as session:
+            book = next(b for b in export_runbooks(session) if b["host"]["id"] == vm_id)
+        assert book["kept_from"] and book["steps"]
+        return book
+
+    assert [d["name"] for d in kept()["devices"]] == ["ups-old"]
+    client.delete(f"/api/devices/{old}")
+    new = _create(client, name="ups-new")["id"]
+    _relate(client, new, node)
+    app = _create(client, name="controller", device_type="other")["id"]
+    _relate(client, app, vm_id, rel="runs_on", direction="out")
+    book = kept()
+    assert [d["name"] for d in book["devices"]] == ["ups-new"]
+    assert {"controller", "immich-server"} <= {d["name"] for d in book["impact"]}
+
+
+def test_a_deleted_device_leaves_the_export_even_after_a_partial_scan(tmp_path):
+    write_export({"device/ups.md": "x", "vm/a.md": "x"}, tmp_path)
+    write_export({"README.md": "x"}, tmp_path, remove_stale=False)
+    assert not (tmp_path / "device/ups.md").exists()
+    assert (tmp_path / "vm/a.md").exists()
+
+
 def test_devices_work_before_the_first_scan(session):
     entity = Entity(source="manual", kind="device", external_id="a", name="router")
     session.add(entity)
     session.flush()
-    session.add(Device(entity_id=entity.id, device_type="router"))
+    session.add(Device(entity_id=entity.id, device_type="router", ips=["10.0.10.1"]))
     session.commit()
     inv = Inventory(session)
     assert [e.name for e in inv.by_kind_and_name()] == ["router"]
     assert inv.attrs(entity.id)["device_type"] == "router"
     assert build_export(session) == {}
+    network = network_overview(session)
+    assert [a["ip"] for a in network["addresses"]] == ["10.0.10.1"]
+    assert (network["incomplete"], network["errors"]) == (False, [])
 
 
 def test_runbook_without_devices_is_unchanged(client):

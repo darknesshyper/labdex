@@ -81,7 +81,7 @@
     "ips": "IP-Adressen",
     "ips_hint": "Eine pro Zeile.",
     "links": "Links",
-    "links_hint": "Einer pro Zeile, zum Beispiel die Weboberfläche des Geräts oder seine Anleitung.",
+    "links_hint": "Einer pro Zeile, zum Beispiel die Weboberfläche des Geräts oder seine Anleitung. Passwörter und Tokens gehören nicht hinein.",
     "create": "Hinzufügen und verbinden",
     "save": "Speichern",
     "cancel": "Abbrechen",
@@ -97,6 +97,7 @@
     "entry": "Eintrag",
     "choose": "Auswählen…",
     "connect": "Verbinden",
+    "refresh_failed": "Die Verbindung wurde geändert, aber diese Seite ließ sich nicht aktualisieren. Lade sie neu.",
     "remove": "Verbindung zu {name} entfernen",
     "type": {
       "router": "Router",

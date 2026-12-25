@@ -83,7 +83,11 @@ class Device(SQLModel, table=True):
 class ManualRelation(SQLModel, table=True):
     """A relation entered by hand; at least one end is a device. Belongs to no scan."""
 
-    __table_args__ = (UniqueConstraint("from_id", "to_id", "type"),)
+    # An id is never used twice, so an old tab cannot remove a newer connection.
+    __table_args__ = (
+        UniqueConstraint("from_id", "to_id", "type"),
+        {"sqlite_autoincrement": True},
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     from_id: int = Field(foreign_key="entity.id", index=True)

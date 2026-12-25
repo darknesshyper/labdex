@@ -5,7 +5,7 @@
 	import { KIND_ORDER } from '#lib/kinds.js';
 
 	/** What a device entered by hand supplies or needs (issue #98). */
-	let { id, onchange }: { id: number; onchange: () => void } = $props();
+	let { id, onchange }: { id: number; onchange: () => Promise<void> } = $props();
 
 	// The most common ones first: a UPS or switch supplies something.
 	const RELATIONS: Pick<DeviceRelationDraft, 'type' | 'direction'>[] = [
@@ -52,7 +52,8 @@
 		try {
 			device = await action();
 			entry = null;
-			onchange();
+			// Busy until the page shows this change, so that two never overtake each other.
+			await onchange().catch(() => (error = t('device.refresh_failed')));
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {

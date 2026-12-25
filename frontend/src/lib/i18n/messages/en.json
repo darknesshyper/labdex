@@ -81,7 +81,7 @@
     "ips": "IP addresses",
     "ips_hint": "One per line.",
     "links": "Links",
-    "links_hint": "One per line, for example the device's web page or its manual.",
+    "links_hint": "One per line, for example the device's web page or its manual. Leave out passwords and tokens.",
     "create": "Add and connect",
     "save": "Save",
     "cancel": "Cancel",
@@ -97,6 +97,7 @@
     "entry": "Entry",
     "choose": "Choose…",
     "connect": "Connect",
+    "refresh_failed": "The connection was changed, but this page could not be updated. Reload it.",
     "remove": "Remove connection to {name}",
     "type": {
       "router": "Router",

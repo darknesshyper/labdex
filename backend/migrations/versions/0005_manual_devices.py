@@ -37,6 +37,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["to_id"], ["entity.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("from_id", "to_id", "type"),
+        sqlite_autoincrement=True,
     )
     op.create_index("ix_manualrelation_from_id", "manualrelation", ["from_id"])
     op.create_index("ix_manualrelation_to_id", "manualrelation", ["to_id"])

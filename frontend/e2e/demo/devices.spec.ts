@@ -2,6 +2,14 @@ import { expect, test } from '../fixtures';
 
 // The tests of this server share its database: the test removes the device it adds.
 test.describe('devices entered by hand', () => {
+	// Also after a failed attempt: a retry must not find the device from last time.
+	test.afterEach(async ({ request }) => {
+		const devices = await (await request.get('/api/entities?kind=device')).json();
+		for (const { id } of devices) {
+			await request.delete(`/api/devices/${id}`, { headers: { 'X-Labdex-CSRF': '1' } });
+		}
+	});
+
 	test('a UPS shows the node on it, also in the runbook, and can be deleted', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('link', { name: 'Add device' }).click();
@@ -54,6 +62,40 @@ test.describe('devices entered by hand', () => {
 		await expect(page.getByRole('heading', { name: 'Inventory', level: 1 })).toBeVisible();
 		await expect(page.getByRole('link', { name: /^immich-server/ })).toBeVisible();
 		await expect(page.getByRole('link', { name: /^ups-rack/ })).toHaveCount(0);
+	});
+
+	test('leaving the form while it saves is not undone by the answer', async ({ page }) => {
+		await page.goto('/device/');
+		await page.getByLabel('Name', { exact: true }).fill('late-switch');
+		let answer = () => {};
+		const held = new Promise<void>((resolve) => (answer = resolve));
+		await page.route('**/api/devices', async (route) => {
+			await held;
+			await route.continue();
+		});
+		await page.getByRole('button', { name: 'Add and connect' }).click();
+		await page.getByRole('link', { name: 'Runbooks', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Rebuild runbooks', level: 1 })).toBeVisible();
+		const saved = page.waitForResponse('**/api/devices');
+		answer();
+		await (await saved).finished();
+		await page.waitForTimeout(300);
+		await expect(page).toHaveURL(/\/runbooks\/$/);
+	});
+
+	test('a page that cannot be updated after connecting says so', async ({ page, request }) => {
+		const { id } = await (
+			await request.post('/api/devices', {
+				headers: { 'X-Labdex-CSRF': '1' },
+				data: { name: 'switch-1', device_type: 'switch' }
+			})
+		).json();
+		await page.goto(`/entity/?id=${id}`);
+		await page.getByRole('combobox', { name: 'Entry' }).selectOption('pve1');
+		await page.route(`**/api/entities/${id}`, (route) => route.abort());
+		await page.getByRole('button', { name: 'Connect', exact: true }).click();
+		await expect(page.getByRole('alert')).toContainText('this page could not be updated');
+		await expect(page.getByRole('button', { name: 'Remove connection to pve1' })).toBeVisible();
 	});
 
 	test('an unknown device says so', async ({ page }) => {

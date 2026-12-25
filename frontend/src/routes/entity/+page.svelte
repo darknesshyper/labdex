@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { api, type EntityDetail, type FieldDiff } from '#lib/api.js';
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
@@ -33,41 +33,44 @@
 	let saveFailed = $state(false);
 	let saving = $state(false);
 
+	// Another entry, not the same one read again: that keeps the note and a save in progress.
+	const shown = $derived(detail?.entity.id);
+	let visit = 0;
 	$effect(() => {
-		note = detail?.note ?? '';
+		void shown;
+		note = untrack(() => detail?.note ?? '');
 		saved = false;
 		saveFailed = false;
 		saving = false;
+		return () => {
+			visit += 1; // answers for this entry come too late from here on
+		};
 	});
 
 	async function save() {
-		const entry = detail;
+		const current = visit;
 		saved = false;
 		saveFailed = false;
 		saving = true;
 		try {
 			await api.saveNote(id, note);
-			if (entry !== detail) return;
+			if (current !== visit) return;
 			saved = true;
 			setTimeout(() => (saved = false), 1500);
 		} catch {
-			if (entry === detail) saveFailed = true;
+			if (current === visit) saveFailed = true;
 		} finally {
-			if (entry === detail) saving = false;
+			if (current === visit) saving = false;
 		}
 	}
 
 	const isDevice = $derived(detail?.entity.kind === 'device');
 
-	/** Reads the entry again after its connections changed, without losing an unsaved note. */
+	/** Reads the entry again after its connections changed. */
 	async function refresh() {
-		const entry = detail;
-		const fresh = await api.entity(id).catch(() => null);
-		if (!fresh || entry !== detail) return;
-		const draft = note;
-		entity.data = fresh;
-		await tick(); // the effect above puts the stored note back first
-		note = draft;
+		const current = visit;
+		const fresh = await api.entity(id);
+		if (current === visit) entity.data = fresh;
 	}
 
 	const isObject = (v: unknown): v is Row =>
@@ -289,7 +292,9 @@
 			{/if}
 			{#if isDevice}
 				{#key detail.entity.id}
-					<DeviceConnections id={detail.entity.id} onchange={refresh} />
+					{#key detail.entity.id}
+						<DeviceConnections id={detail.entity.id} onchange={refresh} />
+					{/key}
 				{/key}
 			{:else if detail.related.length}
 				<section class="card">

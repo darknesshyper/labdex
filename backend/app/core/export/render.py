@@ -73,7 +73,7 @@ def _cell(value: Any) -> str:
         text = json.dumps(value, ensure_ascii=False, sort_keys=True)
     else:
         text = str(value)
-    return text.replace("|", "\\|").replace("\n", " ")
+    return re.sub(r"\r\n?|\n", " ", text.replace("|", "\\|"))
 
 
 def _fence(content: str, lang: str = "") -> str:

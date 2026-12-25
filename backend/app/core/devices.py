@@ -9,15 +9,16 @@ from __future__ import annotations
 
 import ipaddress
 import uuid
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any
 from urllib.parse import urlsplit
 
-from sqlalchemy import Row, delete, or_
+from sqlalchemy import Row, delete, or_, update
 from sqlmodel import Session, SQLModel, select
 
 from app.core.kinds import Kind, Rel
-from app.core.masking import mask_text
+from app.core.masking import mask_url
 from app.models import Device, Entity, ManualRelation, now
 
 SOURCE = "manual"
@@ -40,6 +41,10 @@ class DeviceError(ValueError):
     """The input cannot be stored. The message says why."""
 
 
+class EntryGone(LookupError):
+    """One end of a new connection does not exist (any more)."""
+
+
 def check_ip(value: str) -> str:
     try:
         return str(ipaddress.ip_address(value.strip().strip("[]")))
@@ -53,11 +58,12 @@ def check_link(value: str) -> str:
     try:
         parts = urlsplit(text)
         valid = parts.scheme in ("http", "https") and bool(parts.hostname)
+        parts.port  # noqa: B018 - raises for anything but a number, such as part of a password
     except ValueError:
         valid = False
     if not valid or any(c.isspace() for c in text):
         raise ValueError("A link must start with http:// or https://")
-    return mask_text(text)
+    return mask_url(text)
 
 
 def device_attributes(device: Device) -> dict[str, Any]:
@@ -68,6 +74,18 @@ def device_attributes(device: Device) -> dict[str, Any]:
 def all_devices(session: Session) -> list[tuple[Entity, dict[str, Any]]]:
     rows = session.exec(select(Entity, Device).join(Device, Device.entity_id == Entity.id))
     return [(entity, device_attributes(device)) for entity, device in rows]
+
+
+def existing(session: Session, ids: Iterable[int]) -> set[int]:
+    """Which of these entities exist. A deleted device leaves an empty entity behind."""
+    return set(
+        session.exec(
+            select(Entity.id).where(
+                Entity.id.in_(ids),
+                or_(Entity.kind != Kind.DEVICE.value, Entity.id.in_(select(Device.entity_id))),
+            )
+        )
+    )
 
 
 def manual_links(session: Session) -> list[Row[tuple[int, int, str]]]:
@@ -110,15 +128,15 @@ def save_device(
 
 def delete_device(session: Session, device: Device) -> None:
     """Remove the device with everything that hangs on it: its note, its relations and whatever
-    else points to its entity. SQLite can give the id to the next entity, which must not inherit
-    any of it."""
+    else points to its entity. The entity itself stays, without a name: SQLite would give its id
+    to the next one, and a device page still open in an old tab would then change that one."""
     entity_id = device.entity_id
     session.expunge(device)
     for table in SQLModel.metadata.sorted_tables:
         columns = [fk.parent for fk in table.foreign_keys if fk.column.table.name == "entity"]
         if columns:
             session.exec(delete(table).where(or_(*(c == entity_id for c in columns))))
-    session.exec(delete(Entity).where(Entity.id == entity_id))
+    session.exec(update(Entity).where(Entity.id == entity_id).values(name=""))
     session.commit()
 
 
@@ -133,6 +151,12 @@ def add_relation(session: Session, from_id: int, to_id: int, rel: Rel) -> None:
     if session.exec(same).first():
         raise DeviceError("This connection exists already")
     session.add(ManualRelation(from_id=from_id, to_id=to_id, type=rel.value))
+    # From here on no other request can write: an end that exists now cannot be deleted before
+    # the commit, and deleting it afterwards removes this row too.
+    session.flush()
+    if len(existing(session, (from_id, to_id))) < 2:
+        session.rollback()
+        raise EntryGone("Entity not found")
     session.commit()
 
 

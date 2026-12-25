@@ -13,6 +13,7 @@ from app.api import schemas
 from app.config import ConfigError, NotifyConfig, settings
 from app.core.compare import compare_scans
 from app.core.compose import service_blocks
+from app.core.devices import existing
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
 from app.core.inventory import (
@@ -76,9 +77,9 @@ def search_entities(session: SessionDep, q: str = "", limit: int = 50) -> list[d
 
 @router.get("/entities/{entity_id}", response_model=schemas.EntityDetail)
 def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
-    entity = session.get(Entity, entity_id)
-    if not entity:
+    if not existing(session, [entity_id]):
         raise HTTPException(404, "Entity not found")
+    entity = session.get(Entity, entity_id)
     note = session.get(Note, entity_id)
     changes = [
         {**c.model_dump(), "scan_started_at": started}
@@ -431,7 +432,7 @@ class NoteIn(BaseModel):
 
 @router.put("/entities/{entity_id}/note")
 def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
-    if not session.get(Entity, entity_id):
+    if not existing(session, [entity_id]):
         raise HTTPException(404, "Entity not found")
     note = session.get(Note, entity_id) or Note(entity_id=entity_id)
     note.markdown = body.markdown

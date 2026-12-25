@@ -13,6 +13,7 @@ from app.api.routes import MAX_ID, EntityId, SessionDep
 from app.core.devices import (
     DeviceError,
     DeviceType,
+    EntryGone,
     add_relation,
     check_ip,
     check_link,
@@ -26,7 +27,16 @@ from app.models import Device, Entity, ManualRelation
 
 router = APIRouter(prefix="/api/devices")
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+def _one_line(value: str) -> str:
+    return " ".join(value.split())
+
+
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    AfterValidator(_one_line),
+]
 Ip = Annotated[str, Field(max_length=100), AfterValidator(check_ip)]
 Link = Annotated[str, Field(max_length=1000), AfterValidator(check_link)]
 
@@ -91,11 +101,11 @@ def create_relation(
     entity_id: EntityId, body: DeviceRelationIn, session: SessionDep
 ) -> dict[str, Any]:
     device = _device(session, entity_id)
-    if session.get(Entity, body.entity_id) is None:
-        raise HTTPException(404, "Entity not found")
     ends = (entity_id, body.entity_id)
     try:
         add_relation(session, *(ends if body.direction == "out" else ends[::-1]), Rel(body.type))
+    except EntryGone as exc:
+        raise HTTPException(404, str(exc)) from None
     except DeviceError as exc:
         raise HTTPException(422, str(exc)) from None
     return _out(session, device)

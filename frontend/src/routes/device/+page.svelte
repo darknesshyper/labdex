@@ -41,6 +41,15 @@
 		confirmDelete = false;
 	});
 
+	// Whoever left this form, or opened another device in it, is not sent anywhere any more.
+	let visit = 0;
+	$effect(() => {
+		void id;
+		return () => {
+			visit += 1;
+		};
+	});
+
 	const lines = (text: string) =>
 		text
 			.split('\n')
@@ -48,12 +57,14 @@
 			.filter(Boolean);
 
 	async function run(action: () => Promise<string>) {
+		const current = visit;
 		busy = true;
 		error = '';
 		try {
-			await goto(await action());
+			const next = await action();
+			if (current === visit) await goto(next);
 		} catch (e) {
-			error = (e as Error).message;
+			if (current === visit) error = (e as Error).message;
 		} finally {
 			busy = false;
 		}

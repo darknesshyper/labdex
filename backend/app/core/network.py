@@ -220,13 +220,12 @@ def build_network(
 
 def network_overview(session: Session, scan: Scan | None = None) -> dict[str, Any]:
     """The network of `scan`, or of the latest finished scan. A scan that could not read
-    every source says so: missing sources can hide conflicts."""
+    every source says so: missing sources can hide conflicts. Before the first scan it has the
+    devices entered by hand."""
     inv = Inventory(session, scan)
     scan = inv.scan
-    if scan is None:
-        return {"addresses": [], "ports": [], "conflicts": [], "incomplete": False, "errors": []}
     relations = [(r.from_id, r.to_id, r.type) for r in inv.relations]
     return build_network(inv.entities, inv.attributes, relations) | {
-        "incomplete": scan.status != "ok",
-        "errors": list(scan.errors or []),
+        "incomplete": bool(scan and scan.status != "ok"),
+        "errors": list(scan.errors or []) if scan else [],
     }

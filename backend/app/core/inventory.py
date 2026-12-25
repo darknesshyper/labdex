@@ -15,10 +15,10 @@ from sqlalchemy import Row
 from sqlmodel import Session, select
 
 from app.core.backups import GuestBackups, guest_backups
-from app.core.devices import all_devices, device_attributes, manual_links
+from app.core.devices import all_devices, device_attributes, existing, manual_links
 from app.core.impact import Edges, dependents_in, impact_edges
 from app.core.kinds import GUEST_KINDS, Kind, Rel
-from app.core.source_results import failed_sources
+from app.core.source_results import failed_sources, last_reads
 from app.models import Device, Entity, EntitySnapshot, Relation, Scan
 
 HOST_KINDS = (*GUEST_KINDS, Kind.DOCKER_HOST, Kind.LINUX_HOST)
@@ -70,11 +70,15 @@ def relations_in(session: Session, scan: Scan | None) -> list[Link]:
     if not manual:
         return found
     ends = {i for link in manual for i in link[:2]}
+    # An entry of a source that failed counts as long as the source had it when it was last
+    # read; one that was already gone then stays hidden.
     failed = failed_sources(session, scan)
+    read = last_reads(session, failed, scan_id)
     known = {
         e.id
-        for e in session.exec(select(Entity).where(Entity.id.in_(ends)))
-        if e.kind == Kind.DEVICE or e.source in failed
+        for e in session.exec(select(Entity).where(Entity.id.in_(existing(session, ends))))
+        if e.kind == Kind.DEVICE
+        or (e.source in failed and (e.last_seen_scan or 0) >= read.get(e.source, 0))
     }
     known.update(
         session.exec(

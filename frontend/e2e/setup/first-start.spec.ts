@@ -8,6 +8,23 @@ test.describe('first start without a configuration', () => {
 		await expect(page.getByRole('link', { name: 'Setup guide in the README' })).toBeVisible();
 	});
 
+	test('a device can be added before anything else, and the setup help stays', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('link', { name: 'Add device' }).click();
+		await page.getByLabel('Name', { exact: true }).fill('router-1');
+		await page.getByRole('button', { name: 'Add and connect' }).click();
+		await expect(page.getByRole('heading', { name: 'router-1', level: 1 })).toBeVisible();
+		await page.goto('/');
+		await expect(page.getByRole('link', { name: /^router-1/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Welcome to Labdex' })).toBeVisible();
+
+		await page.getByRole('link', { name: /^router-1/ }).click();
+		await page.getByRole('link', { name: 'Edit device' }).click();
+		await page.getByRole('button', { name: 'Delete device' }).click();
+		await page.getByRole('button', { name: 'Really delete' }).click();
+		await expect(page.getByRole('link', { name: /^router-1/ })).toHaveCount(0);
+	});
+
 	test('the other pages stay usable while empty', async ({ page }) => {
 		await page.goto('/sources/');
 		await expect(page.getByText(/^No sources configured\./)).toBeVisible();

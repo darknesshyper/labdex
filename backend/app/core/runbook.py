@@ -16,6 +16,7 @@ import re
 import shlex
 from collections import defaultdict
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -29,7 +30,7 @@ from app.core.kinds import Kind, Rel
 from app.core.masking import MASK, mask_text
 from app.core.node import guest_needs, keep_needs
 from app.core.source_results import failed_sources
-from app.models import Entity, RunbookSnapshot, RunbookTask
+from app.models import Entity, RunbookSnapshot, RunbookTask, Scan
 
 # Bind sources that are part of the OS or Docker itself, not user data.
 SYSTEM_DIRS = ("/var/run", "/run", "/proc", "/sys", "/dev")
@@ -109,6 +110,19 @@ def _needed_devices(inv: Inventory, members: set[int]) -> list[dict[str, Any]]:
                         }
                     )
     return devices
+
+
+def _affected(inv: Inventory, host_id: int) -> list[dict[str, Any]]:
+    """Everything that is down while the host is rebuilt (#87)."""
+    return [
+        {
+            "id": d["id"],
+            "name": inv.entities[d["id"]].name,
+            "kind": inv.entities[d["id"]].kind,
+            "depth": d["depth"],
+        }
+        for d in inv.dependents(host_id)
+    ]
 
 
 def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> dict[str, Any]:
@@ -382,16 +396,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         "backup": backup,
         "routes": routes,
         "tasks": tasks,
-        # Everything that is down while this host is rebuilt (#87).
-        "impact": [
-            {
-                "id": d["id"],
-                "name": inv.entities[d["id"]].name,
-                "kind": inv.entities[d["id"]].kind,
-                "depth": d["depth"],
-            }
-            for d in inv.dependents(host.id)
-        ],
+        "impact": _affected(inv, host.id),
     }
 
 
@@ -480,9 +485,21 @@ def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[
     books: list[dict[str, Any]] = []
     present: set[int] = set()
 
+    @cache
+    def as_of(scan_id: int) -> Inventory | None:
+        scan = session.get(Scan, scan_id)
+        return Inventory(session, scan) if scan else None
+
     def use_kept(snap: RunbookSnapshot) -> None:
         book = dict(snap.book)
         book["tasks"] = _refresh_tasks(book, stored_tasks(session, snap.host_id))
+        # Devices are entered by hand and change without a scan: today's ones, connected to what
+        # that scan saw.
+        then = as_of(snap.scan_id)
+        if then and snap.host_id in then.entities:
+            members = {e.id for e in then.subtree(snap.host_id)}
+            book["devices"] = _needed_devices(then, members)
+            book["impact"] = _affected(then, snap.host_id)
         age = now - _aware(snap.scan_started_at)
         book["incomplete"] = False
         book["kept_from"] = {
