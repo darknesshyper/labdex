@@ -175,6 +175,7 @@
     "type": "Proxy",
     "router": "Router",
     "entry_points": "Entrypoints",
+    "middlewares": "Middlewares",
     "upstreams": "Upstreams",
     "url": "URL",
     "host": "Host",
