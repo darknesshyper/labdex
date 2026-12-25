@@ -27,6 +27,7 @@ from app.core.guest import create_command, has_active_backup
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
 from app.core.node import guest_needs, keep_needs
+from app.core.notes import RunbookNotes
 from app.core.source_results import failed_sources
 from app.models import Entity, RunbookSnapshot, RunbookTask
 
@@ -514,6 +515,11 @@ def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[
             use_kept(snap)
         elif inv.scan.status == "ok" and write:
             session.delete(snap)  # gone in a complete scan: it was removed
+    # Onto copies, after the kept runbooks: notes are not part of what a scan saw.
+    notes = RunbookNotes(session, inv)
+    books = [
+        notes.add(b, kept[b["host"]["id"]].members if b.get("kept_from") else None) for b in books
+    ]
     if write:
         session.commit()
     return sorted(books, key=lambda b: (b["host"]["name"].lower(), b["host"]["kind"]))

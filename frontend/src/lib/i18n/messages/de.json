@@ -415,7 +415,11 @@
     "pbs_incomplete": "Labdex konnte nicht alle Backups lesen oder einem Gast zuordnen, die Liste kann also unvollständig sein.",
     "pbs_count": "{count} vorhanden",
     "pbs_keeps": "Aufbewahrung: {rule}",
-    "pbs_encrypted": "verschlüsselt"
+    "pbs_encrypted": "verschlüsselt",
+    "emergency": "Notfallinformationen",
+    "emergency_hint": "Was kein Scan weiß: wo der Passwortmanager liegt, wen man anruft, wie man an den Router kommt. Steht im Notfallhandbuch ganz vorn und ist Teil des Markdown-Exports. Keine Passwörter hier eintragen.",
+    "emergency_error": "Der Text konnte nicht gespeichert werden. Versuche es erneut.",
+    "notes": "Notizen"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -517,7 +521,7 @@
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
-          "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
+          "3": "Runbooks: eine Wiederaufbau-Anleitung pro Host, mit deinen Notizen, dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfallhandbuch fasst alle in einer HTML-Datei für offline zusammen, nach deinen Notfallinformationen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",

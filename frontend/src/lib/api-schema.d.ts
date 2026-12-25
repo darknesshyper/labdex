@@ -272,6 +272,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emergency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Emergency */
+        get: operations["get_emergency_api_emergency_get"];
+        /**
+         * Save Emergency
+         * @description The free page of the emergency handbook.
+         */
+        put: operations["save_emergency_api_emergency_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entities": {
         parameters: {
             query?: never;
@@ -921,6 +942,11 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** EmergencyNotes */
+        EmergencyNotes: {
+            /** Markdown */
+            markdown: string;
+        };
         /**
          * Entity
          * @description A stable node across scans, identified by source + kind + external_id.
@@ -1444,6 +1470,11 @@ export interface components {
             machine: {
                 [key: string]: unknown;
             };
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["RunbookNote"][];
             /** Packages */
             packages: string[];
             /** Routes */
@@ -1465,6 +1496,17 @@ export interface components {
             id: number;
             /** Kind */
             kind: string;
+            /** Name */
+            name: string;
+        };
+        /** RunbookNote */
+        RunbookNote: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Markdown */
+            markdown: string;
             /** Name */
             name: string;
         };
@@ -2171,6 +2213,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_emergency_api_emergency_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyNotes"];
+                };
+            };
+        };
+    };
+    save_emergency_api_emergency_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyNotes"];
                 };
             };
             /** @description Validation Error */

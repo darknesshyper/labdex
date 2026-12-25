@@ -367,7 +367,11 @@
     "guest_needs_bridges": "Bridge necessari sul nodo",
     "dns_title": "Ripristina il server DNS {name}",
     "dns_intro": "Inserisci di nuovo questi dati in {product}:",
-    "dns_unreadable": "Labdex non è riuscito a leggere: {parts}"
+    "dns_unreadable": "Labdex non è riuscito a leggere: {parts}",
+    "emergency": "Informazioni di emergenza",
+    "emergency_hint": "Ciò che nessuna scansione sa: dove si trova il gestore di password, chi chiamare, come raggiungere il router. Compare per primo nel manuale di emergenza e fa parte dell'esportazione Markdown. Non scrivere password qui.",
+    "emergency_error": "Impossibile salvare il testo. Riprova.",
+    "notes": "Note"
   },
   "security": {
     "title": "Avvisi di sicurezza",
@@ -427,7 +431,7 @@
           "0": "Inventario: tutto ciò che Labdex ha trovato, raggruppato per tipo. Fai clic su una voce per vederne dettagli, relazioni, cronologia e le tue note.",
           "1": "Topologia: come sono collegati host, VM, container, domini e proxy. Trascina per spostarti, scorri per ingrandire o ridurre.",
           "2": "Modifiche: cosa è cambiato tra due scansioni, con la possibilità di scegliere una scansione precedente da confrontare (ad es. prima di un aggiornamento), e l'intervallo di scansione.",
-          "3": "Runbook: una guida alla ricostruzione per ogni host, con ciò di cui eseguire il backup e una lista di controllo da spuntare. Il manuale di emergenza li riunisce tutti in un unico file HTML per l'uso offline.",
+          "3": "Runbook: una guida di ricostruzione per host, con le tue note, cosa salvare e una lista di controllo da spuntare. Il manuale di emergenza li riunisce in un unico file HTML da usare offline, dopo le tue informazioni di emergenza.",
           "4": "Sicurezza: avvisi su container privilegiati, porte aperte su tutte le interfacce o immagini senza versione, ad esempio.",
           "5": "Esporta: uno ZIP con pagine Markdown e diagrammi Mermaid, pronto per un repository Git o una wiki.",
           "6": "Fonti: ogni fonte con il risultato dell'ultima scansione e un test di connessione. Se è configurato un accesso, qui puoi anche aggiungere, modificare ed eliminare le fonti e impostare l'esportazione; Labdex scrive le modifiche in config.yaml.",

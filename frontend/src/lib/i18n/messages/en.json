@@ -415,7 +415,11 @@
     "pbs_incomplete": "Labdex could not read every backup or tell which guest it belongs to, so this list may be incomplete.",
     "pbs_count": "{count} kept",
     "pbs_keeps": "retention: {rule}",
-    "pbs_encrypted": "encrypted"
+    "pbs_encrypted": "encrypted",
+    "emergency": "Emergency information",
+    "emergency_hint": "What no scan knows: where the password manager is, whom to call, how to reach the router. It comes first in the emergency handbook and is part of the Markdown export. Do not write passwords here.",
+    "emergency_error": "The text could not be saved. Try again.",
+    "notes": "Notes"
   },
   "security": {
     "title": "Security hints",
@@ -517,7 +521,7 @@
           "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom. Use Tab to focus a box and Enter to open its entry.",
           "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
-          "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
+          "3": "Runbooks: one rebuild guide per host, with your notes, what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use, after your emergency information.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",

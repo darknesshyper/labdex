@@ -261,6 +261,12 @@ export const api = {
     request<SearchHit[]>(`/search?q=${encodeURIComponent(q)}`),
   scan: () =>
     request<{ id: number; status: string }>("/scans", { method: "POST" }),
+  emergency: () => request<{ markdown: string }>("/emergency"),
+  saveEmergency: (markdown: string) =>
+    request<{ markdown: string }>("/emergency", {
+      method: "PUT",
+      body: JSON.stringify({ markdown }),
+    }),
   runbooks: () => request<RunbookSummary[]>("/runbooks"),
   runbook: (id: number) => request<Runbook>(`/runbooks/${id}`),
   saveTask: (
