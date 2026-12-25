@@ -39,6 +39,9 @@
 						>{t('runbook.open_tasks', { count: b.open_tasks })}</span
 					>
 				</p>
+				{#if b.kept}
+					<p class="mt-1 text-sm text-amber-700 dark:text-amber-400">{t('runbook.kept_short')}</p>
+				{/if}
 			</a>
 		</li>
 	{/each}

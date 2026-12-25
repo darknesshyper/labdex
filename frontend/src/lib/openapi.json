@@ -1332,6 +1332,37 @@
         "title": "IpConflict",
         "type": "object"
       },
+      "KeptFrom": {
+        "properties": {
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "integer"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "started_at",
+          "failed",
+          "stale"
+        ],
+        "title": "KeptFrom",
+        "type": "object"
+      },
       "LoginIn": {
         "properties": {
           "password": {
@@ -1917,6 +1948,16 @@
             "title": "Incomplete",
             "type": "boolean"
           },
+          "kept_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeptFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "machine": {
             "additionalProperties": true,
             "title": "Machine",
@@ -2027,6 +2068,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "kept": {
+            "title": "Kept",
+            "type": "boolean"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -2049,7 +2094,8 @@
           "kind",
           "name",
           "open_tasks",
-          "steps"
+          "steps",
+          "kept"
         ],
         "title": "RunbookSummary",
         "type": "object"

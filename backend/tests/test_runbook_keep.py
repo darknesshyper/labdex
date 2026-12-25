@@ -3,8 +3,9 @@
 from datetime import UTC, datetime, timedelta
 
 import yaml
-from sqlmodel import select
+from sqlmodel import Session, select
 
+from app import db
 from app.config import SourceConfig
 from app.core.export import build_export, handbook_file
 from app.core.runbook import refresh_runbook_snapshots
@@ -164,6 +165,17 @@ def test_host_on_a_missing_guest_is_not_doubled(session):
     assert "Kept from" in files["runbook/vm1.md"]
 
 
+def test_runbook_list_does_not_double_a_host_on_a_missing_guest(client):
+    vm = ("pve", "vm", "vm1")
+    docker = [("dk", "docker_host", "vm1-docker"), ("dk", "container", "app")]
+    with Session(db.get_engine()) as session:
+        _scan(session, "ok", [], [vm, *docker], [("vm1-docker", "vm1"), ("app", "vm1-docker")])
+        assert [b["name"] for b in client.get("/api/runbooks").json()] == ["vm1"]
+        _scan(session, "partial", ["pve: down"], docker, [("app", "vm1-docker")])
+    books = client.get("/api/runbooks").json()
+    assert [(b["name"], b["kept"]) for b in books] == [("vm1", True)]
+
+
 def test_snapshot_without_members_still_exports(tmp_path, session):
     # A snapshot row from an adopted database may have no members (NULL).
     b = _source(tmp_path, "dockerb", ["app-b"])
@@ -255,3 +267,28 @@ def test_dns_settings_survive_a_scan_that_could_not_read_them(tmp_path, session)
     for _ in range(2):
         for page in scan(unreadable=["filters"]):
             assert "||ads.example.org^" in page and "Shown from an earlier scan" in page
+
+
+def test_runbook_pages_show_the_kept_runbook_of_an_unreachable_host(tmp_path, client):
+    a = _source(tmp_path, "dockera", ["app-a"])
+    b = _source(tmp_path, "dockerb", ["app-b"])
+    with Session(db.get_engine()) as session:
+        run_scan(session, [a, b])
+        hosts = {r["name"]: r for r in client.get("/api/runbooks").json()}
+        assert not hosts["dockerb"]["kept"]
+        run_scan(session, [a, _broken("dockerb")])
+
+    hosts = {r["name"]: r for r in client.get("/api/runbooks").json()}
+    assert not hosts["dockera"]["kept"]
+    assert hosts["dockerb"]["kept"]
+    url = f"/api/runbooks/{hosts['dockerb']['id']}"
+    book = client.get(url).json()
+    assert book["kept_from"]["failed"] == ["dockerb"]
+    assert not book["kept_from"]["stale"]
+    # Its tasks can still be ticked off and added.
+    book = client.put(f"{url}/tasks", json={"text": "Call the provider"}).json()
+    assert "Call the provider" in [t["text"] for t in book["tasks"]]
+
+    with Session(db.get_engine()) as session:
+        run_scan(session, [a])  # taken out of the config: now it is really gone
+    assert client.get(url).status_code == 404
