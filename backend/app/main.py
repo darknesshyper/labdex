@@ -12,6 +12,7 @@ from sqlmodel import Session
 
 from app.api.backup_routes import router as backup_router
 from app.api.config_routes import router as config_router
+from app.api.device_routes import router as device_router
 from app.api.hook_routes import check_hook_token
 from app.api.hook_routes import router as hook_router
 from app.api.metrics_routes import router as metrics_router
@@ -98,6 +99,7 @@ app.include_router(tokens_router)
 app.include_router(config_router)
 app.include_router(hook_router)
 app.include_router(backup_router)
+app.include_router(device_router)
 app.include_router(router)
 app.include_router(metrics_router)  # before the UI, which answers every other path
 

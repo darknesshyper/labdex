@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type APIRequestContext } from '@playwright/test';
 
 /**
  * `test` for all specs: fails a test when the page logs an uncaught error or an API call
@@ -18,5 +18,13 @@ export const test = base.extend<{ pageErrors: string[] }>({
 		{ auto: true }
 	]
 });
+
+/** For `afterEach`: removes every device entered by hand. */
+export async function removeDevices({ request }: { request: APIRequestContext }) {
+	const devices = await (await request.get('/api/entities?kind=device')).json();
+	for (const { id } of devices) {
+		await request.delete(`/api/devices/${id}`, { headers: { 'X-Labdex-CSRF': '1' } });
+	}
+}
 
 export { expect };

@@ -67,6 +67,34 @@ class Note(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=now)
 
 
+class Device(SQLModel, table=True):
+    """A device without an API, entered by hand (issue #98): router, switch, UPS, ...
+
+    Its entity has kind "device" and no snapshots. A scan never touches it; it is added to
+    whatever the latest scan saw (app/core/inventory.py)."""
+
+    entity_id: int = Field(foreign_key="entity.id", primary_key=True)
+    device_type: str  # a DeviceType from app/core/devices.py
+    ips: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    links: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    updated_at: datetime = Field(default_factory=now)
+
+
+class ManualRelation(SQLModel, table=True):
+    """A relation entered by hand; at least one end is a device. Belongs to no scan."""
+
+    # An id is never used twice, so an old tab cannot remove a newer connection.
+    __table_args__ = (
+        UniqueConstraint("from_id", "to_id", "type"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    from_id: int = Field(foreign_key="entity.id", index=True)
+    to_id: int = Field(foreign_key="entity.id", index=True)
+    type: str  # a Rel from app/core/kinds.py
+
+
 class RunbookTask(SQLModel, table=True):
     """State of one open task in a host's rebuild runbook. Survives every scan.
 

@@ -152,6 +152,17 @@ def mask_text(text: str) -> str:
     return mask_url_credentials(text)
 
 
+_URL_HOST = re.compile(r"[a-z][a-z0-9+.-]*://[^/?#]*", re.IGNORECASE)
+
+
+def mask_url(url: str) -> str:
+    """For a value that is one URL: the port in `https://auth.example:8443/` is not the value of
+    a secret called `auth.example`."""
+    host = _URL_HOST.match(url)
+    end = host.end() if host else 0
+    return mask_url_credentials(url[:end]) + mask_text(url[end:])
+
+
 def mask_argv(args: list[Any] | str | None) -> list[Any] | str | None:
     """A command as a list of arguments (`["redis-server", "--requirepass", "pw"]`): each
     argument is masked as text, and the argument after a secret-looking option is masked too."""

@@ -1,5 +1,5 @@
-"""Search across the latest scan: names, every attribute (incl. Compose and unit files) and
-notes (issue #64).
+"""Search across the latest scan and the devices entered by hand: names, every attribute (incl.
+Compose and unit files) and notes (issue #64).
 
 A homelab has hundreds of entities, not millions, so this walks the latest snapshots in
 memory instead of keeping a full-text index in step with every scan. Secret values are masked
@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.devices import all_devices
 from app.core.masking import MASK, SECRET_PATTERN, mask_text
 from app.models import Entity, EntitySnapshot, Note
 
@@ -52,13 +53,17 @@ def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -
     """Entities whose name, attributes or note contain every word of the query."""
     # Whole words only: cutting a long query by characters would drop or shorten words.
     terms = [t for t in query.lower().split() if t and len(t) <= MAX_TERM][:MAX_TERMS]
-    if not terms or scan_id is None:
+    if not terms:
         return []
-    rows = session.exec(
-        select(Entity, EntitySnapshot.attributes)
-        .join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
-        .where(EntitySnapshot.scan_id == scan_id)
-    ).all()
+    rows = [
+        tuple(row)
+        for row in session.exec(
+            select(Entity, EntitySnapshot.attributes)
+            .join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
+            .where(EntitySnapshot.scan_id == scan_id)
+        )
+    ]
+    rows += all_devices(session)
     notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown}
 
     def may_match(path: str, text: str) -> bool:

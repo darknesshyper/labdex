@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Add devices without an API by hand, such as a router, switch or UPS, and connect them to what they supply. They survive every scan and appear in the inventory, topology, network overview, export, runbooks and under "If this goes down" (#98).
 - Traefik domains list their middlewares (names only), so forward auth, IP allow lists and rate limits are visible on the domain page and in the export (#184).
 - Proxmox Backup Server as a source: last backup, verification and retention per VM and LXC, the restore command in the runbook, and hints for missing, old or failed backups (#60).
 - The inventory page offers the whole inventory as a CSV download for a spreadsheet (#182).

@@ -272,6 +272,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Device */
+        post: operations["create_device_api_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Device */
+        get: operations["get_device_api_devices__entity_id__get"];
+        /** Update Device */
+        put: operations["update_device_api_devices__entity_id__put"];
+        post?: never;
+        /**
+         * Remove Device
+         * @description Delete the device with its note and connections.
+         */
+        delete: operations["remove_device_api_devices__entity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{entity_id}/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Relation */
+        post: operations["create_relation_api_devices__entity_id__relations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{entity_id}/relations/{relation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Relation */
+        delete: operations["remove_relation_api_devices__entity_id__relations__relation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entities": {
         parameters: {
             query?: never;
@@ -891,6 +964,73 @@ export interface components {
             /** Rebuilt */
             rebuilt: boolean;
         };
+        /** DeviceIn */
+        DeviceIn: {
+            device_type: components["schemas"]["DeviceType"];
+            /**
+             * Ips
+             * @default []
+             */
+            ips: string[];
+            /**
+             * Links
+             * @default []
+             */
+            links: string[];
+            /** Name */
+            name: string;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Device Type */
+            device_type: string;
+            /** Id */
+            id: number;
+            /** Ips */
+            ips: string[];
+            /** Links */
+            links: string[];
+            /** Name */
+            name: string;
+            /** Relations */
+            relations: components["schemas"]["DeviceRelation"][];
+        };
+        /** DeviceRelation */
+        DeviceRelation: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            entity: components["schemas"]["Ref"];
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+        };
+        /**
+         * DeviceRelationIn
+         * @description `out`: the device needs the entry; `in`: the entry needs the device.
+         */
+        DeviceRelationIn: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Entity Id */
+            entity_id: number;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "runs_on" | "depends_on" | "connected_to";
+        };
+        /**
+         * DeviceType
+         * @enum {string}
+         */
+        DeviceType: "router" | "switch" | "access_point" | "ups" | "nas" | "smart_plug" | "other";
         /**
          * DnsRestore
          * @description What to enter again on a DNS server that runs on this host.
@@ -1272,6 +1412,22 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * NeededDevice
+         * @description A device entered by hand that the host needs, such as its switch or UPS.
+         */
+        NeededDevice: {
+            /** Device Type */
+            device_type: string;
+            /** Ips */
+            ips: string[];
+            /** Links */
+            links: string[];
+            /** Name */
+            name: string;
+            /** Needed By */
+            needed_by: string;
+        };
         /** NeededStorage */
         NeededStorage: {
             /** Content */
@@ -1429,6 +1585,11 @@ export interface components {
         Runbook: {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
+            /**
+             * Devices
+             * @default []
+             */
+            devices: components["schemas"]["NeededDevice"][];
             /**
              * Dns Servers
              * @default []
@@ -2171,6 +2332,205 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_device_api_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_device_api_devices__entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_device_api_devices__entity_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_device_api_devices__entity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_relation_api_devices__entity_id__relations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRelationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_relation_api_devices__entity_id__relations__relation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+                relation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
                 };
             };
             /** @description Validation Error */

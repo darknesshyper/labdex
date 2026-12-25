@@ -16,6 +16,7 @@ import re
 import shlex
 from collections import defaultdict
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -25,10 +26,11 @@ from app.core import dns_server
 from app.core.backups import restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.inventory import GUEST_KINDS, Inventory
+from app.core.kinds import Kind, Rel
 from app.core.masking import MASK, mask_text
 from app.core.node import guest_needs, keep_needs
 from app.core.source_results import failed_sources
-from app.models import Entity, RunbookSnapshot, RunbookTask
+from app.models import Entity, RunbookSnapshot, RunbookTask, Scan
 
 # Bind sources that are part of the OS or Docker itself, not user data.
 SYSTEM_DIRS = ("/var/run", "/run", "/proc", "/sys", "/dev")
@@ -88,6 +90,43 @@ def service_command(step: dict[str, Any]) -> str:
     return f"systemctl daemon-reload && systemctl enable --now {shlex.quote(step['unit'] or '')}"
 
 
+def _needed_devices(inv: Inventory, members: set[int]) -> list[dict[str, Any]]:
+    """Devices entered by hand that the host needs, nearest first: what it or anything on it is
+    connected to, runs on or depends on, also through its Proxmox node or another device (#98).
+    A Compose project on the host belongs to it here, as its steps do in the runbook."""
+    roots = members.union(*(inv.targets(m, Rel.MEMBER_OF) for m in members))
+    seen, queue, devices = set(roots), sorted(roots), []
+    for current in queue:  # grows while it is walked: breadth first
+        for rel in (Rel.RUNS_ON, Rel.CONNECTED_TO, Rel.DEPENDS_ON):
+            for target in inv.targets(current, rel):
+                if target in seen:
+                    continue
+                seen.add(target)
+                queue.append(target)
+                if inv.entities[target].kind == Kind.DEVICE:
+                    devices.append(
+                        {
+                            "name": inv.entities[target].name,
+                            **inv.attrs(target),
+                            "needed_by": inv.entities[current].name,
+                        }
+                    )
+    return devices
+
+
+def _affected(inv: Inventory, host_id: int) -> list[dict[str, Any]]:
+    """Everything that is down while the host is rebuilt (#87)."""
+    return [
+        {
+            "id": d["id"],
+            "name": inv.entities[d["id"]].name,
+            "kind": inv.entities[d["id"]].kind,
+            "depth": d["depth"],
+        }
+        for d in inv.dependents(host_id)
+    ]
+
+
 def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> dict[str, Any]:
     entities = inv.subtree(host.id)
     by_kind: dict[str, list[Entity]] = defaultdict(list)
@@ -97,8 +136,10 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
 
     # Machine: the guest's own settings plus what its Docker/Linux host reported.
     machine: dict[str, Any] = {"kind": host.kind, "name": host.name}
-    node = next(iter(inv.targets(host.id, "runs_on")), None)
-    if node is not None and inv.entities[node].kind == "node":
+    node = next(
+        (t for t in inv.targets(host.id, "runs_on") if inv.entities[t].kind == "node"), None
+    )
+    if node is not None:
         machine["node"] = inv.entities[node].name
     for e in [host, *by_kind["docker_host"], *by_kind["linux_host"]]:
         attrs = dict(inv.attrs(e.id))
@@ -353,19 +394,11 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             {"id": d.id, "name": d.name, **dns_server.restore_plan(inv.attrs(d.id))}
             for d in by_kind["dns_server"]
         ],
+        "devices": _needed_devices(inv, ids),
         "backup": backup,
         "routes": routes,
         "tasks": tasks,
-        # Everything that is down while this host is rebuilt (#87).
-        "impact": [
-            {
-                "id": d["id"],
-                "name": inv.entities[d["id"]].name,
-                "kind": inv.entities[d["id"]].kind,
-                "depth": d["depth"],
-            }
-            for d in inv.dependents(host.id)
-        ],
+        "impact": _affected(inv, host.id),
     }
 
 
@@ -383,7 +416,8 @@ def host_sources(inv: Inventory, host_id: int) -> list[str]:
     that route to it and, for a guest, every backup server: also one without a backup of it, as
     "no backup" is only known while that server can be read."""
     members = {e.id for e in inv.subtree(host_id)}
-    sources = {inv.entities[i].source for i in members}
+    # Devices entered by hand come from no source.
+    sources = {inv.entities[i].source for i in members if inv.entities[i].kind != Kind.DEVICE}
     for d in inv.by_kind["domain"]:
         if members.intersection(inv.targets(d.id, "routes_to")):
             sources.add(d.source)
@@ -453,9 +487,21 @@ def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[
     books: list[dict[str, Any]] = []
     present: set[int] = set()
 
+    @cache
+    def as_of(scan_id: int) -> Inventory | None:
+        scan = session.get(Scan, scan_id)
+        return Inventory(session, scan) if scan else None
+
     def use_kept(snap: RunbookSnapshot) -> None:
         book = dict(snap.book)
         book["tasks"] = _refresh_tasks(book, stored_tasks(session, snap.host_id))
+        # Devices are entered by hand and change without a scan: today's ones, connected to what
+        # that scan saw.
+        then = as_of(snap.scan_id)
+        if then and snap.host_id in then.entities:
+            members = {e.id for e in then.subtree(snap.host_id)}
+            book["devices"] = _needed_devices(then, members)
+            book["impact"] = _affected(then, snap.host_id)
         age = now - _aware(snap.scan_started_at)
         book["incomplete"] = False
         book["kept_from"] = {

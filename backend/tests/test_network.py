@@ -35,6 +35,16 @@ def test_ip_owners_named_by_and_conflicts():
     assert [c["ip"] for c in net["conflicts"] if c["type"] == "ip"] == ["10.0.0.2"]
 
 
+def test_a_host_on_a_device_shares_its_address():
+    """A NAS entered by hand whose Docker is read by Labdex is one machine (#98)."""
+    entities = {1: ent(1, "device", "nas"), 2: ent(2, "docker_host", "nas-docker")}
+    attrs = {1: {"ips": ["10.0.0.5"]}, 2: {"address": "10.0.0.5"}}
+    assert build_network(entities, attrs, [])["conflicts"]
+    net = build_network(entities, attrs, [(2, 1, "runs_on")])
+    assert net["conflicts"] == []
+    assert [e["name"] for e in net["addresses"][0]["used_by"]] == ["nas", "nas-docker"]
+
+
 def test_port_conflicts_ignore_docker_proxy():
     entities = {
         1: ent(1, "vm", "docker-01"),

@@ -70,6 +70,45 @@
     "not_found_text": "Es gibt keinen Eintrag mit dieser ID. Der Link ist vielleicht falsch oder stammt aus einer anderen Labdex-Datenbank.",
     "to_inventory": "Zum Inventar"
   },
+  "device": {
+    "add": "Gerät hinzufügen",
+    "edit": "Gerät bearbeiten",
+    "by_hand": "von Hand eingetragen",
+    "title_new": "Gerät hinzufügen",
+    "intro": "Für alles, was Labdex nicht selbst auslesen kann, etwa Router, Switch oder USV. Ein Scan ändert oder entfernt diese Einträge nie.",
+    "name": "Name",
+    "type_label": "Typ",
+    "ips": "IP-Adressen",
+    "ips_hint": "Eine pro Zeile.",
+    "links": "Links",
+    "links_hint": "Einer pro Zeile, zum Beispiel die Weboberfläche des Geräts oder seine Anleitung. Passwörter und Tokens gehören nicht hinein.",
+    "create": "Hinzufügen und verbinden",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Gerät löschen",
+    "delete_text": "Notiz und Verbindungen werden mit gelöscht.",
+    "delete_confirm": "Wirklich löschen",
+    "not_found": "Gerät nicht gefunden",
+    "not_found_text": "Es gibt kein Gerät mit dieser ID. Vielleicht wurde es gelöscht.",
+    "connections": "Verbindungen",
+    "connections_none": "Noch mit nichts verbunden. Trag ein, was dieses Gerät versorgt oder braucht, dann erscheint es in der Topologie und unter „Wenn das ausfällt“.",
+    "connections_hint": "„Versorgt“ gilt für Strom und Netzwerk: Eine USV versorgt einen Server, ein Router einen Switch. Fällt das Gerät aus, fällt auch aus, was es versorgt.",
+    "relation": "Beziehung",
+    "entry": "Eintrag",
+    "choose": "Auswählen…",
+    "connect": "Verbinden",
+    "refresh_failed": "Die Verbindung wurde geändert, aber diese Seite ließ sich nicht aktualisieren. Lade sie neu.",
+    "remove": "Verbindung zu {name} entfernen",
+    "type": {
+      "router": "Router",
+      "switch": "Switch",
+      "access_point": "Access Point",
+      "ups": "USV",
+      "nas": "NAS",
+      "smart_plug": "Smarte Steckdose",
+      "other": "Sonstiges"
+    }
+  },
   "topology": {
     "title": "Topologie",
     "keyboard": "Mit der Eingabetaste öffnest du diesen Eintrag. Mit der Leertaste wählst du ihn aus und mit den Pfeiltasten verschiebst du ihn.",
@@ -261,7 +300,9 @@
     "restore_on": "Wiederherstellen aus",
     "backup_count": "Vorhandene Backups",
     "backup_bytes": "Größe",
-    "encrypted": "Verschlüsselt"
+    "encrypted": "Verschlüsselt",
+    "device_type": "Typ",
+    "links": "Links"
   },
   "kind": {
     "node": "Proxmox-Nodes",
@@ -276,7 +317,8 @@
     "dns_record": "DNS-Einträge",
     "dhcp_lease": "DHCP-Leases",
     "dns_server": "DNS-Server",
-    "backup_store": "Backup-Datastores"
+    "backup_store": "Backup-Datastores",
+    "device": "Geräte"
   },
   "relation": {
     "runs_on": {
@@ -306,6 +348,10 @@
     "backs_up": {
       "out": "Sichert",
       "in": "Gesichert in"
+    },
+    "connected_to": {
+      "out": "Angeschlossen an",
+      "in": "Versorgt"
     }
   },
   "compose_error": {
@@ -416,7 +462,10 @@
     "pbs_incomplete": "Labdex konnte nicht alle Backups lesen oder einem Gast zuordnen, die Liste kann also unvollständig sein.",
     "pbs_count": "{count} vorhanden",
     "pbs_keeps": "Aufbewahrung: {rule}",
-    "pbs_encrypted": "verschlüsselt"
+    "pbs_encrypted": "verschlüsselt",
+    "devices": "Geräte, die der Host braucht",
+    "devices_intro": "Von Hand eingetragen. Der Host braucht sie für Strom, Netzwerk oder Daten, also prüf sie zuerst.",
+    "devices_needed_by": "gebraucht von {name}"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -525,7 +574,8 @@
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
           "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
           "9": "Topologie als Datei: „Herunterladen als“ in der Topologie speichert das Diagramm als SVG oder PNG für Wiki und Präsentation oder als draw.io-Datei zum Weiterbearbeiten. Verschobene Kästen bleiben an ihrem Platz.",
-          "10": "Updates: Container, für deren Image es in der Registry eine neuere Version gibt. Aus, bis du bei einer Docker-Quelle „Nach neueren Images suchen“ einschaltest. Labdex aktualisiert nie selbst etwas."
+          "10": "Updates: Container, für deren Image es in der Registry eine neuere Version gibt. Aus, bis du bei einer Docker-Quelle „Nach neueren Images suchen“ einschaltest. Labdex aktualisiert nie selbst etwas.",
+          "11": "Geräte: Was keine API hat, etwa Router, Switch oder USV, trägst du auf der Inventarseite mit „Gerät hinzufügen“ ein. Gib an, was es versorgt, dann erscheint es in der Topologie, in der Netzwerkübersicht, in Runbooks und unter „Wenn das ausfällt“."
         }
       },
       "sources": {

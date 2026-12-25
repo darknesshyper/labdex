@@ -286,6 +286,30 @@
 				</section>
 			{/if}
 
+			{#if book.devices?.length}
+				<section class={card} aria-labelledby="devices-title">
+					<h2 class={heading} id="devices-title">{t('runbook.devices')}</h2>
+					<p class="mb-3 text-sm">{t('runbook.devices_intro')}</p>
+					<ul class="space-y-2 text-sm">
+						{#each book.devices as d, i (i)}
+							<li>
+								<span class="font-medium">{d.name}</span>
+								<span class="text-muted">
+									· {formatValue('device_type', d.device_type)}
+									· {t('runbook.devices_needed_by', { name: d.needed_by })}
+								</span>
+								{#if d.ips.length}<span class="block font-mono text-xs break-all">{d.ips.join(', ')}</span>{/if}
+								{#each d.links as link (link)}
+									<a class="block py-1 text-xs break-all text-link hover:underline" href={link} target="_blank" rel="noreferrer"
+										>{link}<span class="sr-only"> ({t('help.new_tab')})</span></a
+									>
+								{/each}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
 			{#if book.backup.length}
 				<section class={card}>
 					<h2 class={heading}>{t('runbook.backup')}</h2>

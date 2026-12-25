@@ -23,7 +23,7 @@
 
 	// Which nav entry a page belongs to. Tolerates a missing trailing slash, and detail pages
 	// count for their list: a runbook for Runbooks, an entity page for Inventory.
-	const parents: Record<string, string> = { '/runbook/': '/runbooks/', '/entity/': '/' };
+	const parents: Record<string, string> = { '/runbook/': '/runbooks/', '/entity/': '/', '/device/': '/' };
 	function section(pathname: string): string {
 		const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
 		return parents[path] ?? path;

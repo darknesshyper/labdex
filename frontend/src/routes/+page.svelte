@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, type Entity, type SetupInfo } from '#lib/api.js';
 	import KindIcon from '#lib/components/KindIcon.svelte';
-	import { kindLabel } from '#lib/format.js';
+	import { kindLabel, sourceLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { KIND_ORDER } from '#lib/kinds.js';
 
@@ -16,8 +16,9 @@
 		api
 			.entities()
 			.then(async (e) => {
+				// Devices entered by hand do not mean that Labdex is set up.
+				if (e.every((x) => x.kind === 'device')) setup = await api.setup().catch(() => null);
 				entities = e;
-				if (e.length === 0) setup = await api.setup().catch(() => null);
 				loaded = true;
 			})
 			.catch((e) => (error = String(e)));
@@ -32,7 +33,7 @@
 		const q = query.trim().toLowerCase();
 		const map = new Map<string, Entity[]>();
 		for (const e of entities) {
-			if (q && !e.name.toLowerCase().includes(q) && !e.source.toLowerCase().includes(q)) continue;
+			if (q && !e.name.toLowerCase().includes(q) && !sourceLabel(e).toLowerCase().includes(q)) continue;
 			map.set(e.kind, [...(map.get(e.kind) ?? []), e]);
 		}
 		return [...map.entries()]
@@ -48,6 +49,9 @@
 			<p class="text-sm text-muted">{t('inventory.count', { count: entities.length })}</p>
 		{/if}
 	</div>
+	{#if loaded}
+		<a href="/device/" class="btn border border-line-strong hover:bg-surface-2">{t('device.add')}</a>
+	{/if}
 	<a
 		href="/api/export/rackula.zip"
 		download
@@ -85,9 +89,9 @@
 		{/each}
 		<span class="sr-only">{t('inventory.loading')}</span>
 	</div>
-{:else if entities.length === 0}
+{:else}
 	{#if setup && setup.state !== 'ok' && setup.state !== 'demo'}
-		<section class="card mx-auto max-w-2xl space-y-4 py-8" aria-labelledby="setup-title">
+		<section class="card mx-auto mb-4 max-w-2xl space-y-4 py-8" aria-labelledby="setup-title">
 			<div class="flex items-center gap-3">
 				<img src="/favicon.svg" alt="" width="40" height="40" class="size-10" />
 				<h2 id="setup-title" class="card-title text-lg">{t('setup.title')}</h2>
@@ -117,7 +121,7 @@
 			{/if}
 			<a class="text-sm underline" href={README} target="_blank" rel="noreferrer">{t('setup.docs')}</a>
 		</section>
-	{:else}
+	{:else if entities.length === 0}
 		<div class="card py-12 text-center">
 			<img src="/favicon.svg" alt="" width="40" height="40" class="mx-auto mb-3 size-10 opacity-80" />
 			<p class="text-muted">
@@ -125,9 +129,10 @@
 			</p>
 		</div>
 	{/if}
-{:else if groups.length === 0}
+{/if}
+{#if entities.length && groups.length === 0}
 	<p class="text-sm text-muted">{t('inventory.no_match', { query })}</p>
-{:else}
+{:else if entities.length}
 	<!-- Columns instead of a grid: cards of different heights stack without row gaps. -->
 	<div class="gap-4 md:columns-2">
 		{#each groups as [kind, items] (kind)}
@@ -147,7 +152,7 @@
 								class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-2"
 							>
 								<span class="truncate">{e.name}</span>
-								<span class="ml-auto shrink-0 text-xs text-subtle">{e.source}</span>
+								<span class="ml-auto shrink-0 text-xs text-subtle">{sourceLabel(e)}</span>
 							</a>
 						</li>
 					{/each}

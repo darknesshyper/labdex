@@ -193,6 +193,20 @@ services:
 
 Any key works (`labdex.backup`, `labdex.notes` …); values that look like links are clickable. Keys that look like secrets (`token`, `password` …) are masked. `labdex.ignore: "true"` hides a container from Labdex completely.
 
+### Devices without an API
+
+A router, a switch, a UPS or a smart plug often has nothing Labdex could read. Add it with **Add device** on the inventory page: name, type, IP addresses and links, for example to its web page. Notes work as on every other entry. A scan never changes or removes a device; only you do.
+
+On the device's page, connect it to other entries:
+
+- **Supplies / Connected to:** power and network. A UPS supplies `pve1`; `pve1` is connected to a switch, and the switch to the router.
+- **Needed by / Needs:** any other dependency, such as a container that needs a NAS.
+- **Runs / Runs on:** for a machine Labdex also reads another way. If you add a NAS by hand and Labdex reads its Docker, say that the NAS runs that Docker host; the two then count as one machine in the network overview.
+
+The direction matters: "If this goes down" on the UPS lists `pve1` and everything on it. Runbooks list the devices a host needs, and the Markdown export has a page per device. If a connected entry disappears from the scans, the connection is hidden until it is back; you can remove it on the device's page. Devices are part of the [backup](#backup), but not of the change history.
+
+The API is `POST /api/devices`, `PUT` and `DELETE /api/devices/{id}`, and `POST /api/devices/{id}/relations`; see `/api/docs`.
+
 ### Reverse proxies
 
 Labdex reads which domain goes where and links each upstream to the container, systemd service or VM that answers it. Upstreams it cannot place are shown as "not found" on the domain page.
@@ -308,13 +322,14 @@ Every page that has dependents shows "If this goes down": everything that runs o
 
 ### Network overview
 
-The Network page lists every IP address Labdex knows, who uses it (VMs, LXCs, Docker and SSH hosts) and which DNS records or DHCP leases name it, plus the ports in use on each machine. A Docker or SSH host inside a VM counts as that VM, so it is not reported twice. It flags two machines with the same IP and two services on the same port; listeners like `docker-proxy` that only forward for a container are not counted. The export has the same as `network.md`.
+The Network page lists every IP address Labdex knows, who uses it (VMs, LXCs, Docker and SSH hosts, devices added by hand) and which DNS records or DHCP leases name it, plus the ports in use on each machine. A Docker or SSH host inside a VM counts as that VM, so it is not reported twice. It flags two machines with the same IP and two services on the same port; listeners like `docker-proxy` that only forward for a container are not counted. The export has the same as `network.md`.
 
 ### Rebuild runbooks
 
 "If this server dies tomorrow, here is how to rebuild it." Labdex writes a runbook for every VM and LXC container (and every Docker or Linux host that does not run on one), under **Runbooks** in the UI and as `runbook/<host>.md` in the Markdown export:
 
 - Machine: node, cores, memory, IP addresses, OS, Docker version, packages installed by hand.
+- Devices it depends on: the switch, UPS and other [devices added by hand](#devices-without-an-api) that the host needs.
 - Restore data: bind mounts and named volumes that hold data (system paths like the Docker socket are left out).
 - Services in start order: your own systemd units, then Compose projects ordered by their dependencies, each with its files and the command to start it.
 - Reverse proxy routes that point to the host.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { api, type EntityDetail, type FieldDiff } from '#lib/api.js';
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
@@ -7,6 +8,7 @@
 	import FindingList from '#lib/components/FindingList.svelte';
 	import ImageUpdateText from '#lib/components/ImageUpdateText.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
+	import DeviceConnections from '#lib/components/DeviceConnections.svelte';
 	import DiffView from '#lib/components/DiffView.svelte';
 	import {
 		composeError,
@@ -16,7 +18,8 @@
 		isSection,
 		kindLabel,
 		relationLabel,
-		sectionLabel
+		sectionLabel,
+		sourceLabel
 	} from '#lib/format.js';
 	import { load } from '#lib/load.svelte.js';
 
@@ -30,28 +33,44 @@
 	let saveFailed = $state(false);
 	let saving = $state(false);
 
+	// Another entry, not the same one read again: that keeps the note and a save in progress.
+	const shown = $derived(detail?.entity.id);
+	let visit = 0;
 	$effect(() => {
-		note = detail?.note ?? '';
+		void shown;
+		note = untrack(() => detail?.note ?? '');
 		saved = false;
 		saveFailed = false;
 		saving = false;
+		return () => {
+			visit += 1; // answers for this entry come too late from here on
+		};
 	});
 
 	async function save() {
-		const entry = detail;
+		const current = visit;
 		saved = false;
 		saveFailed = false;
 		saving = true;
 		try {
 			await api.saveNote(id, note);
-			if (entry !== detail) return;
+			if (current !== visit) return;
 			saved = true;
 			setTimeout(() => (saved = false), 1500);
 		} catch {
-			if (entry === detail) saveFailed = true;
+			if (current === visit) saveFailed = true;
 		} finally {
-			if (entry === detail) saving = false;
+			if (current === visit) saving = false;
 		}
+	}
+
+	const isDevice = $derived(detail?.entity.kind === 'device');
+
+	/** Reads the entry again after its connections changed. */
+	async function refresh() {
+		const current = visit;
+		const fresh = await api.entity(id);
+		if (current === visit) entity.data = fresh;
 	}
 
 	const isObject = (v: unknown): v is Row =>
@@ -125,13 +144,17 @@
 	<p class="flex items-center gap-1.5 text-sm text-muted">
 		<KindIcon kind={detail.entity.kind} size={14} />
 		{kindLabel(detail.entity.kind)}
-		<span class="text-subtle">· {detail.entity.source}</span>
+		<span class="text-subtle">· {sourceLabel(detail.entity)}</span>
 	</p>
 	<div class="mb-6 flex flex-wrap items-baseline justify-between gap-4">
 		<h1 class="text-2xl font-semibold tracking-tight break-all">{detail.entity.name}</h1>
 		{#if detail.has_runbook}
 			<a href="/runbook/?id={detail.entity.id}" class="text-sm text-link hover:underline"
 				>{t('entity.runbook')}</a
+			>
+		{:else if isDevice}
+			<a href="/device/?id={detail.entity.id}" class="text-sm text-link hover:underline"
+				>{t('device.edit')}</a
 			>
 		{/if}
 	</div>
@@ -163,6 +186,16 @@
 											</div>
 										{/each}
 									</div>
+								{:else if field === 'links' && isDevice && Array.isArray(value)}
+									<ul class="space-y-1">
+										{#each value as link (link)}
+											<li>
+												<a class="break-all text-link hover:underline" href={link} target="_blank" rel="noreferrer"
+													>{link}<span class="sr-only"> ({t('help.new_tab')})</span></a
+												>
+											</li>
+										{/each}
+									</ul>
 								{:else if field === 'custom_rules' && typeof value === 'string'}
 									<CodeBlock code={value} />
 								{:else if isTable(value)}
@@ -257,7 +290,13 @@
 					{/if}
 				</section>
 			{/if}
-			{#if detail.related.length}
+			{#if isDevice}
+				{#key detail.entity.id}
+					{#key detail.entity.id}
+						<DeviceConnections id={detail.entity.id} onchange={refresh} />
+					{/key}
+				{/key}
+			{:else if detail.related.length}
 				<section class="card">
 					<h2 class="card-title">{t('entity.related')}</h2>
 					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -298,6 +337,7 @@
 					</p>
 				{/if}
 			</section>
+			{#if !isDevice}
 			<section class="card">
 				<h2 class="card-title">{t('entity.history')}</h2>
 				<ol class="space-y-3 text-sm">
@@ -319,6 +359,7 @@
 					{/each}
 				</ol>
 			</section>
+			{/if}
 		</div>
 	</div>
 {/if}
