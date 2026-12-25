@@ -179,7 +179,11 @@ def traefik_domains(routers: list[dict], services: list[dict]) -> CollectResult:
             service = f"{service}@{provider}"
         if provider == "internal" or service.endswith("@internal"):
             continue  # dashboard, API, redirect-only routers
+        # Names only: the settings of a middleware can hold password hashes and are never read.
+        middlewares = r.get("middlewares") or []
         for host in hosts_from_rule(r.get("rule", "")):
+            # Left out when there are none, so existing domains do not show up as changed.
+            extra: dict[str, Any] = {"middlewares": middlewares} if middlewares else {}
             domains.add(
                 host,
                 upstreams=servers.get(service, []),
@@ -188,6 +192,7 @@ def traefik_domains(routers: list[dict], services: list[dict]) -> CollectResult:
                 router=r.get("name"),
                 service=service,
                 entry_points=r.get("entryPoints") or [],
+                **extra,
             )
     return domains.result()
 
