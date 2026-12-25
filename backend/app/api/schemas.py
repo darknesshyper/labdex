@@ -293,6 +293,13 @@ class RunbookNote(Ref):
     markdown: str
 
 
+class DatabaseDump(BaseModel):
+    container: str
+    engine: str
+    dump: str
+    restore: str
+
+
 class EmergencyNotes(BaseModel):
     markdown: str
 
@@ -312,6 +319,7 @@ class Runbook(BaseModel):
     tasks: list[RunbookTask]
     impact: list[RunbookImpact]
     notes: list[RunbookNote] = []
+    databases: list[DatabaseDump] = []
 
 
 # -- network ----------------------------------------------------------------------------

@@ -442,6 +442,34 @@
         "title": "ContainerUpdate",
         "type": "object"
       },
+      "DatabaseDump": {
+        "properties": {
+          "container": {
+            "title": "Container",
+            "type": "string"
+          },
+          "dump": {
+            "title": "Dump",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "restore": {
+            "title": "Restore",
+            "type": "string"
+          }
+        },
+        "required": [
+          "container",
+          "engine",
+          "dump",
+          "restore"
+        ],
+        "title": "DatabaseDump",
+        "type": "object"
+      },
       "DnsRestore": {
         "description": "What to enter again on a DNS server that runs on this host.",
         "properties": {
@@ -1896,6 +1924,14 @@
               "$ref": "#/components/schemas/BackupItem"
             },
             "title": "Backup",
+            "type": "array"
+          },
+          "databases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DatabaseDump"
+            },
+            "title": "Databases",
             "type": "array"
           },
           "dns_servers": {

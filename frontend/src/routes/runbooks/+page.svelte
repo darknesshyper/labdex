@@ -52,7 +52,7 @@
 	{:else}
 		<textarea
 			aria-labelledby="emergency-title"
-			aria-describedby="emergency-hint"
+			aria-describedby={saveFailed ? 'emergency-hint emergency-error' : 'emergency-hint'}
 			bind:value={text}
 			disabled={!emergency.data}
 			rows="5"
@@ -63,7 +63,7 @@
 			>{saved ? t('entity.saved') : t('entity.save')}</button
 		>
 		{#if saveFailed}
-			<p class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
+			<p id="emergency-error" class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
 				{t('runbook.emergency_error')}
 			</p>
 		{/if}

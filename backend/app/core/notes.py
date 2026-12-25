@@ -42,11 +42,9 @@ class RunbookNotes:
             # A kept host can be gone from the latest scan.
             members = [e.id for e in self.inv.subtree(host)] if host in self.inv.entities else []
         ids = {host, *members}
-        ids |= {
-            d.id
-            for d in self.inv.by_kind["domain"]
-            if ids & set(self.inv.targets(d.id, "routes_to"))
-        }
+        # By name: a kept route's target may be missing from the latest scan.
+        routed = {r["domain"] for r in book["routes"]}
+        ids |= {d.id for d in self.inv.by_kind["domain"] if d.name in routed}
         ids |= {s["id"] for s in book["steps"]}
         ids |= {s["id"] for s in book.get("dns_servers") or []}
         found = sorted(

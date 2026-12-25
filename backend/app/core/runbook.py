@@ -21,7 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.core import dns_server
+from app.core import databases, dns_server
 from app.core.backups import restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.inventory import GUEST_KINDS, Inventory
@@ -236,6 +236,13 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     container=c.name,
                 )
 
+    dumps = []
+    for c in by_kind["container"]:
+        a = inv.attrs(c.id)
+        if kind := databases.engine((a.get("image") or {}).get("reference") or ""):
+            env = (a.get("config") or {}).get("env") or {}
+            dumps.append(databases.commands(kind, c.name, env))
+
     # Proxmox guest: how to recreate the VM or LXC itself (#56 feedback).
     guest: dict[str, Any] | None = None
     if host.kind in GUEST_KINDS:
@@ -355,6 +362,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             for d in by_kind["dns_server"]
         ],
         "backup": backup,
+        "databases": dumps,
         "routes": routes,
         "tasks": tasks,
         # Everything that is down while this host is rebuilt (#87).

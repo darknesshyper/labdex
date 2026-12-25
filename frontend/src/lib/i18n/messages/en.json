@@ -420,7 +420,11 @@
     "emergency": "Emergency information",
     "emergency_hint": "What no scan knows: where the password manager is, whom to call, how to reach the router. It comes first in the emergency handbook and is part of the Markdown export. Do not write passwords here.",
     "emergency_error": "The text could not be saved. Try again.",
-    "notes": "Notes"
+    "notes": "Notes",
+    "databases": "Databases",
+    "databases_intro": "Copying the files of a running database can give a broken backup. Dump it regularly and keep the file with your backups. To restore, start the service with an empty data folder, then load the dump.",
+    "dump": "Dump",
+    "load_dump": "Restore"
   },
   "security": {
     "title": "Security hints",
