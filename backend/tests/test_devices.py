@@ -188,6 +188,15 @@ def test_runbook_and_export_list_the_devices(client):
     assert "connected to" in files["README.md"]
 
 
+def test_a_runbook_lists_what_its_compose_projects_need(client):
+    project = _ids(client, "compose_project")["immich"]
+    nas = _create(client, name="nas", device_type="nas")["id"]
+    _relate(client, nas, project, rel="depends_on")
+    vm = _ids(client, "vm")["docker-01"]
+    book = client.get(f"/api/runbooks/{vm}").json()
+    assert [(d["name"], d["needed_by"]) for d in book["devices"]] == [("nas", "immich")]
+
+
 def test_a_device_on_a_host_belongs_to_its_runbook_only_as_affected(client):
     with Session(db.get_engine()) as session:
         host = next(h.id for h in Inventory(session).hosts() if h.kind == "vm")

@@ -92,8 +92,10 @@ def service_command(step: dict[str, Any]) -> str:
 
 def _needed_devices(inv: Inventory, members: set[int]) -> list[dict[str, Any]]:
     """Devices entered by hand that the host needs, nearest first: what it or anything on it is
-    connected to, runs on or depends on, also through its Proxmox node or another device (#98)."""
-    seen, queue, devices = set(members), sorted(members), []
+    connected to, runs on or depends on, also through its Proxmox node or another device (#98).
+    A Compose project on the host belongs to it here, as its steps do in the runbook."""
+    roots = members.union(*(inv.targets(m, Rel.MEMBER_OF) for m in members))
+    seen, queue, devices = set(roots), sorted(roots), []
     for current in queue:  # grows while it is walked: breadth first
         for rel in (Rel.RUNS_ON, Rel.CONNECTED_TO, Rel.DEPENDS_ON):
             for target in inv.targets(current, rel):

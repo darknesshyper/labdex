@@ -432,12 +432,15 @@ class NoteIn(BaseModel):
 
 @router.put("/entities/{entity_id}/note")
 def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
-    if not existing(session, [entity_id]):
-        raise HTTPException(404, "Entity not found")
     note = session.get(Note, entity_id) or Note(entity_id=entity_id)
     note.markdown = body.markdown
     note.updated_at = now()
     session.add(note)
+    # Checked while no other request can write: a device may just have been deleted.
+    session.flush()
+    if not existing(session, [entity_id]):
+        session.rollback()
+        raise HTTPException(404, "Entity not found")
     session.commit()
     session.refresh(note)
     return note

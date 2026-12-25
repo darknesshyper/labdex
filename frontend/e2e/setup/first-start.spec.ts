@@ -1,6 +1,9 @@
-import { expect, test } from '../fixtures';
+import { expect, removeDevices, test } from '../fixtures';
 
 test.describe('first start without a configuration', () => {
+	// Also after a failed attempt: a retry must not find the device from last time.
+	test.afterEach(removeDevices);
+
 	test('the inventory explains how to set Labdex up', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'Welcome to Labdex' })).toBeVisible();
@@ -22,6 +25,8 @@ test.describe('first start without a configuration', () => {
 		await page.getByRole('link', { name: 'Edit device' }).click();
 		await page.getByRole('button', { name: 'Delete device' }).click();
 		await page.getByRole('button', { name: 'Really delete' }).click();
+		await expect(page.getByRole('heading', { name: 'Inventory', level: 1 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Welcome to Labdex' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /^router-1/ })).toHaveCount(0);
 	});
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { api, type Device, type DeviceRelationDraft, type Entity } from '#lib/api.js';
 	import { kindLabel, relationLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
@@ -46,11 +47,16 @@
 			.filter((g) => g.items.length)
 	);
 
+	// The page may show another entry by the time an answer arrives.
+	let gone = false;
+	onDestroy(() => (gone = true));
+
 	async function run(action: () => Promise<Device>) {
 		busy = true;
 		error = '';
 		try {
 			device = await action();
+			if (gone) return;
 			entry = null;
 			// Busy until the page shows this change, so that two never overtake each other.
 			await onchange().catch(() => (error = t('device.refresh_failed')));

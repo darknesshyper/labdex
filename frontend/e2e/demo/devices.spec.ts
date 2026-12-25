@@ -1,14 +1,9 @@
-import { expect, test } from '../fixtures';
+import { expect, removeDevices, test } from '../fixtures';
 
 // The tests of this server share its database: the test removes the device it adds.
 test.describe('devices entered by hand', () => {
 	// Also after a failed attempt: a retry must not find the device from last time.
-	test.afterEach(async ({ request }) => {
-		const devices = await (await request.get('/api/entities?kind=device')).json();
-		for (const { id } of devices) {
-			await request.delete(`/api/devices/${id}`, { headers: { 'X-Labdex-CSRF': '1' } });
-		}
-	});
+	test.afterEach(removeDevices);
 
 	test('a UPS shows the node on it, also in the runbook, and can be deleted', async ({ page }) => {
 		await page.goto('/');
