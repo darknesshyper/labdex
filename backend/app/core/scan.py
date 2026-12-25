@@ -7,6 +7,7 @@ import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.collectors import CollectResult, get_collector
@@ -42,6 +43,39 @@ def _latest_snapshots(session: Session, entities: Iterable[Entity]) -> dict[int,
             if last_seen.get(entity_id) == scan_id:
                 latest[entity_id] = (snapshot_id, digest)
     return latest
+
+
+def drop_interrupted_scans(session: Session) -> None:
+    """Forget scans that never finished because Labdex was stopped meanwhile. A scan stores its
+    results at the end, so such a row has none; it would only look like a scan that still runs.
+    Only call this while no scan runs."""
+    for scan in session.exec(select(Scan).where(Scan.status == "running")):
+        log.warning("Scan %s was interrupted and is dropped", scan.id)
+        session.delete(scan)
+    session.commit()
+
+
+def _read_before(session: Session, scan_id: int) -> tuple[dict[str, int], set[str]]:
+    """Source -> the last scan before this one that could read it, and the sources that were
+    configured in the scan just before this one."""
+    last_read = session.exec(
+        select(ScanSource.source, func.max(ScanSource.scan_id))
+        .where(ScanSource.status == "ok", ScanSource.scan_id < scan_id)
+        .group_by(ScanSource.source)
+    ).all()
+    previous = select(func.max(Scan.id)).where(Scan.id < scan_id).scalar_subquery()
+    configured = session.exec(select(ScanSource.source).where(ScanSource.scan_id == previous))
+    return dict(last_read), set(configured)
+
+
+def _removed_since(session: Session, scan_id: int) -> dict[int, int]:
+    """Entity id -> the last scan before this one that recorded it as removed."""
+    rows = session.exec(
+        select(Change.entity_id, func.max(Change.scan_id))
+        .where(Change.kind == "removed", Change.scan_id < scan_id)
+        .group_by(Change.entity_id)
+    )
+    return dict(rows.all())
 
 
 def _stale_candidates(
@@ -111,6 +145,7 @@ def _read(source: SourceConfig) -> tuple[CollectResult | Exception, float]:
 
 
 def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
+    drop_interrupted_scans(session)
     scan = Scan()
     session.add(scan)
     session.commit()
@@ -161,6 +196,14 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
         (e.source, e.kind, e.external_id): e
         for e in session.exec(select(Entity).where(Entity.source.in_({key[0] for key in seen})))
     }
+    last_read, configured_before = _read_before(session, scan.id)
+    removed_in = _removed_since(session, scan.id)
+    returned = {
+        key
+        for key in seen
+        if key in entities
+        and removed_in.get(entities[key].id, 0) > (entities[key].last_seen_scan or 0)
+    }
     latest = _latest_snapshots(session, [entities[key] for key in seen if key in entities])
     for key, c in seen.items():
         if key not in entities:
@@ -181,7 +224,7 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
     for key, c in seen.items():
         entity_id, digest = ids[key], attributes_hash(c.attributes)
         snapshot_id, before = latest.get(entity_id, (None, digest))
-        if entities[key].first_seen_scan == scan.id:
+        if entities[key].first_seen_scan == scan.id or (key in returned and before == digest):
             session.add(Change(scan_id=scan.id, entity_id=entity_id, kind="added"))
         elif before != digest:
             previous = session.get(EntitySnapshot, snapshot_id)
@@ -207,14 +250,18 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
                 )
             )
 
-    # Entities seen in the previous scan but not now. Skip sources that failed this time,
-    # otherwise a network hiccup would mark a whole host as removed.
-    previous_scan = session.exec(
-        select(Scan.id).where(Scan.id < scan.id).order_by(Scan.id.desc()).limit(1)
-    ).first()
-    gone = select(Entity).where(Entity.last_seen_scan == previous_scan)
-    for entity in session.exec(gone) if previous_scan else []:
-        if entity.source not in failed_sources:
+    # Entities seen when their source was last read, but not now. A source that failed this time
+    # is compared once it can be read again, otherwise a network hiccup would mark a whole host
+    # as removed. The items of a source that is no longer configured go once, in the first scan
+    # without it.
+    configured = {s.name for s in enabled}
+    for source_name, last in last_read.items():
+        if source_name in failed_sources or source_name not in configured | configured_before:
+            continue
+        gone = select(Entity).where(Entity.source == source_name, Entity.last_seen_scan == last)
+        for entity in session.exec(gone):
+            if removed_in.get(entity.id, 0) > last:
+                continue  # recorded when the source was taken out of the config
             session.add(Change(scan_id=scan.id, entity_id=entity.id, kind="removed"))
 
     scan.finished_at = now()

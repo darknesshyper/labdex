@@ -9,7 +9,7 @@ from app.collectors.base import CollectedEntity, CollectResult
 from app.config import SourceConfig
 from app.core.compare import compare_scans
 from app.core.scan import run_scan
-from app.models import Change, Entity, EntitySnapshot, Relation
+from app.models import Change, Entity, EntitySnapshot, Relation, Scan
 
 DEMO = [SourceConfig(name="demo", type="demo")]
 
@@ -153,6 +153,70 @@ def test_item_that_returns_is_compared_with_its_last_state(session, tmp_path):
     assert [(c.kind, c.diff) for c in changes] == [
         ("modified", {"image": {"old": "db:1", "new": "db:2"}})
     ]
+
+
+BROKEN = SourceConfig(name="docker", type="demo", options={"file": "/missing.yaml"})
+
+
+def _containers(tmp_path, *names):
+    return _write(
+        tmp_path,
+        "docker",
+        {"entities": [{"kind": "container", "id": n, "attributes": {"image": n}} for n in names]},
+    )
+
+
+def _kinds(session, scan):
+    rows = session.exec(select(Change, Entity).join(Entity).where(Change.scan_id == scan.id))
+    return [(c.kind, e.external_id) for c, e in rows]
+
+
+def test_item_that_goes_while_its_source_fails_is_removed_later(session, tmp_path):
+    run_scan(session, [_containers(tmp_path, "web", "db")])
+    assert _kinds(session, run_scan(session, [BROKEN])) == []
+    assert _kinds(session, run_scan(session, [BROKEN])) == []
+    assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == [("removed", "db")]
+    assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == []
+
+
+def test_interrupted_scan_is_dropped_and_hides_no_change(session, tmp_path):
+    run_scan(session, [_containers(tmp_path, "web", "db")])
+    session.add(Scan())  # Labdex was stopped in the middle of this one
+    session.commit()
+    scan = run_scan(session, [_containers(tmp_path, "web")])
+    assert _kinds(session, scan) == [("removed", "db")]
+    assert {s.status for s in session.exec(select(Scan))} == {"ok"}
+
+
+def test_unchanged_item_that_returns_is_added_again(session, tmp_path):
+    run_scan(session, [_containers(tmp_path, "web", "db")])
+    run_scan(session, [_containers(tmp_path, "web")])
+    scan = run_scan(session, [_containers(tmp_path, "web", "db")])
+    assert _kinds(session, scan) == [("added", "db")]
+
+
+def test_item_is_not_added_again_after_its_source_failed(session, tmp_path):
+    run_scan(session, [_containers(tmp_path, "web")])
+    run_scan(session, [BROKEN])
+    assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == []
+
+
+def test_source_taken_out_of_the_config_is_removed_once(session, tmp_path):
+    run_scan(session, [_containers(tmp_path, "web")])
+    run_scan(session, [BROKEN])  # it failed before it was taken out
+    assert _kinds(session, run_scan(session, [])) == [("removed", "web")]
+    assert _kinds(session, run_scan(session, [])) == []
+    assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == [("added", "web")]
+
+
+def test_removal_and_return_around_a_source_out_of_the_config(session, tmp_path):
+    both = _containers(tmp_path, "web", "db")
+    run_scan(session, [both])
+    assert len(_kinds(session, run_scan(session, []))) == 2
+    # It is back in the config, but cannot be read at first.
+    assert _kinds(session, run_scan(session, [BROKEN])) == []
+    # Only one item is still there: the other one is not removed a second time.
+    assert _kinds(session, run_scan(session, [_containers(tmp_path, "web")])) == [("added", "web")]
 
 
 def test_scan_does_not_read_the_history(engine, session):
