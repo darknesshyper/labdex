@@ -7,6 +7,7 @@ from sqlmodel import select
 
 from app.collectors.base import CollectedEntity, CollectResult
 from app.config import SourceConfig
+from app.core.compare import compare_scans
 from app.core.scan import run_scan
 from app.models import Change, Entity, EntitySnapshot, Relation
 
@@ -195,3 +196,31 @@ def test_sources_are_read_at_the_same_time(session, monkeypatch):
     scan = run_scan(session, [SourceConfig(name=n, type="x") for n in ("broken", "pve")])
     assert scan.status == "partial"
     assert scan.errors == ["broken: no answer"]
+
+
+def test_renewed_dhcp_lease_is_no_change(session, tmp_path):
+    def scan(expires, ip="10.0.10.143"):
+        lease = {"ip": ip, "hostname": "macbook", "static": False, "expires": expires}
+        data = {"entities": [{"kind": "dhcp_lease", "id": "aa:bb", "attributes": {"dhcp": lease}}]}
+        return run_scan(session, [_write(tmp_path, "adguard", data)])
+
+    def changes(of):
+        return session.exec(select(Change).where(Change.scan_id == of.id)).all()
+
+    first = scan("2026-12-02T08:00:00Z")
+    renewed = scan("2026-12-03T08:00:00Z")
+    assert changes(renewed) == []
+    assert compare_scans(session, first, renewed) == []
+    moved = scan("2026-12-04T08:00:00Z", ip="10.0.10.144")
+    assert [c.diff for c in changes(moved)] == [
+        {"dhcp.ip": {"old": "10.0.10.143", "new": "10.0.10.144"}}
+    ]
+
+    # A hash stored before the expiry time counted as a reading differs from today's.
+    stored = session.exec(select(EntitySnapshot).where(EntitySnapshot.scan_id == moved.id)).one()
+    stored.hash = "made before the update"
+    session.add(stored)
+    session.commit()
+    upgraded = scan("2026-12-05T08:00:00Z", ip="10.0.10.144")
+    assert changes(upgraded) == []
+    assert compare_scans(session, moved, upgraded) == []
