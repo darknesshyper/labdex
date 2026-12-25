@@ -26,8 +26,10 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
+- The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
 
 ### Fixed
+- A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
