@@ -108,6 +108,7 @@ def test_relations(client):
     "changes",
     [
         {"name": "  "},
+        {"name": "a" * 201},
         {"device_type": "toaster"},
         {"ips": ["ups.lan"]},
         {"links": ["javascript:alert(1)"]},
@@ -137,6 +138,7 @@ def test_a_link_keeps_its_port_whatever_the_host_is_called(client):
 
 def test_a_name_is_one_line(client):
     assert _create(client, name=" ups\r rack\n1 ")["name"] == "ups rack 1"
+    assert _create(client, name=f"a{' ' * 300}b")["name"] == "a b"
     assert _cell("ups\rrack\r\n1") == "ups rack 1"
 
 

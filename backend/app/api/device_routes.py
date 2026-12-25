@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field
 from sqlmodel import Session
 
 from app.api import schemas
@@ -32,11 +32,7 @@ def _one_line(value: str) -> str:
     return " ".join(value.split())
 
 
-Name = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
-    AfterValidator(_one_line),
-]
+Name = Annotated[str, AfterValidator(_one_line), Field(min_length=1, max_length=200)]
 Ip = Annotated[str, Field(max_length=100), AfterValidator(check_ip)]
 Link = Annotated[str, Field(max_length=1000), AfterValidator(check_link)]
 

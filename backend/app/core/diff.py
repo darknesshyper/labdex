@@ -26,6 +26,10 @@ VOLATILE_KEYS = frozenset(
     }
 )
 
+# The same inside one block of an entity's attributes. A dynamic DHCP lease gets a new expiry
+# time with every renewal.
+VOLATILE_BLOCK_KEYS = {"dhcp": frozenset({"expires"})}
+
 
 def _stable(value: Any, reading: bool = False) -> Any:
     """The value without volatile readings, at any depth. They only occur in the attributes of an
@@ -38,8 +42,16 @@ def _stable(value: Any, reading: bool = False) -> Any:
     return value
 
 
+def _stable_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
+    stable = _stable(attributes, reading=True)
+    for block, keys in VOLATILE_BLOCK_KEYS.items():
+        if isinstance(stable.get(block), dict):
+            stable[block] = {k: v for k, v in stable[block].items() if k not in keys}
+    return stable
+
+
 def attributes_hash(attributes: dict[str, Any]) -> str:
-    payload = json.dumps(_stable(attributes, reading=True), sort_keys=True, default=str)
+    payload = json.dumps(_stable_attributes(attributes), sort_keys=True, default=str)
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -84,7 +96,7 @@ def diff_attributes(
     are compared item by item (`files[/srv/a/compose.yaml].content`); other lists get
     `added`/`removed`, multi-line strings a unified diff in `lines`."""
     if not prefix:  # nested objects come from here and are stable already
-        old, new = _stable(old, reading=True), _stable(new, reading=True)
+        old, new = _stable_attributes(old), _stable_attributes(new)
     changed: dict[str, dict[str, Any]] = {}
     for key in sorted(old.keys() | new.keys()):
         a, b = old.get(key), new.get(key)
