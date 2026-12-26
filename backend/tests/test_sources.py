@@ -3,8 +3,8 @@
 import yaml
 
 from app.config import SourceConfig
-from app.core import sources as src
-from app.core.scan import run_scan
+from app.core.scan import sources as src
+from app.core.scan.run import run_scan
 from app.models import Scan
 
 
@@ -94,7 +94,7 @@ def test_each_source_result_is_stored(tmp_path, session):
     """#131: one row per source and scan, with count and duration, not parsed from text."""
     from sqlmodel import select
 
-    from app.core.source_results import failed_sources
+    from app.core.analysis.source_results import failed_sources
     from app.models import ScanSource
 
     # A name with ": " in it was split wrongly when errors were parsed from text.

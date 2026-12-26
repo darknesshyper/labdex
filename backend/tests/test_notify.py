@@ -9,8 +9,8 @@ import yaml
 
 from app.collectors.demo import DEFAULT_FILE
 from app.config import ConfigError, NotifyConfig, NotifyTarget, Settings, SourceConfig, settings
-from app.core import notify
-from app.core.scan import run_scan
+from app.core.output import notify
+from app.core.scan.run import run_scan
 from app.models import Change, Entity
 
 DEMO = yaml.safe_load(DEFAULT_FILE.read_text())

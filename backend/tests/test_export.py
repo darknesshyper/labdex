@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from app import db
 from app.api.routes import _inventory_csv
-from app.core.export import build_export, git_publish, write_export
+from app.core.output.export import build_export, git_publish, write_export
 from app.models import Entity, EntitySnapshot, Scan
 
 
@@ -162,7 +162,7 @@ def test_git_publish_requires_working_copy(tmp_path):
 
 
 def test_scan_errors_hide_url_credentials():
-    from app.core.masking import mask_url_credentials
+    from app.masking import mask_url_credentials
 
     text = "caddy: 401 Client Error for url: https://admin:s3cret@caddy:2019/config/"
     assert "s3cret" not in mask_url_credentials(text)
@@ -178,7 +178,7 @@ def test_partial_scan_keeps_pages_it_did_not_see(tmp_path):
 
 
 def test_broken_export_settings_do_not_break_the_scan(session):
-    from app.core.export import export_after_scan
+    from app.core.output.export import export_after_scan
 
     def broken():
         raise ValueError("export.dir: invalid")
@@ -204,7 +204,7 @@ def test_git_publish_retries_an_undelivered_push(tmp_path):
 
 
 def test_url_credentials_with_at_sign_in_password_are_masked_whole():
-    from app.core.masking import mask_url_credentials
+    from app.masking import mask_url_credentials
 
     out = mask_url_credentials("http://user@example.invalid:pa@ss@host.invalid:81/api x@y")
     assert out == "http://********@host.invalid:81/api x@y"

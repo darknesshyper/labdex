@@ -8,19 +8,14 @@ from sqlmodel import select
 from app.collectors.base import CollectedEntity, CollectResult
 from app.collectors.pbs import PbsCollector, _address, backup_rows, prune_rows
 from app.config import SourceConfig
-from app.core import scan as scan_module
-from app.core.backups import (
-    GuestBackups,
-    backup_findings,
-    resolve_backups,
-    restore_plan,
-    retention_for,
-)
-from app.core.guest import guest_tables
-from app.core.inventory import Inventory
-from app.core.runbook import build_runbook, export_runbooks
-from app.core.scan import run_scan
-from app.core.security import security_findings
+from app.core.analysis.backups import GuestBackups, backup_findings, restore_plan, retention_for
+from app.core.analysis.guest import guest_tables
+from app.core.analysis.inventory import Inventory
+from app.core.analysis.runbook import build_runbook, export_runbooks
+from app.core.analysis.security import security_findings
+from app.core.scan import run as scan_module
+from app.core.scan.backup_links import resolve_backups
+from app.core.scan.run import run_scan
 from app.models import Change
 
 T0 = 1765000000  # 2025-12-06T05:46:40Z

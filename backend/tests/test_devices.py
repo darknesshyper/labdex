@@ -4,12 +4,12 @@ import pytest
 from sqlmodel import Session, select
 
 from app import db
-from app.core.export import build_export
-from app.core.export.render import _cell
-from app.core.export.write import write_export
-from app.core.inventory import Inventory
-from app.core.network import network_overview
-from app.core.runbook import build_runbook, export_runbooks
+from app.core.analysis.inventory import Inventory
+from app.core.analysis.network import network_overview
+from app.core.analysis.runbook import build_runbook, export_runbooks
+from app.core.output.export import build_export
+from app.core.output.export.render import _cell
+from app.core.output.export.write import write_export
 from app.models import Device, Entity, ManualRelation, Note, Scan, ScanSource
 
 UPS = {"name": "ups-1", "device_type": "ups", "ips": ["10.0.10.9"], "links": ["http://10.0.10.9"]}

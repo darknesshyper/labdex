@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.core.kinds import Kind, PublishedPort, Rel, parse_published
+from app.kinds import Kind, PublishedPort, Rel, parse_published
 
 ROOT = Path(__file__).parents[2]
 

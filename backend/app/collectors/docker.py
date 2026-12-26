@@ -6,10 +6,10 @@ import logging
 from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.collectors.compose_files import read_compose_file
 from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig
-from app.core.compose import read_compose_file
-from app.core.masking import mask_argv, mask_env
+from app.masking import mask_argv, mask_env
 
 log = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ class DockerOptions(SourceOptions):
     )
     address: str | None = opt(None, placeholder="10.0.10.21")
     path_map: dict[str, str] | None = None
-    # Look for newer versions of the images in their registries (app/core/updates.py).
+    # Look for newer versions of the images in their registries (app/core/scan/updates.py).
     check_updates: bool = False
 
 

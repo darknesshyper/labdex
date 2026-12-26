@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from app.api import schemas
 from app.config import ConfigError, expand_env, settings
 from app.core.config_edit import SCHEMA, ConfigFile, Conflict, EditError, SourceIn, ssh_key
-from app.core.sources import test_source
+from app.core.scan.sources import test_source
 
 router = APIRouter(prefix="/api/config")
 

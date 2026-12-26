@@ -11,12 +11,11 @@ from sqlmodel import Session, func, select
 
 from app.api import schemas
 from app.config import ConfigError, NotifyConfig, settings
-from app.core.compare import compare_scans
-from app.core.compose import service_blocks
-from app.core.devices import existing
-from app.core.export import build_export, export_zip, handbook_file
-from app.core.impact import dependents
-from app.core.inventory import (
+from app.core.analysis.compare import compare_scans
+from app.core.analysis.compose import service_blocks
+from app.core.analysis.devices import existing
+from app.core.analysis.impact import dependents
+from app.core.analysis.inventory import (
     GUEST_KINDS,
     HOST_KINDS,
     Inventory,
@@ -26,18 +25,19 @@ from app.core.inventory import (
     latest_scan_id,
     relations_in,
 )
-from app.core.network import _ip, network_overview
-from app.core.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
-from app.core.notify import describe, test_targets
+from app.core.analysis.network import _ip, network_overview
+from app.core.analysis.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
+from app.core.analysis.runbook import build_runbook, kept_runbooks, stored_tasks
+from app.core.analysis.search import search
+from app.core.analysis.security import security_findings
+from app.core.analysis.tags import label_tags, own_tags, save_tags, tags_by_entity
+from app.core.output.export import build_export, export_zip, handbook_file
+from app.core.output.notify import describe, test_targets
+from app.core.output.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.pipeline import ScanRunning, run_pipeline
-from app.core.rackula import build_layout, physical_hosts, rackula_zip
-from app.core.retention import storage_info
-from app.core.runbook import build_runbook, kept_runbooks, stored_tasks
-from app.core.search import search
-from app.core.security import security_findings
-from app.core.sources import source_status, test_source
-from app.core.tags import label_tags, own_tags, save_tags, tags_by_entity
-from app.core.updates import container_update, image_updates
+from app.core.scan.retention import storage_info
+from app.core.scan.sources import source_status, test_source
+from app.core.scan.updates import container_update, image_updates
 from app.db import get_session
 from app.models import Change, Entity, Note, RunbookTask, Scan, Setting, now
 from app.version import VERSION

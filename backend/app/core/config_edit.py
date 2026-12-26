@@ -37,7 +37,7 @@ from app.config import (
     Settings,
     SourceConfig,
 )
-from app.core.masking import mask_url_credentials
+from app.masking import mask_url_credentials
 
 
 class FieldSpec(BaseModel):

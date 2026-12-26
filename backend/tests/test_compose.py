@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from app.collectors.base import CollectedEntity
+from app.collectors.compose_files import map_path, mask_compose, read_compose_file
 from app.collectors.docker import compose_projects
-from app.core.compose import map_path, mask_compose, read_compose_file
-from app.core.masking import MASK
+from app.masking import MASK
 
 COMPOSE = """
 services:
@@ -90,7 +90,7 @@ def test_compose_projects_one_entity_per_project(tmp_path):
 
 
 def test_service_blocks_across_override_files():
-    from app.core.compose import service_blocks
+    from app.core.analysis.compose import service_blocks
 
     base = {
         "path": "/a/compose.yml",

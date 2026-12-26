@@ -4,8 +4,8 @@ import yaml
 from sqlmodel import select
 
 from app.config import SourceConfig
-from app.core.compare import compare_scans
-from app.core.scan import run_scan
+from app.core.analysis.compare import compare_scans
+from app.core.scan.run import run_scan
 from app.models import Change, EntitySnapshot, ScanSource
 
 

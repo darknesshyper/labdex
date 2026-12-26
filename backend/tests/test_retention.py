@@ -6,8 +6,8 @@ import yaml
 from sqlmodel import func, select
 
 from app.config import SourceConfig
-from app.core.retention import prune_scans
-from app.core.scan import run_scan
+from app.core.scan.retention import prune_scans
+from app.core.scan.run import run_scan
 from app.models import Change, Entity, EntitySnapshot, Relation, Scan, now
 
 

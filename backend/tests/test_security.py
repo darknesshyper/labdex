@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from app.core.security import container_findings
+from app.core.analysis.security import container_findings
 
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
 

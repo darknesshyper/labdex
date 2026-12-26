@@ -1,4 +1,4 @@
-"""Devices without an API, entered by hand (issue #98). See app/core/devices.py."""
+"""Devices without an API, entered by hand (issue #98). See app/core/analysis/devices.py."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from sqlmodel import Session
 
 from app.api import schemas
 from app.api.routes import MAX_ID, EntityId, SessionDep
-from app.core.devices import (
+from app.core.analysis.devices import (
     DeviceError,
     DeviceType,
     EntryGone,
@@ -22,7 +22,7 @@ from app.core.devices import (
     relations_of,
     save_device,
 )
-from app.core.kinds import Rel
+from app.kinds import Rel
 from app.models import Device, Entity, ManualRelation
 
 router = APIRouter(prefix="/api/devices")

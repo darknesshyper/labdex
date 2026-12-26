@@ -9,10 +9,10 @@ from typing import Any, ClassVar
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.collectors.options import SourceOptions, opt, parse, secret
+from app.collectors.proxmox_guest import backup_jobs_for, guest_details
+from app.collectors.proxmox_node import disk_rows, interface_rows, storage_rows, zfs_rows
 from app.config import SourceConfig
-from app.core.guest import backup_jobs_for, guest_details
-from app.core.masking import mask_text
-from app.core.node import disk_rows, interface_rows, storage_rows, zfs_rows
+from app.masking import mask_text
 
 log = logging.getLogger(__name__)
 

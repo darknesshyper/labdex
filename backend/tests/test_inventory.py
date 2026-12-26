@@ -1,8 +1,8 @@
 """The shared view of a scan (#132): an entity belongs to a scan through its snapshot."""
 
-from app.core.export import build_export
-from app.core.inventory import Inventory, latest_scan
-from app.core.search import search
+from app.core.analysis.inventory import Inventory, latest_scan
+from app.core.analysis.search import search
+from app.core.output.export import build_export
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
 

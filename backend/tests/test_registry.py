@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from app.core import registry
-from app.core.registry import Registry, RegistryError
+from app.collectors import image_registry as registry
+from app.collectors.image_registry import Registry, RegistryError
 
 HUB = "https://registry-1.docker.io/v2/library/traefik"
 GHCR = "https://ghcr.io/v2/org/app"
