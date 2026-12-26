@@ -15,7 +15,6 @@ from app.api import routes
 from app.config import settings
 from app.core import sources
 from app.core.inventory import Inventory
-from app.core.network import network_overview
 from app.core.runbook import build_runbook, stored_tasks
 
 OPENAPI = Path(__file__).parents[2] / "frontend" / "src" / "lib" / "openapi.json"
@@ -57,7 +56,7 @@ def test_entity_details_and_runbooks(client):
 
 def test_network_and_sources(client):
     with Session(db.get_engine()) as session:
-        _same(client.get("/api/network"), network_overview(session))
+        _same(client.get("/api/network"), routes.network(session))
         _same(client.get("/api/sources"), sources.source_status(session, settings.load_sources()))
     ok = client.post("/api/sources/demo/test").json()
     assert ok["ok"] is True and set(ok) == {"ok", "entities", "relations", "kinds", "seconds"}

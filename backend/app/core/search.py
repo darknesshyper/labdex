@@ -16,6 +16,7 @@ from sqlmodel import Session, select
 
 from app.core.devices import all_devices
 from app.core.masking import MASK, SECRET_PATTERN, mask_text
+from app.core.tags import tags_by_entity
 from app.models import Entity, EntitySnapshot, Note
 
 SNIPPET = 60  # characters of context on each side of a match
@@ -50,7 +51,7 @@ def _snippet(text: str, term: str) -> str:
 
 
 def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -> list[dict]:
-    """Entities whose name, attributes or note contain every word of the query."""
+    """Entities whose name, attributes, tags or note contain every word of the query."""
     # Whole words only: cutting a long query by characters would drop or shorten words.
     terms = [t for t in query.lower().split() if t and len(t) <= MAX_TERM][:MAX_TERMS]
     if not terms:
@@ -64,6 +65,8 @@ def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -
         )
     ]
     rows += all_devices(session)
+    # Only the ones set by hand: a label is part of the attributes already.
+    tags = tags_by_entity(session, None)
     notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown}
 
     def may_match(path: str, text: str) -> bool:
@@ -81,6 +84,8 @@ def search(session: Session, scan_id: int | None, query: str, limit: int = 50) -
         ]
         if note := notes.get(entity.id):
             fields.append(("note", note))
+        if tagged := tags.get(entity.id):
+            fields.append(("tags", ", ".join(tagged)))
         # Keys count too, so an env var name finds its container even when the value is masked.
         lowered = [(path, text, f"{path.lower()} {text.lower()}") for path, text in fields]
         if not all(any(t in low for _, _, low in lowered) for t in terms):

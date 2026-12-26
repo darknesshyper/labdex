@@ -67,6 +67,14 @@ class Note(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=now)
 
 
+class EntityTag(SQLModel, table=True):
+    """A tag set by hand (issue #100). Survives every scan. Tags from the `labdex.tags`
+    label are not stored here, they are part of the snapshots."""
+
+    entity_id: int = Field(foreign_key="entity.id", primary_key=True)
+    tag: str = Field(primary_key=True)
+
+
 class Device(SQLModel, table=True):
     """A device without an API, entered by hand (issue #98): router, switch, UPS, ...
 

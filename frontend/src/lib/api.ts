@@ -37,6 +37,8 @@ export type Entity = {
   kind: string;
   external_id: string;
   name: string;
+  /** Set by hand and from the container label `labdex.tags`. */
+  tags: string[];
 };
 
 export type FieldDiff = {
@@ -64,7 +66,7 @@ export type Finding = {
 
 export type Topology = {
   scan_id: number | null;
-  nodes: Pick<Entity, "id" | "kind" | "name" | "source">[];
+  nodes: Pick<Entity, "id" | "kind" | "name" | "source" | "tags">[];
   edges: { from: number; to: number; type: string }[];
 };
 
@@ -298,6 +300,12 @@ export const api = {
   deleteTask: (id: number, key: string) =>
     request<Runbook>(`/runbooks/${id}/tasks?key=${encodeURIComponent(key)}`, {
       method: "DELETE",
+    }),
+  /** Replaces the tags set by hand and returns them as stored. */
+  saveTags: (id: number, tags: string[]) =>
+    request<string[]>(`/entities/${id}/tags`, {
+      method: "PUT",
+      body: JSON.stringify({ tags }),
     }),
   saveNote: (id: number, markdown: string) =>
     request(`/entities/${id}/note`, {

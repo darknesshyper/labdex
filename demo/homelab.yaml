@@ -83,7 +83,7 @@ entities:
   - kind: container
     id: immich-server
     attributes:
-      docs: {description: "Photo library for the family, replaces Google Photos.", url: "https://photos.example.lan", owner: "homelab admin", docs: "https://immich.app/docs"}
+      docs: {description: "Photo library for the family, replaces Google Photos.", url: "https://photos.example.lan", owner: "homelab admin", docs: "https://immich.app/docs", tags: "media, family"}
       image: {reference: "ghcr.io/immich-app/immich-server:v1.122.3", digest: "ghcr.io/immich-app/immich-server@sha256:9b1f7c2a", created: "2024-12-12T09:00:00Z"}
       runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:12Z", restart_policy: unless-stopped, restart_count: 2}
       network: {ports: ["0.0.0.0:2283->2283/tcp"], networks: [immich_default, proxy]}
@@ -95,6 +95,7 @@ entities:
   - kind: container
     id: immich-postgres
     attributes:
+      docs: {tags: "media"}
       image: {reference: "tensorchord/pgvecto-rs:pg16-v0.2.0", digest: "tensorchord/pgvecto-rs@sha256:90724186", created: "2024-01-15T12:00:00Z"}
       runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:05Z", restart_policy: unless-stopped, restart_count: 0, memory_limit_bytes: 2147483648}
       network: {ports: [], exposed_only: [5432/tcp], networks: [immich_default]}
@@ -106,6 +107,7 @@ entities:
   - kind: container
     id: vaultwarden
     attributes:
+      docs: {tags: "family"}
       image: {reference: "vaultwarden/server:1.32.7", digest: "vaultwarden/server@sha256:c35f8b1e", created: "2024-12-28T18:00:00Z"}
       runtime: {state: running, health: healthy, started_at: "2026-12-01T08:00:09Z", restart_policy: unless-stopped, restart_count: 0, user: "1000:1000"}
       network: {ports: [], networks: [proxy]}
