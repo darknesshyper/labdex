@@ -46,6 +46,7 @@ TRAEFIK_ROUTERS = [
         "rule": "Host(`photos.home.example`)",
         "service": "immich",
         "entryPoints": ["websecure"],
+        "middlewares": ["auth@file", "ratelimit@file"],
         "tls": {"certResolver": "le"},
     },
     {
@@ -54,6 +55,7 @@ TRAEFIK_ROUTERS = [
         "rule": "Host(`photos.home.example`)",
         "service": "immich",
         "entryPoints": ["web"],
+        "middlewares": ["auth@file", "compress@docker"],
     },
     {
         "name": "api@internal",
@@ -83,9 +85,48 @@ def test_traefik_merges_routers_per_host_and_skips_internal():
     photos = domains["photos.home.example"]
     assert photos["proxy"]["type"] == "traefik"
     assert photos["proxy"]["entry_points"] == ["websecure", "web"]
+    # Both routers list auth@file; the merged list keeps the first router's order and adds new names.
+    assert photos["proxy"]["middlewares"] == ["auth@file", "ratelimit@file", "compress@docker"]
     assert [u["url"] for u in photos["proxy"]["upstreams"]] == ["http://172.18.0.5:2283"]
     assert photos["tls"]["https"] is True
     assert domains["nas.home.example"]["tls"]["https"] is True  # tls: {} is HTTPS with defaults
+    # A router without middlewares leaves the field out, so existing domains are not marked changed.
+    assert "middlewares" not in domains["nas.home.example"]["proxy"]
+
+
+def test_traefik_middlewares_are_names_only_and_omitted_when_empty():
+    def router(name, host, middlewares):
+        return {
+            "name": name,
+            "provider": "file",
+            "rule": f"Host(`{host}`)",
+            "service": name,
+            "entryPoints": ["websecure"],
+            "middlewares": middlewares,
+            "tls": {},
+        }
+
+    routers = [
+        router("gate@file", "gate.home.example", ["auth@file"]),
+        router("empty@file", "empty.home.example", []),
+        {
+            "name": "plain@file",
+            "provider": "file",
+            "rule": "Host(`plain.home.example`)",
+            "service": "plain@file",
+            "entryPoints": ["websecure"],
+            "tls": {},
+        },
+    ]
+    services = [
+        {"name": "gate@file", "loadBalancer": {"servers": [{"url": "http://gate:80"}]}},
+        {"name": "empty@file", "loadBalancer": {"servers": [{"url": "http://empty:80"}]}},
+        {"name": "plain@file", "loadBalancer": {"servers": [{"url": "http://plain:80"}]}},
+    ]
+    domains = _by_host(traefik_domains(routers, services))
+    assert domains["gate.home.example"]["proxy"]["middlewares"] == ["auth@file"]
+    assert "middlewares" not in domains["empty.home.example"]["proxy"]
+    assert "middlewares" not in domains["plain.home.example"]["proxy"]
 
 
 def test_npm_one_domain_per_name_with_certificate():
