@@ -67,8 +67,8 @@ def host_address(machine: Machine) -> str | None:
 
 
 def build_inventory(inv: Inventory) -> dict[str, Any]:
-    # A router or UPS is nothing Ansible logs in to with this inventory.
-    rows = [m for m in machines(inv) if m.entity.kind != Kind.DEVICE]
+    # A device entered by hand, such as a UPS, only counts when a host runs on it.
+    rows = [m for m in machines(inv) if m.kinds & KIND_GROUPS.keys()]
     names = unique_names((m.entity for m in rows), _host_name)
     hosts: dict[str, dict[str, str]] = {}
     groups: dict[str, set[str]] = {}

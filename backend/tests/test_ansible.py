@@ -1,9 +1,12 @@
 import re
 
+import pytest
 import yaml
 from homelab import Homelab
 
 from app.core.ansible import ansible_yaml, build_inventory
+from app.core.devices import add_relation, save_device
+from app.core.kinds import Rel
 
 
 def groups(data):
@@ -60,6 +63,18 @@ def test_host_on_a_proxmox_node_belongs_to_the_node(session):
     assert groups(data)["docker_hosts"] == groups(data)["compose_web"] == ["pve1"]
 
 
+def test_docker_host_on_a_device_entered_by_hand_is_a_host(session):
+    lab = Homelab(session)
+    docker = lab.add("docker_host", "nas-docker", address="10.0.0.5")
+    nas = save_device(session, None, "NAS", "nas", ips=["10.0.0.9"], links=[])
+    save_device(session, None, "UPS", "ups", ips=["10.0.0.7"], links=[])
+    add_relation(session, docker.id, nas.entity_id, Rel.RUNS_ON)
+    session.flush()
+    data = build_inventory(lab.inventory())
+    assert data["all"]["hosts"] == {"NAS": {"ansible_host": "10.0.0.5"}}
+    assert groups(data) == {"docker_hosts": ["NAS"]}
+
+
 def test_same_names_stay_apart_whatever_the_order(session):
     lab = Homelab(session)
     lab.add("vm", "web", external_id="101")
@@ -74,6 +89,17 @@ def test_equal_names_of_node_and_guest(session):
     pve = lab.add("node", "pve1")
     lab.add("vm", "pve1", pve, external_id="105")
     assert set(build_inventory(lab.inventory())["all"]["hosts"]) == {"pve1-node", "pve1-105"}
+
+
+@pytest.mark.parametrize("order", [("a", "b"), ("b", "a")])
+def test_equal_hosts_of_two_sources_have_the_same_names_in_any_order(session, order):
+    lab = Homelab(session)
+    for source in order:
+        lab.add("linux_host", "nas", source=source, address=f"{source}.lan")
+    assert build_inventory(lab.inventory())["all"]["hosts"] == {
+        "nas-linux_host-a": {"ansible_host": "a.lan"},
+        "nas-linux_host-b": {"ansible_host": "b.lan"},
+    }
 
 
 def test_host_never_has_the_name_of_a_group(session):

@@ -425,7 +425,7 @@ ansible 'lxcs:!not_running' -i labdex.yaml -u root -m ansible.builtin.apt -a 'up
 ```
 
 - `ansible_host` is the address Labdex uses itself to reach the host, else its first IPv4 address. Labdex does not export users, keys or passwords; set them in `group_vars/` and `host_vars/` next to the file, which stay when you download it again.
-- Machines with the same name get their VMID or kind added, such as `web-101` and `web-102`. In group names, everything but letters and digits becomes `_`: the project `my-photos` is `compose_my_photos`.
+- Machines with the same name get their VMID or kind added, and their source if that is not enough, such as `web-101` and `web-102`. In group names, everything but letters and digits becomes `_`: the project `my-photos` is `compose_my_photos`.
 
 ### NetBox import
 
@@ -448,6 +448,7 @@ docker-01,active,proxmox,pve1,Virtual machine,4,8192,65536,"VMID 101, from Labde
 - Tested with NetBox 4.7. Other versions can want other columns, above all for services.
 - The import is meant for a first fill. NetBox refuses a file with an object that exists already, so remove those rows when you import again.
 - No scan can tell the manufacturer, the model or the site: everything is `Generic` in the site `Homelab` until you change it in NetBox.
+- A device entered by hand that [runs on](#devices-without-an-api) a VM, LXC or host is the same machine as that one, so it gets no row of its own.
 
 
 ## Login

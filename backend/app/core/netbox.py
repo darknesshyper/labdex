@@ -135,9 +135,10 @@ def _addresses(m: Machine) -> dict[str, str]:
     for name, _, addresses in interfaces:
         for address in addresses:
             found.setdefault(address.split("/")[0], name)
+    seen_as = [m.attrs, *(attrs for _, attrs in m.layers)]
     for value in [
-        *(m.attrs.get("ips") or []),
-        *(attrs.get("address") for attrs in [m.attrs, *(a for _, a in m.layers)]),
+        *(ip for attrs in seen_as for ip in attrs.get("ips") or []),
+        *(attrs.get("address") for attrs in seen_as),
     ]:
         found.setdefault(str(value or "").strip().strip("[]"), interfaces[0][0])
     result = {}

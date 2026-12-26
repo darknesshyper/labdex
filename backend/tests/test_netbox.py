@@ -4,7 +4,8 @@ import zipfile
 
 from homelab import Homelab
 
-from app.core.devices import save_device
+from app.core.devices import add_relation, save_device
+from app.core.kinds import Rel
 from app.core.netbox import build_tables, netbox_zip
 
 
@@ -124,6 +125,19 @@ def test_devices_entered_by_hand_are_devices(session):
     [device] = rows(tables, "devices.csv")
     assert (device["name"], device["role"], device["device_type"]) == ("Switch", "Switch", "Switch")
     assert device["role"] in {r["name"] for r in rows(tables, "device-roles.csv")}
+
+
+def test_device_that_runs_on_a_vm_is_that_vm(session):
+    """As on the network page: a NAS entered by hand that is a VM is not a second machine."""
+    lab = Homelab(session)
+    vm = lab.add("vm", "truenas", ips=["10.0.0.5"])
+    nas = save_device(session, None, "NAS", "nas", ips=["10.0.0.5", "10.0.0.6"], links=[])
+    add_relation(session, nas.entity_id, vm.id, Rel.RUNS_ON)
+    session.flush()
+    tables = build_tables(lab.inventory())
+    assert rows(tables, "devices.csv") == []
+    addresses = {a["address"]: a["virtual_machine"] for a in rows(tables, "ip-addresses.csv")}
+    assert addresses == {"10.0.0.5/32": "truenas", "10.0.0.6/32": "truenas"}
 
 
 def test_everything_a_row_names_is_in_an_earlier_file(session):

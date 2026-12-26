@@ -7,7 +7,7 @@ Docker host on it. Ansible and NetBox want one entry, so these are put together 
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
@@ -87,28 +87,24 @@ def machines(inv: Inventory) -> list[Machine]:
 def unique_names(
     entities: Iterable[Entity], clean: Callable[[str], str] = str, limit: int = 200
 ) -> dict[int, str]:
-    """A name per entity id. Names that are equal, in any case, get their id at the source
-    (the VMID of a guest) or their kind, so a name does not depend on what else is there or on the order."""
-    entities = list(entities)
-    first = {e.id: clean(e.name)[:limit] for e in entities}
-    count: dict[str, int] = defaultdict(int)
-    for name in first.values():
-        count[name.lower()] += 1
+    """A name per entity id. Names that are equal, in any case, all get their id at the source
+    (the VMID of a guest) or their kind, then their source, so a name does not depend on the
+    order."""
+
+    def name(e: Entity, level: int) -> str:
+        first = e.external_id if e.external_id != e.name else e.kind
+        parts = [clean(first)[-20:], clean(e.source)[:20], *[str(e.id)] * level][:level]
+        suffix = "".join(f"-{part}" for part in parts)
+        return clean(e.name)[: limit - len(suffix)] + suffix
+
     names: dict[int, str] = {}
-    # Names that are unique from the start are taken first: nothing may push them aside.
-    taken = {n.lower() for n in first.values() if count[n.lower()] == 1}
-    for e in entities:
-        name = first[e.id]
-        if count[name.lower()] > 1:
-            at_source = clean(e.external_id)[-20:]
-            suffix = "-" + (at_source if e.external_id != e.name else e.kind)
-            name = base = name[: limit - len(suffix)] + suffix
-            number = 2
-            while name.lower() in taken:
-                name = f"{base[: limit - 4]}-{number}"
-                number += 1
-            taken.add(name.lower())
-        names[e.id] = name
+    left, level = list(entities), 0
+    while left:
+        found = {e.id: name(e, level) for e in left}
+        used = Counter(n.lower() for n in [*names.values(), *found.values()])
+        names |= {i: n for i, n in found.items() if used[n.lower()] == 1}
+        left = [e for e in left if e.id not in names]
+        level += 1
     return names
 
 
