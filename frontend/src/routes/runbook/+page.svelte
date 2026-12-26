@@ -82,6 +82,15 @@
 		>
 	</p>
 	<h1 class="mb-6 text-2xl font-semibold tracking-tight">{t('runbook.heading', { name: book.host.name })}</h1>
+	{#if book.kept_from}
+		<p class="mb-6 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="alert">
+			{t('runbook.kept', {
+				sources: book.kept_from.failed.join(', '),
+				date: formatValue('started_at', book.kept_from.started_at)
+			})}
+			{#if book.kept_from.stale}{t('runbook.kept_stale')}{/if}
+		</p>
+	{/if}
 	{#if book.incomplete}
 		<p class="mb-6 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="alert">
 			{t('runbook.incomplete')}
@@ -110,6 +119,21 @@
 					<pre class="{code} whitespace-pre-wrap">apt install {book.packages.join(' ')}</pre>
 				{/if}
 			</section>
+
+			{#if book.notes?.length}
+				<section class={card}>
+					<h2 class={heading}>{t('runbook.notes')}</h2>
+					<ul class="space-y-3 text-sm">
+						{#each book.notes as n (n.id)}
+							<li>
+								<a href="/entity/?id={n.id}" class="font-medium hover:underline">{n.name}</a>
+								<span class="text-xs text-subtle">{kindLabel(n.kind)}</span>
+								<p class="break-words whitespace-pre-wrap">{n.markdown}</p>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 
 			{#if book.guest}
 				{@const g = book.guest}
@@ -345,6 +369,20 @@
 							</li>
 						{/each}
 					</ol>
+				</section>
+			{/if}
+
+			{#if book.databases?.length}
+				<section class={card}>
+					<h2 class={heading}>{t('runbook.databases')}</h2>
+					<p class="mb-3 text-sm">{t('runbook.databases_intro')}</p>
+					{#each book.databases as db (db.container)}
+						<h3 class="font-medium">{db.container} <span class="text-xs text-subtle">{db.engine}</span></h3>
+						<p class={sub}>{t('runbook.dump')}</p>
+						<CodeBlock code={db.dump} />
+						<p class={sub}>{t('runbook.load_dump')}</p>
+						<CodeBlock code={db.restore} />
+					{/each}
 				</section>
 			{/if}
 

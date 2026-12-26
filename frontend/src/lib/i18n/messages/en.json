@@ -189,6 +189,7 @@
     "type": "Proxy",
     "router": "Router",
     "entry_points": "Entry points",
+    "middlewares": "Middlewares",
     "upstreams": "Upstreams",
     "url": "URL",
     "host": "Host",
@@ -352,6 +353,9 @@
     "proxy_required": "You are not logged in. Open Labdex through your reverse proxy so it can sign you in."
   },
   "runbook": {
+    "kept": "The last scan could not read this host ({sources}). This is its last complete runbook, from the scan of {date}.",
+    "kept_stale": "It is old, so check it before you rely on it.",
+    "kept_short": "Not in the last scan, runbook kept from an earlier one",
     "handbook": "Emergency handbook",
     "handbook_hint": "All runbooks in one HTML file that works offline. Keep a copy on your phone or print it.",
     "title": "Rebuild runbooks",
@@ -429,7 +433,15 @@
     "pbs_incomplete": "Labdex could not read every backup or tell which guest it belongs to, so this list may be incomplete.",
     "pbs_count": "{count} kept",
     "pbs_keeps": "retention: {rule}",
-    "pbs_encrypted": "encrypted"
+    "pbs_encrypted": "encrypted",
+    "emergency": "Emergency information",
+    "emergency_hint": "What no scan knows: where the password manager is, whom to call, how to reach the router. It comes first in the emergency handbook and is part of the Markdown export. Do not write passwords here.",
+    "emergency_error": "The text could not be saved. Try again.",
+    "notes": "Notes",
+    "databases": "Databases",
+    "databases_intro": "Copying the files of a running database can give a broken backup. Dump it regularly and keep the file with your backups. To restore, start the service with an empty data folder, then load the dump.",
+    "dump": "Dump",
+    "load_dump": "Restore"
   },
   "security": {
     "title": "Security hints",
@@ -531,7 +543,7 @@
           "0": "Inventory: everything Labdex found, grouped by type. Click an entry for details, relations, history and your own notes.",
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom. Use Tab to focus a box and Enter to open its entry.",
           "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
-          "3": "Runbooks: one rebuild guide per host, with what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use.",
+          "3": "Runbooks: one rebuild guide per host, with your notes, what to back up and a checklist you can tick off. The emergency handbook puts all of them in one HTML file for offline use, after your emergency information.",
           "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
@@ -579,6 +591,8 @@
     "repo": "Labdex {version} on GitHub"
   },
   "sources": {
+    "not_read": "The last scan could not read: {sources}. Entries from there are missing on this page.",
+    "not_read_link": "See what went wrong",
     "title": "Sources",
     "intro": "Every source from config.yaml with the result of the last scan. Test a source to run it now without storing anything.",
     "none": "No sources configured. Copy config.example.yaml to data/config.yaml and add your sources.",

@@ -189,6 +189,7 @@
     "type": "Proxy",
     "router": "Router",
     "entry_points": "Entrypoints",
+    "middlewares": "Middlewares",
     "upstreams": "Upstreams",
     "url": "URL",
     "host": "Host",
@@ -352,6 +353,9 @@
     "proxy_required": "Du bist nicht angemeldet. Öffne Labdex über deinen Reverse-Proxy, damit er dich anmeldet."
   },
   "runbook": {
+    "kept": "Der letzte Scan konnte diesen Host nicht lesen ({sources}). Das ist sein letztes vollständiges Runbook, aus dem Scan vom {date}.",
+    "kept_stale": "Es ist alt, prüfe es, bevor du dich darauf verlässt.",
+    "kept_short": "Nicht im letzten Scan, Runbook aus einem früheren behalten",
     "handbook": "Notfall-Handbuch",
     "handbook_hint": "Alle Runbooks in einer HTML-Datei, die offline funktioniert. Lege eine Kopie aufs Handy oder drucke sie aus.",
     "title": "Neuaufbau-Runbooks",
@@ -429,7 +433,15 @@
     "pbs_incomplete": "Labdex konnte nicht alle Backups lesen oder einem Gast zuordnen, die Liste kann also unvollständig sein.",
     "pbs_count": "{count} vorhanden",
     "pbs_keeps": "Aufbewahrung: {rule}",
-    "pbs_encrypted": "verschlüsselt"
+    "pbs_encrypted": "verschlüsselt",
+    "emergency": "Notfallinformationen",
+    "emergency_hint": "Was kein Scan weiß: wo der Passwortmanager liegt, wen man anruft, wie man an den Router kommt. Steht im Notfallhandbuch ganz vorn und ist Teil des Markdown-Exports. Keine Passwörter hier eintragen.",
+    "emergency_error": "Der Text konnte nicht gespeichert werden. Versuche es erneut.",
+    "notes": "Notizen",
+    "databases": "Datenbanken",
+    "databases_intro": "Eine Kopie der Dateien einer laufenden Datenbank kann ein kaputtes Backup ergeben. Erstelle regelmäßig einen Dump und bewahre die Datei bei deinen Backups auf. Zum Wiederherstellen startest du den Dienst mit leerem Datenordner und spielst dann den Dump ein.",
+    "dump": "Dump erstellen",
+    "load_dump": "Wiederherstellen"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -531,7 +543,7 @@
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
-          "3": "Runbooks: eine Anleitung zum Neuaufbau pro Host, mit dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfall-Handbuch fasst alle in einer HTML-Datei für die Offline-Nutzung zusammen.",
+          "3": "Runbooks: eine Wiederaufbau-Anleitung pro Host, mit deinen Notizen, dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfallhandbuch fasst alle in einer HTML-Datei für offline zusammen, nach deinen Notfallinformationen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
@@ -579,6 +591,8 @@
     "repo": "Labdex {version} auf GitHub"
   },
   "sources": {
+    "not_read": "Der letzte Scan konnte nicht lesen: {sources}. Einträge von dort fehlen auf dieser Seite.",
+    "not_read_link": "Ursache ansehen",
     "title": "Quellen",
     "intro": "Alle Quellen aus der config.yaml mit dem Ergebnis des letzten Scans. Mit dem Test läuft eine Quelle sofort, ohne dass etwas gespeichert wird.",
     "none": "Keine Quellen eingerichtet. Kopiere config.example.yaml nach data/config.yaml und trage deine Quellen ein.",

@@ -442,6 +442,34 @@
         "title": "ContainerUpdate",
         "type": "object"
       },
+      "DatabaseDump": {
+        "properties": {
+          "container": {
+            "title": "Container",
+            "type": "string"
+          },
+          "dump": {
+            "title": "Dump",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "restore": {
+            "title": "Restore",
+            "type": "string"
+          }
+        },
+        "required": [
+          "container",
+          "engine",
+          "dump",
+          "restore"
+        ],
+        "title": "DatabaseDump",
+        "type": "object"
+      },
       "DnsRestore": {
         "description": "What to enter again on a DNS server that runs on this host.",
         "properties": {
@@ -519,6 +547,19 @@
           "rows"
         ],
         "title": "DnsTable",
+        "type": "object"
+      },
+      "EmergencyNotes": {
+        "properties": {
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown"
+        ],
+        "title": "EmergencyNotes",
         "type": "object"
       },
       "EntityChange": {
@@ -1351,6 +1392,37 @@
         "title": "IpConflict",
         "type": "object"
       },
+      "KeptFrom": {
+        "properties": {
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "integer"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "started_at",
+          "failed",
+          "stale"
+        ],
+        "title": "KeptFrom",
+        "type": "object"
+      },
       "LoginIn": {
         "properties": {
           "password": {
@@ -1915,6 +1987,14 @@
             "title": "Backup",
             "type": "array"
           },
+          "databases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DatabaseDump"
+            },
+            "title": "Databases",
+            "type": "array"
+          },
           "dns_servers": {
             "default": [],
             "items": {
@@ -1947,10 +2027,28 @@
             "title": "Incomplete",
             "type": "boolean"
           },
+          "kept_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeptFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "machine": {
             "additionalProperties": true,
             "title": "Machine",
             "type": "object"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RunbookNote"
+            },
+            "title": "Notes",
+            "type": "array"
           },
           "packages": {
             "items": {
@@ -2051,11 +2149,43 @@
         "title": "RunbookImpact",
         "type": "object"
       },
+      "RunbookNote": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "markdown"
+        ],
+        "title": "RunbookNote",
+        "type": "object"
+      },
       "RunbookSummary": {
         "properties": {
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "boolean"
           },
           "kind": {
             "title": "Kind",
@@ -2079,7 +2209,8 @@
           "kind",
           "name",
           "open_tasks",
-          "steps"
+          "steps",
+          "kept"
         ],
         "title": "RunbookSummary",
         "type": "object"
@@ -3324,6 +3455,61 @@
           }
         },
         "summary": "Put Section"
+      }
+    },
+    "/api/emergency": {
+      "get": {
+        "operationId": "get_emergency_api_emergency_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Emergency"
+      },
+      "put": {
+        "description": "The free page of the emergency handbook.",
+        "operationId": "save_emergency_api_emergency_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Emergency"
       }
     },
     "/api/entities": {

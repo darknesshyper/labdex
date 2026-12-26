@@ -105,6 +105,8 @@ def compare_scans(session: Session, old: Scan, new: Scan) -> list[dict[str, Any]
                 session.get(EntitySnapshot, a[0]).attributes,
                 session.get(EntitySnapshot, b[0]).attributes,
             )
+            if not diff:  # hashes of older scans may include what now counts as a reading
+                continue
         changes.append(
             {
                 "kind": kind,

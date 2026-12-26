@@ -21,12 +21,13 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.core import dns_server
+from app.core import databases, dns_server
 from app.core.backups import restore_plan
 from app.core.guest import create_command, has_active_backup
 from app.core.inventory import GUEST_KINDS, Inventory
 from app.core.masking import MASK, mask_text
 from app.core.node import guest_needs, keep_needs
+from app.core.notes import RunbookNotes
 from app.core.source_results import failed_sources
 from app.models import Entity, RunbookSnapshot, RunbookTask
 
@@ -235,6 +236,13 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     container=c.name,
                 )
 
+    dumps = []
+    for c in by_kind["container"]:
+        a = inv.attrs(c.id)
+        if kind := databases.engine((a.get("image") or {}).get("reference") or ""):
+            env = (a.get("config") or {}).get("env") or {}
+            dumps.append(databases.commands(kind, c.name, env))
+
     # Proxmox guest: how to recreate the VM or LXC itself (#56 feedback).
     guest: dict[str, Any] | None = None
     if host.kind in GUEST_KINDS:
@@ -354,6 +362,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             for d in by_kind["dns_server"]
         ],
         "backup": backup,
+        "databases": dumps,
         "routes": routes,
         "tasks": tasks,
         # Everything that is down while this host is rebuilt (#87).
@@ -425,6 +434,24 @@ def export_runbooks(session: Session, max_age_days: int = 14) -> list[dict[str, 
 
     Only reads: the kept runbooks are updated once per scan by `refresh_runbook_snapshots`."""
     return _runbooks(session, max_age_days, write=False)
+
+
+def kept_runbooks(
+    session: Session, inv: Inventory, max_age_days: int = 14
+) -> tuple[list[dict[str, Any]], dict[int, int]]:
+    """The kept runbooks of hosts that are missing in the latest scan because their source could
+    not be read. That is often the moment they are needed: the host is down.
+
+    Also which hosts they cover, as host id -> id of the missing guest: a Docker or Linux host
+    that ran on it now looks like a host of its own, but is the same machine."""
+    if inv.scan is None or inv.scan.status == "ok":
+        return [], {}
+    present = {h.id for h in inv.hosts()}
+    books = export_runbooks(session, max_age_days)
+    kept = [b for b in books if b.get("kept_from") and b["host"]["id"] not in present]
+    members = {s.host_id: s.members or [] for s in session.exec(select(RunbookSnapshot))}
+    missing = [b["host"]["id"] for b in kept]
+    return kept, {m: guest for guest in missing for m in members[guest] if m in present}
 
 
 def refresh_runbook_snapshots(session: Session) -> None:
@@ -514,6 +541,11 @@ def _runbooks(session: Session, max_age_days: int = 14, *, write: bool) -> list[
             use_kept(snap)
         elif inv.scan.status == "ok" and write:
             session.delete(snap)  # gone in a complete scan: it was removed
+    # Onto copies, after the kept runbooks: notes are not part of what a scan saw.
+    notes = RunbookNotes(session, inv)
+    books = [
+        notes.add(b, kept[b["host"]["id"]].members if b.get("kept_from") else None) for b in books
+    ]
     if write:
         session.commit()
     return sorted(books, key=lambda b: (b["host"]["name"].lower(), b["host"]["kind"]))

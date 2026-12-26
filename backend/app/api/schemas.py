@@ -109,6 +109,7 @@ class EntityDetail(BaseModel):
 class RunbookSummary(Ref):
     open_tasks: int
     steps: int
+    kept: bool  # from an earlier scan, because the latest could not read the host's source
 
 
 class GuestDisk(BaseModel):
@@ -295,11 +296,34 @@ class DnsRestore(BaseModel):
     unreadable: list[str] = []
 
 
+class KeptFrom(BaseModel):
+    scan_id: int
+    started_at: str
+    failed: list[str]  # the sources the latest scan could not read
+    stale: bool
+
+
+class RunbookNote(Ref):
+    markdown: str
+
+
+class DatabaseDump(BaseModel):
+    container: str
+    engine: str
+    dump: str
+    restore: str
+
+
+class EmergencyNotes(BaseModel):
+    markdown: str
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
     incomplete: bool
     scan_errors: list[str]
+    kept_from: KeptFrom | None = None  # None: built from the latest scan
     machine: dict[str, Any]
     guest: Guest | None
     packages: list[str]
@@ -309,6 +333,8 @@ class Runbook(BaseModel):
     routes: list[RouteItem]
     tasks: list[RunbookTask]
     impact: list[RunbookImpact]
+    notes: list[RunbookNote] = []
+    databases: list[DatabaseDump] = []
 
 
 # -- network ----------------------------------------------------------------------------

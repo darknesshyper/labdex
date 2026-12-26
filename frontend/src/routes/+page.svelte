@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, type Entity, type SetupInfo } from '#lib/api.js';
+	import FailedSources from '#lib/components/FailedSources.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import TagFilter from '#lib/components/TagFilter.svelte';
 	import { kindLabel } from '#lib/format.js';
@@ -75,6 +76,7 @@
 	/>
 </div>
 
+<FailedSources />
 <TagFilter tags={uniqueTags(entities.map((e) => e.tags))} />
 
 {#if error}

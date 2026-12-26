@@ -125,8 +125,10 @@ test.describe('inventory and entity pages', () => {
 		const vms = page.locator('section', { has: page.getByRole('heading', { name: /^VMs?\b/ }) });
 		await vms.getByRole('link', { name: /^docker-01/ }).click();
 		await expect(page.getByRole('cell', { name: 'nightly' })).toBeVisible();
-		const width = await page.evaluate(() => document.documentElement.scrollWidth);
-		expect(width).toBe(375);
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow).toBeLessThanOrEqual(0);
 
 		const jobs = page.getByRole('region', { name: /backup[_ ]jobs/i });
 		await expect(jobs).toHaveAttribute('tabindex', '0');

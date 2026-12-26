@@ -272,6 +272,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emergency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Emergency */
+        get: operations["get_emergency_api_emergency_get"];
+        /**
+         * Save Emergency
+         * @description The free page of the emergency handbook.
+         */
+        put: operations["save_emergency_api_emergency_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entities": {
         parameters: {
             query?: never;
@@ -911,6 +932,17 @@ export interface components {
             /** Rebuilt */
             rebuilt: boolean;
         };
+        /** DatabaseDump */
+        DatabaseDump: {
+            /** Container */
+            container: string;
+            /** Dump */
+            dump: string;
+            /** Engine */
+            engine: string;
+            /** Restore */
+            restore: string;
+        };
         /**
          * DnsRestore
          * @description What to enter again on a DNS server that runs on this host.
@@ -940,6 +972,11 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+        };
+        /** EmergencyNotes */
+        EmergencyNotes: {
+            /** Markdown */
+            markdown: string;
         };
         /** EntityChange */
         EntityChange: {
@@ -1249,6 +1286,17 @@ export interface components {
              */
             type: "ip";
         };
+        /** KeptFrom */
+        KeptFrom: {
+            /** Failed */
+            failed: string[];
+            /** Scan Id */
+            scan_id: number;
+            /** Stale */
+            stale: boolean;
+            /** Started At */
+            started_at: string;
+        };
         /** LoginIn */
         LoginIn: {
             /** Password */
@@ -1457,6 +1505,11 @@ export interface components {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
             /**
+             * Databases
+             * @default []
+             */
+            databases: components["schemas"]["DatabaseDump"][];
+            /**
              * Dns Servers
              * @default []
              */
@@ -1467,10 +1520,16 @@ export interface components {
             impact: components["schemas"]["RunbookImpact"][];
             /** Incomplete */
             incomplete: boolean;
+            kept_from?: components["schemas"]["KeptFrom"] | null;
             /** Machine */
             machine: {
                 [key: string]: unknown;
             };
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["RunbookNote"][];
             /** Packages */
             packages: string[];
             /** Routes */
@@ -1495,10 +1554,23 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RunbookNote */
+        RunbookNote: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Markdown */
+            markdown: string;
+            /** Name */
+            name: string;
+        };
         /** RunbookSummary */
         RunbookSummary: {
             /** Id */
             id: number;
+            /** Kept */
+            kept: boolean;
             /** Kind */
             kind: string;
             /** Name */
@@ -2203,6 +2275,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_emergency_api_emergency_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyNotes"];
+                };
+            };
+        };
+    };
+    save_emergency_api_emergency_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyNotes"];
                 };
             };
             /** @description Validation Error */

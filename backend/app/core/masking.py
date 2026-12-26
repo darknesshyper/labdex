@@ -43,15 +43,84 @@ def mask_url_credentials(text: str) -> str:
     return _URL_USERINFO.sub(rf"\1{MASK}@", text)
 
 
-# `--password=x`, `--api-token x`, `DB_PASS: x`, `secret=x` in command lines and config text.
+# Quoted text, also with escaped quotes as in JSON inside a shell string, or a single word.
+_VALUE = r"""\\"[^"\\]*\\"|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"']+"""
+# A whole word that contains a secret word. It is matched once from its start and never
+# shortened: trying every part of a long one takes quadratic time.
+_NAME = rf"(?<![A-Za-z0-9_.-])(?=[A-Za-z0-9_.-]*(?:{_SECRET_WORDS}))(?P<name>[A-Za-z0-9_.-]++)"
+
+# `--password=x`, `--api-token x`, `DB_PASS: x`, `secret = x`, `"token": "x"` in command lines
+# and config text. The value of an HTTP header may start with its scheme: `Bearer x`.
 _SECRET_ARG = re.compile(
-    # Only from the start of a word: trying every letter of a long one takes quadratic time.
-    rf"(?<![A-Za-z0-9_.-])(?P<name>(?:--?)?[A-Za-z0-9_.-]*(?:{_SECRET_WORDS})"
-    r"[A-Za-z0-9_.-]*)(?P<sep>=|:[ \t]*|(?<=[A-Za-z0-9_.-])[ \t]+(?=[^-\s]))"
-    r"""(?P<value>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"']+)""",
+    rf"{_NAME}(?P<sep>[ \t]*=[ \t]*|(?:\\?[\"'])?[ \t]*:[ \t]*|"
+    r"(?<=[A-Za-z0-9_.-])[ \t]+(?=[^-\s=:]))"
+    rf"(?P<value>(?:Bearer|Basic|Digest|Token|ApiKey)[ \t]+[^\s\"']+|{_VALUE})",
     re.IGNORECASE,
 )
+# `"DB_PASS=two words"`: the quotes stand around the whole assignment. A shell script
+# (`sh -c "TOKEN=x app"`) goes on after the value, so it is left to the pattern above.
+_QUOTED_ASSIGNMENT = re.compile(
+    rf"(?<!-c )(?P<quote>[\"']){_NAME}(?P<sep>=|:[ \t]+)"
+    r"(?P<value>(?:(?!(?P=quote))[^\\\n]|\\.){1,1000})(?=(?P=quote))",
+    re.IGNORECASE,
+)
+# `password: two words` on a line of its own, as in a config file or a note.
+_PASSWORD_LINE = re.compile(
+    r"^[ \t]*(?:-[ \t]+)?(?=[A-Za-z0-9_.-]*(?:PASS|PWD|SECRET|TOKEN|CREDENTIAL|API_?KEY|[_.-]KEY))"
+    r"(?P<name>[A-Za-z0-9_.-]++)"
+    r"(?P<sep>[ \t]*:[ \t]+|[ \t]+=[ \t]+)(?P<value>[^\s\"'].*)$",
+    re.IGNORECASE | re.MULTILINE,
+)
+# A bearer token under a name that does not look secret. Tokens have digits, prose does not.
+_BEARER = re.compile(r"\b(Bearer[ \t]+)(?=[^\s\"']*\d)[^\s\"']{8,}", re.IGNORECASE)
 _PASSWORD_NAME = re.compile(r"PASS|SECRET|TOKEN|CREDENTIAL", re.IGNORECASE)
+_SWITCH = re.compile(r"true|false|yes|no|on|off", re.IGNORECASE)
+
+# Tools whose option for a password has no telling name: (tool, option, value in the same word).
+_TOOL_OPTIONS = (
+    (r"(?:redis|valkey)-cli", r"-a", False),
+    (r"(?:mysql|mariadb)[a-z_-]*", r"-p", True),  # `-p x` asks for the password, x is a database
+    (r"curl", r"-[A-Za-z]*u|--user|--proxy-user", False),
+    (r"sshpass", r"-p", False),
+    (r"mosquitto_(?:pub|sub|rr)", r"-P", False),
+    (r"ldap[a-z]+", r"-w", False),
+    (r"mongo[a-z]*", r"-p", False),
+)
+# The option belongs to the tool up to the next command; the limit keeps long lines cheap.
+_TOOL_TEXT = [
+    re.compile(
+        rf"(?P<head>(?<![\w.-]){tool}(?![\w.-])(?:[^\n|;&]{{0,500}}?[ \t])?(?:{option})"
+        rf"{'' if attached else '(?:=|[ \t]*)'})(?P<value>{_VALUE})"
+    )
+    for tool, option, attached in _TOOL_OPTIONS
+]
+_TOOL_ARGV = [
+    (
+        re.compile(rf"(?:.*/)?{tool}"),
+        re.compile(rf"(?P<head>(?:{option})=?)(?P<value>.*)"),
+        attached,
+    )
+    for tool, option, attached in _TOOL_OPTIONS
+]
+
+
+def _keeps_value(name: str, value: str) -> bool:
+    """File names are not secrets: KeyFile=/etc/x.pem, --tls-key ./key.pem, PASSWORD_FILE=...
+    A password itself may start with "/", so only key-like names keep path values. Neither are
+    switches such as PrivateTmp=yes in a unit file."""
+    is_password = _PASSWORD_NAME.search(name) is not None
+    return (
+        value == MASK
+        or (not is_password and _SWITCH.fullmatch(value) is not None)
+        or (not is_password and value.startswith(("/", "./")))
+        or name.upper().endswith(("FILE", "PATH", "DIR"))
+    )
+
+
+def _hide(value: str) -> str:
+    """The mask in place of a value, inside the quotes the value had."""
+    quote = re.match(r"\\?[\"']|", value).group(0)
+    return f"{quote}{MASK}{quote}"
 
 
 def mask_text(text: str) -> str:
@@ -61,24 +130,26 @@ def mask_text(text: str) -> str:
     like "Description=Auth service" keeps its words.
     """
 
-    def repl(m: re.Match[str]) -> str:
+    def argument(m: re.Match[str]) -> str:
         name, sep, value = m.group("name"), m.group("sep"), m.group("value")
         if sep.strip() == "" and not name.startswith("-"):
             return m.group(0)
-        # File names are not secrets: KeyFile=/etc/x.pem, --tls-key ./key.pem, PASSWORD_FILE=...
-        # A password itself may start with "/", so only key-like names keep path values.
-        bare = value.strip("\"'")
-        is_password = _PASSWORD_NAME.search(name) is not None
-        if (
-            bare == MASK
-            or (not is_password and bare.startswith(("/", "./")))
-            or name.upper().endswith(("FILE", "PATH", "DIR"))
-        ):
+        if _keeps_value(name, value.strip("\\\"'")):
             return m.group(0)
-        quote = value[0] if value[0] in "\"'" else ""
-        return f"{name}{sep}{quote}{MASK}{quote}"
+        return f"{name}{sep}{_hide(value)}"
 
-    return mask_url_credentials(_SECRET_ARG.sub(repl, text))
+    def whole(m: re.Match[str]) -> str:
+        if _keeps_value(m.group("name"), m.group("value")):
+            return m.group(0)
+        return m.group(0)[: m.start("value") - m.start()] + MASK
+
+    text = _PASSWORD_LINE.sub(whole, text)
+    text = _QUOTED_ASSIGNMENT.sub(whole, text)
+    text = _SECRET_ARG.sub(argument, text)
+    for pattern in _TOOL_TEXT:
+        text = pattern.sub(lambda m: m.group("head") + _hide(m.group("value")), text)
+    text = _BEARER.sub(rf"\1{MASK}", text)
+    return mask_url_credentials(text)
 
 
 def mask_argv(args: list[Any] | str | None) -> list[Any] | str | None:
@@ -88,15 +159,36 @@ def mask_argv(args: list[Any] | str | None) -> list[Any] | str | None:
         return None
     if isinstance(args, str):
         return mask_text(args)
-    out: list[str] = []
+    out: list[Any] = []
     hide_next = False
+    tool: tuple[re.Pattern[str], bool] | None = None
+    previous = ""
     for arg in args:
         text = str(arg)
         if hide_next:  # the value of a secret option, even if it starts with "-"
             out.append(MASK)
-            hide_next = False
+            hide_next, tool = False, None  # `sshpass -p x ssh -p 22`: only the first -p
+            previous = text
             continue
         hide_next = text.startswith("-") and "=" not in text and is_secret_name(text)
         # Numbers and booleans keep their type; only text can carry a credential.
-        out.append(mask_text(arg) if isinstance(arg, str) else arg)
+        masked = mask_text(arg) if isinstance(arg, str) else arg
+        name, _, value = text.partition("=")
+        # One argument is one value, spaces included: `--password=two words`.
+        if (
+            " " in value
+            and previous != "-c"
+            and re.fullmatch(r"[\w.-]+", name)
+            and is_secret_name(name)
+            and not _keeps_value(name, value)
+        ):
+            masked = f"{name}={MASK}"
+        tool = next(((o, a) for t, o, a in _TOOL_ARGV if t.fullmatch(text)), tool)
+        if tool and (option := tool[0].fullmatch(text)):
+            if option.group("value"):
+                masked = option.group("head") + MASK
+            elif not tool[1]:
+                hide_next = True
+        out.append(masked)
+        previous = text
     return out

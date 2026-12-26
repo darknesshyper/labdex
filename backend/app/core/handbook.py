@@ -12,6 +12,7 @@ from datetime import datetime
 from html import escape
 from typing import Any
 
+from app.core import databases
 from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 
@@ -32,6 +33,7 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 .4rem; }
 h4 { font-size: .95rem; margin: 1rem 0 .3rem; }
 p, li { margin: .3rem 0; }
 .muted { color: var(--muted); font-size: .9rem; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note { border-left: 4px solid var(--accent); background: var(--soft); padding: .5rem .75rem;
   margin: .75rem 0; }
 table { border-collapse: collapse; width: 100%; margin: .5rem 0; font-size: .9rem; }
@@ -127,6 +129,13 @@ def _host(book: dict[str, Any]) -> str:
             )
             + "</tbody></table>"
         )
+    if book.get("notes"):
+        out.append("<h3>Notes</h3>")
+        for n in book["notes"]:
+            out += [
+                f"<h4>{_e(n['name'])} <span class=muted>{_e(n['kind'])}</span></h4>",
+                f'<p class="text">{_e(n["markdown"])}</p>',
+            ]
     if book.get("guest"):
         g = book["guest"]
         kind = "VM" if book["host"]["kind"] == "vm" else "LXC"
@@ -170,6 +179,16 @@ def _host(book: dict[str, Any]) -> str:
                         f"{_e(f.get('error'))}</p>"
                     )
             out.append(_pre(step["command"]))
+    if book.get("databases"):
+        out += ["<h3>Databases</h3>", f"<p>{databases.INTRO}</p>"]
+        for db in book["databases"]:
+            out += [
+                f"<h4>{_e(db['container'])} <span class=muted>{_e(db['engine'])}</span></h4>",
+                "<p>Dump:</p>",
+                _pre(db["dump"]),
+                "<p>Restore:</p>",
+                _pre(db["restore"]),
+            ]
     for server in book.get("dns_servers") or []:
         out += [
             f"<h3>Restore DNS server {_e(server['name'])}</h3>",
@@ -199,7 +218,9 @@ def _host(book: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
-def build_handbook(books: list[dict[str, Any]], scan_id: int, stamp: datetime) -> str:
+def build_handbook(
+    books: list[dict[str, Any]], scan_id: int, stamp: datetime, emergency: str = ""
+) -> str:
     """One HTML file with every runbook and a table of contents."""
     when = stamp.replace(microsecond=0).isoformat().replace("+00:00", "Z")
     toc = "".join(
@@ -208,6 +229,12 @@ def build_handbook(books: list[dict[str, Any]], scan_id: int, stamp: datetime) -
         for b in books
     )
     hosts = "\n".join(_host(b) for b in books) or "<p>No runbooks in this scan.</p>"
+    first = ""
+    if emergency.strip():
+        first = (
+            '<section id="emergency"><h2>Emergency information</h2>'
+            f'<p class="text">{_e(emergency.strip())}</p></section>\n'
+        )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -222,8 +249,8 @@ def build_handbook(books: list[dict[str, Any]], scan_id: int, stamp: datetime) -
 <p class="muted">How to rebuild every host, from Labdex scan {_e(scan_id)} ({_e(when)}).
 Keep a copy outside the homelab: on your phone, in the cloud or printed.</p>
 </header>
-<nav aria-label="Hosts"><h2>Hosts</h2><ol>{toc}</ol></nav>
 <main>
+{first}<nav aria-label="Hosts"><h2>Hosts</h2><ol>{toc}</ol></nav>
 {hosts}
 </main>
 </body>

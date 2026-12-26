@@ -15,20 +15,21 @@ from app.core.compare import compare_scans
 from app.core.compose import service_blocks
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
-from app.core.inventory import HOST_KINDS, Inventory, latest_attributes, latest_scan_id
+from app.core.inventory import GUEST_KINDS, HOST_KINDS, Inventory, latest_attributes, latest_scan_id
 from app.core.network import _ip, network_overview
+from app.core.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import storage_info
-from app.core.runbook import build_runbook, stored_tasks
+from app.core.runbook import build_runbook, kept_runbooks, stored_tasks
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.core.tags import label_tags, own_tags, save_tags, tags_by_entity
 from app.core.updates import container_update, image_updates
 from app.db import get_session
-from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
+from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, Setting, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -471,28 +472,55 @@ def set_tags(entity_id: EntityId, body: TagsIn, session: SessionDep) -> list[str
     return own_tags(session, entity_id)
 
 
+@router.get("/emergency", response_model=schemas.EmergencyNotes)
+def get_emergency(session: SessionDep) -> dict[str, str]:
+    return {"markdown": emergency_notes(session)}
+
+
+@router.put("/emergency", response_model=schemas.EmergencyNotes)
+def save_emergency(body: NoteIn, session: SessionDep) -> dict[str, str]:
+    """The free page of the emergency handbook."""
+    row = session.get(Setting, EMERGENCY_KEY) or Setting(key=EMERGENCY_KEY, value="")
+    row.value = body.markdown
+    session.add(row)
+    session.commit()
+    return {"markdown": row.value}
+
+
 def _runbook(session: Session, host_id: int) -> dict[str, Any]:
+    """The runbook of a host. For one that ran on a guest the latest scan could not see, it is
+    the kept runbook of that guest, so `host` in the answer can be another one."""
     inv = Inventory(session)
     host = inv.host(host_id)
+    if host is None or host.kind not in GUEST_KINDS:
+        kept, covered = kept_runbooks(session, inv, settings.runbook_max_age_days)
+        for book in kept:
+            if book["host"]["id"] == covered.get(host_id, host_id):
+                return book
     if host is None:
         raise HTTPException(404, "No runbook for this entity")
-    return build_runbook(inv, host, stored_tasks(session, host_id))
+    return RunbookNotes(session, inv).add(build_runbook(inv, host, stored_tasks(session, host_id)))
 
 
 @router.get("/runbooks", response_model=list[schemas.RunbookSummary])
 def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
     inv = Inventory(session)
-    result = []
-    for host in inv.hosts():
-        book = build_runbook(inv, host, stored_tasks(session, host.id))
-        result.append(
-            {
-                **book["host"],
-                "open_tasks": sum(not t["done"] for t in book["tasks"]),
-                "steps": len(book["steps"]),
-            }
-        )
-    return result
+    kept, covered = kept_runbooks(session, inv, settings.runbook_max_age_days)
+    books = [
+        build_runbook(inv, host, stored_tasks(session, host.id))
+        for host in inv.hosts()
+        if host.id not in covered
+    ]
+    books += kept
+    return [
+        {
+            **book["host"],
+            "open_tasks": sum(not t["done"] for t in book["tasks"]),
+            "steps": len(book["steps"]),
+            "kept": bool(book.get("kept_from")),
+        }
+        for book in books
+    ]
 
 
 @router.get("/runbooks/{host_id}", response_model=schemas.Runbook)
@@ -510,6 +538,7 @@ class TaskIn(BaseModel):
 def save_task(host_id: EntityId, body: TaskIn, session: SessionDep) -> dict[str, Any]:
     """Tick a task, or add one of your own (no key, with text)."""
     book = _runbook(session, host_id)
+    host_id = book["host"]["id"]
     if body.key is None:
         text = (body.text or "").strip()
         if not text:
@@ -539,12 +568,12 @@ def delete_task(
     host_id: EntityId, key: Annotated[str, Query(max_length=500)], session: SessionDep
 ) -> dict[str, Any]:
     """Only tasks you added can be deleted; generated ones disappear with their cause."""
+    host_id = _runbook(session, host_id)["host"]["id"]
     row = session.exec(
         select(RunbookTask).where(RunbookTask.host_id == host_id, RunbookTask.key == key)
     ).first()
     if row is None or not key.startswith("custom:"):
         raise HTTPException(404, "Task not found")
-    _runbook(session, host_id)  # 404 before deleting if the host has no runbook any more
     session.delete(row)
     session.commit()
     return _runbook(session, host_id)
