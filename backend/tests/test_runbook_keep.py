@@ -10,7 +10,7 @@ from app.config import SourceConfig
 from app.core.export import build_export, handbook_file
 from app.core.runbook import refresh_runbook_snapshots
 from app.core.scan import run_scan
-from app.models import RunbookSnapshot
+from app.models import Entity, RunbookSnapshot
 
 
 def _source(tmp_path, name, containers):
@@ -123,7 +123,7 @@ def test_failed_proxy_keeps_the_routes(tmp_path, session):
 
 
 def _scan(session, status, errors, entities, relations):
-    from app.models import Entity, EntitySnapshot, Relation, Scan, ScanSource
+    from app.models import EntitySnapshot, Relation, Scan, ScanSource
 
     scan = Scan(status=status, errors=errors)
     session.add(scan)
@@ -174,6 +174,17 @@ def test_runbook_list_does_not_double_a_host_on_a_missing_guest(client):
         _scan(session, "partial", ["pve: down"], docker, [("app", "vm1-docker")])
     books = client.get("/api/runbooks").json()
     assert [(b["name"], b["kept"]) for b in books] == [("vm1", True)]
+
+    # The page of the Docker host leads to the same runbook, and tasks stay with the guest.
+    vm1 = books[0]["id"]
+    with Session(db.get_engine()) as session:
+        docker_host = session.exec(select(Entity.id).where(Entity.name == "vm1-docker")).one()
+    url = f"/api/runbooks/{docker_host}"
+    assert client.get(url).json()["host"]["id"] == vm1
+    client.put(f"{url}/tasks", json={"text": "Call the provider"})
+    (task,) = [t for t in client.get(f"/api/runbooks/{vm1}").json()["tasks"] if t["custom"]]
+    left = client.delete(f"{url}/tasks", params={"key": task["key"]}).json()["tasks"]
+    assert not any(t["custom"] for t in left)
 
 
 def test_snapshot_without_members_still_exports(tmp_path, session):
