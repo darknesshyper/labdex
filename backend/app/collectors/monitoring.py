@@ -6,6 +6,7 @@ lists every active monitor with its address and status; paused monitors are not 
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections import Counter
 from typing import Any, ClassVar
@@ -55,6 +56,8 @@ def _target(labels: dict[str, str]) -> str | None:
     if not host or kind not in HOST_TYPES | HOST_PORT_TYPES:
         return None
     host = mask_url(host)
+    if host.startswith("[") and host.endswith("]"):  # IPv6 as in a URL
+        host = host[1:-1]
     port = field("monitor_port") if kind in HOST_PORT_TYPES else None
     if port is None:
         return host
@@ -100,6 +103,11 @@ def host_and_port(target: str | None) -> tuple[str | None, int | None]:
     """The address in a target; the port of a URL without one follows from its scheme."""
     if not target:
         return None, None
+    try:
+        # An IPv6 address alone: urlsplit takes its last group for a port.
+        return str(ipaddress.ip_address(target)), None
+    except ValueError:
+        pass
     try:
         parts = urlsplit(target if "://" in target else f"//{target}")
         default = {"http": 80, "https": 443}.get(parts.scheme)

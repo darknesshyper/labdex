@@ -4,7 +4,12 @@ import pytest
 import requests
 
 from app.collectors.base import CollectedEntity
-from app.collectors.monitoring import UptimeKumaCollector, monitor_entities, parse_samples
+from app.collectors.monitoring import (
+    UptimeKumaCollector,
+    host_and_port,
+    monitor_entities,
+    parse_samples,
+)
 from app.config import SourceConfig
 from app.core.diff import attributes_hash, diff_attributes
 from app.core.masking import MASK
@@ -73,6 +78,24 @@ def test_version_1_has_no_ids():
         e.external_id == "Photos"
         and e.attributes["monitored_address"] == "https://photos.home.example"
     )
+
+
+@pytest.mark.parametrize(
+    "kind, host, port, shown, address",
+    [
+        ("ping", "fd00::cafe", "null", "fd00::cafe", ("fd00::cafe", None)),
+        # Not host "fd00" with port 1234.
+        ("ping", "fd00::1234", "null", "fd00::1234", ("fd00::1234", None)),
+        ("ping", "[fd00::cafe]", "null", "fd00::cafe", ("fd00::cafe", None)),
+        ("port", "fd00::cafe", "5432", "[fd00::cafe]:5432", ("fd00::cafe", 5432)),
+        ("port", "[fd00::cafe]", "5432", "[fd00::cafe]:5432", ("fd00::cafe", 5432)),
+    ],
+)
+def test_ipv6_addresses(kind, host, port, shown, address):
+    labels = f'monitor_name="x",monitor_type="{kind}",monitor_hostname="{host}"'
+    [e] = monitor_entities(parse_samples(f'monitor_status{{{labels},monitor_port="{port}"}} 1'))
+    assert e.attributes["monitored_address"] == shown
+    assert host_and_port(shown) == address
 
 
 def test_two_monitors_with_one_name_stay_apart():
@@ -165,7 +188,7 @@ def _entity(kind, id_, **attributes):
 
 HOMELAB = [
     _entity("vm", "101", ips=["10.0.10.21"]),
-    _entity("vm", "102", ips=["10.0.10.60"]),
+    _entity("vm", "102", ips=["10.0.10.60", "fd00::60"]),
     _entity("docker_host", "docker-01", address="10.0.10.21"),
     _entity(
         "container",
@@ -188,6 +211,7 @@ RUNS_ON = [(("lab", "container", "postgres"), ("lab", "docker_host", "docker-01"
         ("10.0.10.21:5432", "postgres"),
         ("http://10.0.10.21:9999", "docker-01"),
         ("10.0.10.60", "102"),
+        ("fd00::60", "102"),
         ("http://nas.lan:5000", "102"),
         ("https://10.0.10.5:8006", "pve1"),
         ("pve1", "pve1"),
