@@ -316,6 +316,14 @@ class NeededDevice(BaseModel):
     needed_by: str  # the host itself, or what stands between it and the device
 
 
+class RunbookNote(Ref):
+    markdown: str
+
+
+class EmergencyNotes(BaseModel):
+    markdown: str
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
@@ -331,6 +339,7 @@ class Runbook(BaseModel):
     routes: list[RouteItem]
     tasks: list[RunbookTask]
     impact: list[RunbookImpact]
+    notes: list[RunbookNote] = []
 
 
 # -- network ----------------------------------------------------------------------------

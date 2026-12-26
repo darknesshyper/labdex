@@ -7,6 +7,31 @@
 
 	const list = load(api.runbooks);
 	const books = $derived(list.data ?? []);
+
+	const emergency = load(api.emergency);
+	let text = $state('');
+	let saving = $state(false);
+	let saved = $state(false);
+	let saveFailed = $state(false);
+
+	$effect(() => {
+		text = emergency.data?.markdown ?? '';
+	});
+
+	async function save() {
+		saving = true;
+		saved = false;
+		saveFailed = false;
+		try {
+			await api.saveEmergency(text);
+			saved = true;
+			setTimeout(() => (saved = false), 1500);
+		} catch {
+			saveFailed = true;
+		} finally {
+			saving = false;
+		}
+	}
 </script>
 
 <h1 class="mb-2 text-2xl font-semibold tracking-tight">{t('runbook.title')}</h1>
@@ -18,6 +43,32 @@
 		<p class="max-w-xl text-sm text-muted">{t('runbook.handbook_hint')}</p>
 	</div>
 {/if}
+
+<section class="card mb-6 max-w-3xl">
+	<h2 class="card-title" id="emergency-title">{t('runbook.emergency')}</h2>
+	<p class="mb-2 text-sm text-muted" id="emergency-hint">{t('runbook.emergency_hint')}</p>
+	{#if emergency.error}
+		<LoadError error={emergency.error} />
+	{:else}
+		<textarea
+			aria-labelledby="emergency-title"
+			aria-describedby="emergency-hint"
+			bind:value={text}
+			disabled={!emergency.data}
+			rows="5"
+			maxlength="100000"
+			class="input w-full p-2 font-mono"
+		></textarea>
+		<button onclick={save} disabled={saving || !emergency.data} class="btn btn-primary mt-2"
+			>{saved ? t('entity.saved') : t('entity.save')}</button
+		>
+		{#if saveFailed}
+			<p class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
+				{t('runbook.emergency_error')}
+			</p>
+		{/if}
+	{/if}
+</section>
 
 {#if list.error}<LoadError error={list.error} />{/if}
 {#if list.data?.length === 0}

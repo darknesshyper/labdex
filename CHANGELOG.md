@@ -9,6 +9,7 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Added
 - Add devices without an API by hand, such as a router, switch or UPS, and connect them to what they supply. They survive every scan and appear in the inventory, topology, network overview, export, runbooks and under "If this goes down" (#98).
+- Rebuild runbooks and the emergency handbook include your notes on the host and everything on it, and a page of emergency information that you write on the Runbooks page.
 - Traefik domains list their middlewares (names only), so forward auth, IP allow lists and rate limits are visible on the domain page and in the export (#184).
 - Proxmox Backup Server as a source: last backup, verification and retention per VM and LXC, the restore command in the runbook, and hints for missing, old or failed backups (#60).
 - The inventory page offers the whole inventory as a CSV download for a spreadsheet (#182).
@@ -31,6 +32,7 @@ All notable changes to Labdex are listed here. The format follows
 - The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
 
 ### Fixed
+- Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
 - A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
