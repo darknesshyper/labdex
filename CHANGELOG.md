@@ -35,6 +35,7 @@ All notable changes to Labdex are listed here. The format follows
 - When a source cannot be read, the inventory names it, and the Runbooks page keeps showing the last complete runbook of a host that is missing for that reason.
 
 ### Fixed
+- A page removed from the Git export is also removed from the repository when the commit failed the first time.
 - Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
 - A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).

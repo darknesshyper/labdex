@@ -6,6 +6,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from app.core.export.write import MANIFEST
+
 _GIT_LOCATION_VARS = {
     "GIT_DIR",
     "GIT_WORK_TREE",
@@ -52,6 +54,14 @@ def git_publish(target: Path, paths: list[str], message: str, push: bool) -> str
     tracked = set(run("ls-files", "-z", "--", *paths).stdout.split("\0"))
     paths = [p for p in paths if (target / p).exists() or p in tracked]
     run("add", "-A", "--", *paths)
+    # If an earlier commit failed, `paths` no longer names the pages removed back then. The last
+    # committed manifest still does. Their removal may already be staged, so `add` can't take them.
+    manifest = target / MANIFEST
+    committed = git("show", f"HEAD:./{MANIFEST}")  # fails before the first commit
+    if committed.returncode == 0 and manifest.is_file():
+        gone = set(committed.stdout.split("\n")) - set(manifest.read_text("utf-8").split("\n"))
+        in_head = set(run("ls-tree", "-r", "-z", "--name-only", "HEAD").stdout.split("\0"))
+        paths += sorted(p for p in (gone & in_head) - set(paths) if not (target / p).exists())
     diff = git("diff", "--cached", "--quiet", "--", *paths)
     if diff.returncode == 0:
         if push:
