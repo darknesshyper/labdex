@@ -120,4 +120,11 @@ test.describe('rebuild runbooks', () => {
 		await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 		await expect(page.getByText('Swap the fan first.')).toBeVisible();
 	});
+
+	test('says how to dump and restore a database', async ({ page }) => {
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /docker-01/ }).click();
+		await expect(page.getByRole('heading', { name: 'Databases' })).toBeVisible();
+		await expect(page.getByText(/pg_dumpall/)).toBeVisible();
+	});
 });

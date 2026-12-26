@@ -17,6 +17,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.config import settings
+from app.core.databases import INTRO as DATABASES_INTRO
 from app.core.devices import DEVICES_NOTE
 from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
@@ -359,6 +360,12 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
                 else:
                     lines += ["", f"> `{f.get('path')}` was not readable: {f.get('error')}"]
             lines += ["", _fence(step["command"], "sh")]
+    if book.get("databases"):
+        lines += ["", "## Databases", "", DATABASES_INTRO]
+        for db in book["databases"]:
+            lines += ["", f"### {db['container']} ({db['engine']})"]
+            lines += ["", "Dump:", "", _fence(db["dump"], "sh")]
+            lines += ["", "Restore:", "", _fence(db["restore"], "sh")]
     for server in book.get("dns_servers") or []:
         lines += ["", f"## Restore DNS server {server['name']}", ""]
         lines += [f"Enter these again in {server['product'] or 'the DNS server'}:"]

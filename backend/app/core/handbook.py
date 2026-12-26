@@ -12,6 +12,7 @@ from datetime import datetime
 from html import escape
 from typing import Any
 
+from app.core import databases
 from app.core.devices import DEVICES_NOTE
 from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
@@ -185,6 +186,16 @@ def _host(book: dict[str, Any]) -> str:
                         f"{_e(f.get('error'))}</p>"
                     )
             out.append(_pre(step["command"]))
+    if book.get("databases"):
+        out += ["<h3>Databases</h3>", f"<p>{databases.INTRO}</p>"]
+        for db in book["databases"]:
+            out += [
+                f"<h4>{_e(db['container'])} <span class=muted>{_e(db['engine'])}</span></h4>",
+                "<p>Dump:</p>",
+                _pre(db["dump"]),
+                "<p>Restore:</p>",
+                _pre(db["restore"]),
+            ]
     for server in book.get("dns_servers") or []:
         out += [
             f"<h3>Restore DNS server {_e(server['name'])}</h3>",
@@ -245,8 +256,8 @@ def build_handbook(
 <p class="muted">How to rebuild every host, from Labdex scan {_e(scan_id)} ({_e(when)}).
 Keep a copy outside the homelab: on your phone, in the cloud or printed.</p>
 </header>
-{first}<nav aria-label="Hosts"><h2>Hosts</h2><ol>{toc}</ol></nav>
 <main>
+{first}<nav aria-label="Hosts"><h2>Hosts</h2><ol>{toc}</ol></nav>
 {hosts}
 </main>
 </body>

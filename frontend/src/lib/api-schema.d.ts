@@ -985,6 +985,17 @@ export interface components {
             /** Rebuilt */
             rebuilt: boolean;
         };
+        /** DatabaseDump */
+        DatabaseDump: {
+            /** Container */
+            container: string;
+            /** Dump */
+            dump: string;
+            /** Engine */
+            engine: string;
+            /** Restore */
+            restore: string;
+        };
         /** DeviceIn */
         DeviceIn: {
             device_type: components["schemas"]["DeviceType"];
@@ -1622,6 +1633,11 @@ export interface components {
         Runbook: {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
+            /**
+             * Databases
+             * @default []
+             */
+            databases: components["schemas"]["DatabaseDump"][];
             /**
              * Devices
              * @default []

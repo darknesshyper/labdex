@@ -396,6 +396,20 @@
 				</section>
 			{/if}
 
+			{#if book.databases?.length}
+				<section class={card}>
+					<h2 class={heading}>{t('runbook.databases')}</h2>
+					<p class="mb-3 text-sm">{t('runbook.databases_intro')}</p>
+					{#each book.databases as db (db.container)}
+						<h3 class="font-medium">{db.container} <span class="text-xs text-subtle">{db.engine}</span></h3>
+						<p class={sub}>{t('runbook.dump')}</p>
+						<CodeBlock code={db.dump} />
+						<p class={sub}>{t('runbook.load_dump')}</p>
+						<CodeBlock code={db.restore} />
+					{/each}
+				</section>
+			{/if}
+
 			{#if book.impact?.length}
 				<section class={card}>
 					<h2 class={heading}>{t('runbook.impact')}</h2>
