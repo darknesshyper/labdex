@@ -129,6 +129,8 @@
     "command": "Command",
     "entrypoint": "Entrypoint",
     "privileged": "Privileged",
+    "devices": "Devices",
+    "cap_add": "Added capabilities",
     "memory_limit_bytes": "Memory limit",
     "cpu_limit": "CPU limit",
     "ports": "Published ports",

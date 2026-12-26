@@ -41,7 +41,11 @@ def inspect(name="wordpress-db-1", service="db", depends=None):
             "Labels": labels,
         },
         "State": {"Status": "running", "Health": {"Status": "healthy"}},
-        "HostConfig": {"RestartPolicy": {"Name": "always"}, "Memory": 0, "NanoCpus": 1500000000},
+        "HostConfig": {"RestartPolicy": {"Name": "always"}, "Devices": [
+                {"PathOnHost": "/dev/ttyUSB0", "PathInContainer": "/dev/ttyUSB0", "CgroupPermissions": "rwm"},
+                {"PathOnHost": "/dev/dri", "PathInContainer": "/dev/dri", "CgroupPermissions": "rwm"},
+            ], "CapAdd": ["SYS_ADMIN", "NET_ADMIN"],
+            "Memory": 0, "NanoCpus": 1500000000},
         "NetworkSettings": {
             "Ports": {"3306/tcp": None, "8080/tcp": [{"HostIp": "", "HostPort": "8080"}]},
             "Networks": {"wordpress_default": {}},
@@ -56,6 +60,14 @@ def inspect(name="wordpress-db-1", service="db", depends=None):
             {"Type": "bind", "Source": "/srv/conf", "Destination": "/etc/mysql", "RW": False},
         ],
     }
+
+
+def test_devices_and_capabilities_empty_when_unset():
+    attrs = inspect()
+    attrs["HostConfig"] = {}
+    runtime = container_entity(attrs).attributes["runtime"]
+    assert runtime["devices"] == []
+    assert runtime["cap_add"] == []
 
 
 def test_only_user_set_env_vars_remain():
@@ -84,6 +96,8 @@ def test_sections():
     assert a["runtime"]["restart_count"] == 3
     assert a["runtime"]["command"] is None  # same as image default
     assert a["runtime"]["cpu_limit"] == 1.5
+    assert a["runtime"]["devices"] == ["/dev/dri:/dev/dri", "/dev/ttyUSB0:/dev/ttyUSB0"]
+    assert a["runtime"]["cap_add"] == ["NET_ADMIN", "SYS_ADMIN"]
     assert a["runtime"]["memory_limit_bytes"] is None
     assert a["network"]["ports"] == ["0.0.0.0:8080->8080/tcp"]
     assert a["network"]["exposed_only"] == ["3306/tcp"]
