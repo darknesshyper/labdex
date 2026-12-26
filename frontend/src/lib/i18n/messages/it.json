@@ -375,7 +375,11 @@
     "emergency": "Informazioni di emergenza",
     "emergency_hint": "Ciò che nessuna scansione sa: dove si trova il gestore di password, chi chiamare, come raggiungere il router. Compare per primo nel manuale di emergenza e fa parte dell'esportazione Markdown. Non scrivere password qui.",
     "emergency_error": "Impossibile salvare il testo. Riprova.",
-    "notes": "Note"
+    "notes": "Note",
+    "databases": "Database",
+    "databases_intro": "Copiare i file di un database in esecuzione può produrre un backup danneggiato. Esegui regolarmente un dump e conserva il file con i tuoi backup. Per ripristinare, avvia il servizio con una cartella dati vuota e poi carica il dump.",
+    "dump": "Dump",
+    "load_dump": "Ripristino"
   },
   "security": {
     "title": "Avvisi di sicurezza",

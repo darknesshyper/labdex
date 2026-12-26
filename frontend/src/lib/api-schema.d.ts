@@ -912,6 +912,17 @@ export interface components {
             /** Rebuilt */
             rebuilt: boolean;
         };
+        /** DatabaseDump */
+        DatabaseDump: {
+            /** Container */
+            container: string;
+            /** Dump */
+            dump: string;
+            /** Engine */
+            engine: string;
+            /** Restore */
+            restore: string;
+        };
         /**
          * DnsRestore
          * @description What to enter again on a DNS server that runs on this host.
@@ -1466,6 +1477,11 @@ export interface components {
         Runbook: {
             /** Backup */
             backup: components["schemas"]["BackupItem"][];
+            /**
+             * Databases
+             * @default []
+             */
+            databases: components["schemas"]["DatabaseDump"][];
             /**
              * Dns Servers
              * @default []

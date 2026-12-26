@@ -423,7 +423,11 @@
     "emergency": "Notfallinformationen",
     "emergency_hint": "Was kein Scan weiß: wo der Passwortmanager liegt, wen man anruft, wie man an den Router kommt. Steht im Notfallhandbuch ganz vorn und ist Teil des Markdown-Exports. Keine Passwörter hier eintragen.",
     "emergency_error": "Der Text konnte nicht gespeichert werden. Versuche es erneut.",
-    "notes": "Notizen"
+    "notes": "Notizen",
+    "databases": "Datenbanken",
+    "databases_intro": "Eine Kopie der Dateien einer laufenden Datenbank kann ein kaputtes Backup ergeben. Erstelle regelmäßig einen Dump und bewahre die Datei bei deinen Backups auf. Zum Wiederherstellen startest du den Dienst mit leerem Datenordner und spielst dann den Dump ein.",
+    "dump": "Dump erstellen",
+    "load_dump": "Wiederherstellen"
   },
   "security": {
     "title": "Sicherheitshinweise",
