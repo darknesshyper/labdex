@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, type Entity, type SetupInfo } from '#lib/api.js';
+	import FailedSources from '#lib/components/FailedSources.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
@@ -70,6 +71,8 @@
 		class="input w-full sm:w-64"
 	/>
 </div>
+
+<FailedSources />
 
 {#if error}
 	<p

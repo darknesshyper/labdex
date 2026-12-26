@@ -82,6 +82,15 @@
 		>
 	</p>
 	<h1 class="mb-6 text-2xl font-semibold tracking-tight">{t('runbook.heading', { name: book.host.name })}</h1>
+	{#if book.kept_from}
+		<p class="mb-6 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="alert">
+			{t('runbook.kept', {
+				sources: book.kept_from.failed.join(', '),
+				date: formatValue('started_at', book.kept_from.started_at)
+			})}
+			{#if book.kept_from.stale}{t('runbook.kept_stale')}{/if}
+		</p>
+	{/if}
 	{#if book.incomplete}
 		<p class="mb-6 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="alert">
 			{t('runbook.incomplete')}

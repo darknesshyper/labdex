@@ -1252,6 +1252,17 @@ export interface components {
              */
             type: "ip";
         };
+        /** KeptFrom */
+        KeptFrom: {
+            /** Failed */
+            failed: string[];
+            /** Scan Id */
+            scan_id: number;
+            /** Stale */
+            stale: boolean;
+            /** Started At */
+            started_at: string;
+        };
         /** LoginIn */
         LoginIn: {
             /** Password */
@@ -1466,6 +1477,7 @@ export interface components {
             impact: components["schemas"]["RunbookImpact"][];
             /** Incomplete */
             incomplete: boolean;
+            kept_from?: components["schemas"]["KeptFrom"] | null;
             /** Machine */
             machine: {
                 [key: string]: unknown;
@@ -1514,6 +1526,8 @@ export interface components {
         RunbookSummary: {
             /** Id */
             id: number;
+            /** Kept */
+            kept: boolean;
             /** Kind */
             kind: string;
             /** Name */
