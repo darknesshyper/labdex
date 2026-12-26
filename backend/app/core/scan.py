@@ -15,6 +15,7 @@ from app.config import SourceConfig
 from app.core.diff import attributes_hash, diff_attributes
 from app.core.masking import mask_url_credentials
 from app.core.matcher import GlobalKey, match
+from app.core.renames import adopt_renamed_sources
 from app.core.runbook import refresh_runbook_snapshots
 from app.models import Change, Entity, EntitySnapshot, Relation, Scan, ScanSource, now
 
@@ -151,6 +152,8 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
         relations += [
             ((source.name, *r.from_key), (source.name, *r.to_key), r.type) for r in result.relations
         ]
+    # Before anything is looked up by source name.
+    adopt_renamed_sources(session, {s.name for s in sources}, collected)
     stale, stale_relations, stale_ids = _stale_candidates(session, failed_sources, scan.id)
     relations += match([*collected, *stale], [*relations, *stale_relations])
 

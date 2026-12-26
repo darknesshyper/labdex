@@ -30,6 +30,7 @@ All notable changes to Labdex are listed here. The format follows
 - The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
 
 ### Fixed
+- Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
 - A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
