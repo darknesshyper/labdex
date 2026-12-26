@@ -27,7 +27,12 @@
     "rackula": "Rack-Layout für Rackula",
     "rackula_hint": "Die physischen Hosts als Start-Layout für Rackula herunterladen (.Rackula.zip)",
     "csv": "Inventar als CSV",
-    "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)"
+    "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)",
+    "downloads": "Downloads",
+    "ansible": "Ansible-Inventar",
+    "ansible_hint": "Nodes, VMs, LXCs und Hosts als Ansible-Inventar herunterladen (.yaml)",
+    "netbox": "NetBox-Import",
+    "netbox_hint": "Geräte, VMs, IP-Adressen und Dienste als CSV-Dateien für den Import in NetBox herunterladen (.zip)"
   },
   "tags": {
     "title": "Tags",
@@ -600,7 +605,8 @@
           "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
           "9": "Topologie als Datei: „Herunterladen als“ in der Topologie speichert das Diagramm als SVG oder PNG für Wiki und Präsentation oder als draw.io-Datei zum Weiterbearbeiten. Verschobene Kästen bleiben an ihrem Platz.",
           "10": "Updates: Container, für deren Image es in der Registry eine neuere Version gibt. Aus, bis du bei einer Docker-Quelle „Nach neueren Images suchen“ einschaltest. Labdex aktualisiert nie selbst etwas.",
-          "11": "Geräte: Was keine API hat, etwa Router, Switch oder USV, trägst du auf der Inventarseite mit „Gerät hinzufügen“ ein. Gib an, was es versorgt, dann erscheint es in der Topologie, in der Netzwerkübersicht, in Runbooks und unter „Wenn das ausfällt“."
+          "11": "Geräte: Was keine API hat, etwa Router, Switch oder USV, trägst du auf der Inventarseite mit „Gerät hinzufügen“ ein. Gib an, was es versorgt, dann erscheint es in der Topologie, in der Netzwerkübersicht, in Runbooks und unter „Wenn das ausfällt“.",
+          "12": "Downloads auf der Inventarseite: ein Ansible-Inventar mit Gruppen je Art, Proxmox-Node und Compose-Projekt, CSV-Dateien für den Import in NetBox, ein Rack-Layout für Rackula und das ganze Inventar als CSV."
         }
       },
       "sources": {

@@ -406,6 +406,49 @@ notify:
 
 "Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes and Linux hosts, plus OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
 
+### Ansible inventory
+
+"Ansible inventory" on the inventory page (or `GET /api/export/ansible.yaml`) downloads your Proxmox nodes, VMs, LXCs and hosts as an inventory. A VM that Labdex also reads over SSH or as a Docker host is one host in it.
+
+| Group | Hosts |
+|---|---|
+| `proxmox_nodes`, `vms`, `lxcs`, `docker_hosts`, `linux_hosts` | By kind; a VM with Docker is in `vms` and `docker_hosts` |
+| `node_<name>` | The VMs and LXCs on a Proxmox node |
+| `compose_<project>` | The machines a Compose project runs on |
+| `not_running` | VMs, LXCs and nodes that were off during the last scan |
+
+For example, update the packages of every running Debian or Ubuntu LXC. The [API token](#api-tokens) is only needed if Labdex has a login:
+
+```bash
+curl -fsS -H "Authorization: Bearer $TOKEN" -o labdex.yaml https://labdex.home.lan/api/export/ansible.yaml
+ansible 'lxcs:!not_running' -i labdex.yaml -u root -m ansible.builtin.apt -a 'update_cache=true upgrade=dist'
+```
+
+- `ansible_host` is the address Labdex uses itself to reach the host, else its first IPv4 address. Labdex does not export users, keys or passwords; set them in `group_vars/` and `host_vars/` next to the file, which stay when you download it again.
+- Machines with the same name get their VMID or kind added, such as `web-101` and `web-102`. In group names, everything but letters and digits becomes `_`: the project `my-photos` is `compose_my_photos`.
+
+### NetBox import
+
+"NetBox import" on the inventory page (or `GET /api/export/netbox.zip`) downloads a ZIP with CSV files for the import of [NetBox](https://github.com/netbox-community/netbox) and a `README.txt` that lists them in order. Labdex never connects to NetBox: you import the files yourself, one after the other.
+
+| In Labdex | In NetBox |
+|---|---|
+| Proxmox nodes, other physical hosts, devices entered by hand | Devices with their role; nodes with their bridges, bonds and VLANs |
+| VMs and LXCs | Virtual machines with CPUs, memory and disk, in one cluster per Proxmox source |
+| IP addresses | IP addresses on an interface; the main one is the primary address |
+| Published container ports and listening ports | Services; ports that only listen on the machine itself are left out |
+
+For example, for the virtual machines: open **Virtualization > Virtual Machines**, choose **Import**, then **Upload File**, and pick `09-virtual-machines.csv`. A row looks like this:
+
+```csv
+name,status,cluster,device,role,vcpus,memory,disk,description
+docker-01,active,proxmox,pve1,Virtual machine,4,8192,65536,"VMID 101, from Labdex"
+```
+
+- Tested with NetBox 4.7. Other versions can want other columns, above all for services.
+- The import is meant for a first fill. NetBox refuses a file with an object that exists already, so remove those rows when you import again.
+- No scan can tell the manufacturer, the model or the site: everything is `Generic` in the site `Homelab` until you change it in NetBox.
+
 
 ## Login
 

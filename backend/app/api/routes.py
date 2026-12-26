@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import csv
-import io
 import uuid
 from typing import Annotated, Any
 
@@ -11,8 +9,10 @@ from sqlmodel import Session, func, select
 
 from app.api import schemas
 from app.config import ConfigError, NotifyConfig, settings
+from app.core.ansible import ansible_yaml
 from app.core.compare import compare_scans
 from app.core.compose import service_blocks
+from app.core.csv_cells import csv_text
 from app.core.devices import existing
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
@@ -26,6 +26,8 @@ from app.core.inventory import (
     latest_scan_id,
     relations_in,
 )
+from app.core.machines import machines
+from app.core.netbox import netbox_zip
 from app.core.network import _ip, network_overview
 from app.core.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
 from app.core.notify import describe, test_targets
@@ -326,20 +328,9 @@ def download_rackula(session: SessionDep, height: int | None = None) -> Response
     )
 
 
-def _csv_cell(value: str) -> str:
-    """A cell that a spreadsheet must not run as a formula (names come from the homelab).
-
-    Leading whitespace/control characters count too: some importers trim
-    them before deciding a cell is a formula ("\t=SUM(...)" must not slip by).
-    """
-    return "'" + value if value.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@") else value
-
-
 def _inventory_csv(session: Session) -> str:
     inv = Inventory(session)
-    out = io.StringIO()
-    writer = csv.writer(out)
-    writer.writerow(["name", "kind", "source", "status", "ip_addresses"])
+    rows = [["name", "kind", "source", "status", "ip_addresses"]]
     for e in inv.by_kind_and_name():
         attrs = inv.attrs(e.id)
         ips: list[str] = []
@@ -354,18 +345,9 @@ def _inventory_csv(session: Session) -> str:
             valid = _ip(ip) if ip else None
             if valid and valid not in ips:
                 ips.append(valid)
-        writer.writerow(
-            [
-                _csv_cell(e.name),
-                _csv_cell(e.kind),
-                _csv_cell(e.source),
-                _csv_cell(
-                    str(attrs.get("status") or (attrs.get("runtime") or {}).get("state") or "")
-                ),
-                _csv_cell("; ".join(ips)),
-            ]
-        )
-    return out.getvalue()
+        status = attrs.get("status") or (attrs.get("runtime") or {}).get("state") or ""
+        rows.append([e.name, e.kind, e.source, status, "; ".join(ips)])
+    return csv_text(rows)
 
 
 @router.get(
@@ -380,6 +362,40 @@ def download_inventory_csv(session: SessionDep) -> Response:
         "\ufeff" + _inventory_csv(session),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="labdex-inventory.csv"'},
+    )
+
+
+@router.get(
+    "/export/ansible.yaml",
+    response_class=Response,
+    responses={200: {"content": {"application/yaml": {}}}},
+)
+def download_ansible(session: SessionDep) -> Response:
+    """Nodes, VMs, LXCs and hosts as an Ansible inventory (issue #78)."""
+    inv = Inventory(session)
+    if not machines(inv):
+        raise HTTPException(404, "No machines in the latest scan")
+    return Response(
+        ansible_yaml(inv),
+        media_type="application/yaml",
+        headers={"Content-Disposition": 'attachment; filename="labdex-ansible.yaml"'},
+    )
+
+
+@router.get(
+    "/export/netbox.zip",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}}},
+)
+def download_netbox(session: SessionDep) -> Response:
+    """Devices, VMs, addresses and services as CSV files to import in NetBox (issue #78)."""
+    inv = Inventory(session)
+    if not machines(inv):
+        raise HTTPException(404, "No machines in the latest scan")
+    return Response(
+        netbox_zip(inv),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="labdex-netbox.zip"'},
     )
 
 

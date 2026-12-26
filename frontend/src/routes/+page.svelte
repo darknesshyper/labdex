@@ -45,6 +45,14 @@
 			.sort(([a], [b]) => rank(a) - rank(b))
 			.map(([kind, items]) => [kind, items.sort((a, b) => a.name.localeCompare(b.name))] as const);
 	});
+
+	// File of the API and its text
+	const DOWNLOADS = [
+		['rackula.zip', 'rackula'],
+		['ansible.yaml', 'ansible'],
+		['netbox.zip', 'netbox'],
+		['inventory.csv', 'csv']
+	];
 </script>
 
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -57,20 +65,17 @@
 	{#if loaded}
 		<a href="/device/" class="btn border border-line-strong hover:bg-surface-2">{t('device.add')}</a>
 	{/if}
-	<a
-		href="/api/export/rackula.zip"
-		download
-		title={t('inventory.rackula_hint')}
-		class="ml-auto rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
-		>{t('inventory.rackula')}</a
-	>
-	<a
-		href="/api/export/inventory.csv"
-		download
-		title={t('inventory.csv_hint')}
-		class="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
-		>{t('inventory.csv')}</a
-	>
+	<div class="-mx-3 flex flex-wrap sm:mx-0 sm:ml-auto" role="group" aria-label={t('inventory.downloads')}>
+		{#each DOWNLOADS as [file, text] (file)}
+			<a
+				href="/api/export/{file}"
+				download
+				title={t(`inventory.${text}_hint`)}
+				class="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-fg"
+				>{t(`inventory.${text}`)}</a
+			>
+		{/each}
+	</div>
 	<input
 		type="search"
 		bind:value={query}
