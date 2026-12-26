@@ -65,19 +65,19 @@ class AgentFiles:
             data = r.json()
         except ValueError:
             data = None
-        if not isinstance(data, dict) or not all(
-            isinstance(data.get(k), (str, type(None))) for k in ("content", "error")
-        ):
+        answer = data if isinstance(data, dict) else {}
+        content, error = answer.get("content"), answer.get("error")
+        # The agent sends either the file or the reason why not.
+        valid = isinstance(content if error is None else error, str)
+        if not valid:
             raise RuntimeError("No Labdex agent at agent_url: it answered with something else")
-        content = data.get("content")
-        entry = {"path": host_path, "content": None, "error": data.get("error")}
-        if content is not None:
-            try:
-                # Already masked there, but perhaps by an older version than this one.
-                entry["content"] = mask_compose(content)
-            except yaml.YAMLError:
-                entry["error"] = "invalid_yaml"
-        return entry
+        if error is not None:
+            return {"path": host_path, "content": None, "error": error}
+        try:
+            # Already masked there, but perhaps by an older version than this one.
+            return {"path": host_path, "content": mask_compose(content), "error": None}
+        except yaml.YAMLError:
+            return {"path": host_path, "content": None, "error": "invalid_yaml"}
 
 
 class DockerCollector:

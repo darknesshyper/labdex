@@ -176,6 +176,8 @@ def test_labdex_does_not_store_an_answer_that_is_no_compose_file(monkeypatch):
         (FakeResponse(ValueError("html")), "agent_url", None),
         (FakeResponse(["a list"]), "agent_url", None),
         (FakeResponse({"content": 5, "error": None}), "agent_url", None),
+        (FakeResponse({}), "agent_url", None),
+        (FakeResponse({"content": None, "error": None}), "agent_url", None),
         (requests.ConnectionError("Connection refused"), "agent.*Connection refused", "refused"),
         (requests.Timeout("timed out"), "agent.*timed out", "timeout"),
     ],
