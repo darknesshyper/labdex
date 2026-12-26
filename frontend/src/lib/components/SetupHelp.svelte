@@ -21,7 +21,13 @@ proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id 'labdex@pb
 docker run -d --name labdex-socket-proxy --restart unless-stopped \\
   -p 2375:2375 -v /var/run/docker.sock:/var/run/docker.sock:ro \\
   -e CONTAINERS=1 -e IMAGES=1 -e INFO=1 -e POST=0 \\
-  tecnativa/docker-socket-proxy`,
+  tecnativa/docker-socket-proxy
+# Optional: the Compose files of that host. Mount the folders that hold them under /hostfs
+# and choose a token, for example with: openssl rand -hex 32
+docker run -d --name labdex-agent --restart unless-stopped \\
+  -p 8010:8000 -v /srv:/hostfs/srv:ro -e LABDEX_AGENT_TOKEN=YOUR_TOKEN \\
+  ghcr.io/darknesshyper/labdex:latest \\
+  uvicorn app.agent:serve --factory --host 0.0.0.0 --port 8000`,
 		linux: `# On the host, as root
 useradd --system --create-home --shell /bin/bash labdex
 install -d -m 700 -o labdex -g labdex /home/labdex/.ssh

@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import Any, ClassVar
 
+import requests
+import yaml
+from pydantic import model_validator
+
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
-from app.collectors.options import SourceOptions, opt, parse
-from app.config import SourceConfig
-from app.core.compose import read_compose_file
+from app.collectors.http import TIMEOUT
+from app.collectors.options import SourceOptions, opt, optional_secret, parse
+from app.config import HttpAddress, SourceConfig
+from app.core.compose import mask_compose, read_compose_file
 from app.core.masking import mask_argv, mask_env
 
 log = logging.getLogger(__name__)
@@ -19,9 +25,59 @@ class DockerOptions(SourceOptions):
         "unix:///var/run/docker.sock", required=True, placeholder="tcp://10.0.10.21:2375"
     )
     address: str | None = opt(None, placeholder="10.0.10.21")
+    # Compose files: from a folder mounted into Labdex, or from the agent on another host.
     path_map: dict[str, str] | None = None
+    agent_url: HttpAddress | None = opt(None, placeholder="http://10.0.10.21:8010")
+    agent_token: str | None = optional_secret()
     # Look for newer versions of the images in their registries (app/core/updates.py).
     check_updates: bool = False
+
+    @model_validator(mode="after")
+    def _one_way_to_the_files(self) -> DockerOptions:
+        if self.agent_url and not self.agent_token:
+            raise ValueError("agent_url needs agent_token")
+        if self.agent_token and not self.agent_url:
+            raise ValueError("agent_token needs agent_url")
+        if self.agent_url and self.path_map:
+            raise ValueError("use either path_map or agent_url, not both")
+        return self
+
+
+class AgentFiles:
+    """Compose files of a host Labdex does not run on, from the agent there (app/agent.py)."""
+
+    def __init__(self, url: str, token: str) -> None:
+        self._url = f"{url.rstrip('/')}/api/compose-file"
+        self._session = requests.Session()
+        self._session.headers["Authorization"] = f"Bearer {token}"
+
+    def read(self, host_path: str) -> dict[str, Any]:
+        """Raises if the agent does not answer: an empty file would look like a removed one."""
+        try:
+            r = self._session.get(self._url, params={"path": host_path}, timeout=TIMEOUT)
+        except requests.RequestException as exc:
+            raise RuntimeError(f"The Labdex agent (agent_url) does not answer: {exc}") from None
+        if r.status_code == 401:
+            raise RuntimeError("The Labdex agent refused the agent_token (401)")
+        if r.status_code != 200:
+            raise RuntimeError(f"No Labdex agent at agent_url: it answered with {r.status_code}")
+        try:
+            data = r.json()
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not all(
+            isinstance(data.get(k), (str, type(None))) for k in ("content", "error")
+        ):
+            raise RuntimeError("No Labdex agent at agent_url: it answered with something else")
+        content = data.get("content")
+        entry = {"path": host_path, "content": None, "error": data.get("error")}
+        if content is not None:
+            try:
+                # Already masked there, but perhaps by an older version than this one.
+                entry["content"] = mask_compose(content)
+            except yaml.YAMLError:
+                entry["error"] = "invalid_yaml"
+        return entry
 
 
 class DockerCollector:
@@ -66,7 +122,11 @@ class DockerCollector:
             result.entities.append(entity)
             result.relations.append(CollectedRelation(entity.key, host.key, "runs_on"))
         result.relations += compose_dependencies(containers)
-        projects, memberships = compose_projects([e for e, _ in containers], o.path_map or {})
+        if o.agent_url:
+            read = AgentFiles(o.agent_url, o.agent_token).read
+        else:
+            read = lambda path: read_compose_file(path, o.path_map or {})
+        projects, memberships = compose_projects([e for e, _ in containers], read)
         result.entities += projects
         result.relations += memberships
         return result
@@ -233,7 +293,7 @@ def compose_dependencies(
 
 
 def compose_projects(
-    containers: list[CollectedEntity], path_map: dict[str, str]
+    containers: list[CollectedEntity], read_file: Callable[[str], dict[str, Any]]
 ) -> tuple[list[CollectedEntity], list[CollectedRelation]]:
     """One entity per Compose project with its (masked) files; containers are member_of it."""
     projects: dict[str, CollectedEntity] = {}
@@ -251,7 +311,7 @@ def compose_projects(
                 name=name,
                 attributes={
                     "working_dir": compose.get("working_dir"),
-                    "files": [read_compose_file(f, path_map) for f in files],
+                    "files": [read_file(f) for f in files],
                 },
             )
         relations.append(CollectedRelation(c.key, projects[name].key, "member_of"))
