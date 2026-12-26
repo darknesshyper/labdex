@@ -222,6 +222,7 @@ entities:
         type: traefik
         router: immich@docker
         entry_points: [websecure]
+        middlewares: [auth@file]
         upstreams: [{url: "http://immich-server:2283", host: immich-server, port: 2283}]
       tls: {https: true}
   - kind: domain

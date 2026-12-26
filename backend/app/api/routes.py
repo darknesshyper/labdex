@@ -17,6 +17,7 @@ from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
 from app.core.inventory import HOST_KINDS, Inventory, latest_attributes, latest_scan_id
 from app.core.network import _ip, network_overview
+from app.core.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
 from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
@@ -27,7 +28,7 @@ from app.core.security import security_findings
 from app.core.sources import source_status, test_source
 from app.core.updates import container_update, image_updates
 from app.db import get_session
-from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, now
+from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, Setting, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -438,12 +439,27 @@ def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
     return note
 
 
+@router.get("/emergency", response_model=schemas.EmergencyNotes)
+def get_emergency(session: SessionDep) -> dict[str, str]:
+    return {"markdown": emergency_notes(session)}
+
+
+@router.put("/emergency", response_model=schemas.EmergencyNotes)
+def save_emergency(body: NoteIn, session: SessionDep) -> dict[str, str]:
+    """The free page of the emergency handbook."""
+    row = session.get(Setting, EMERGENCY_KEY) or Setting(key=EMERGENCY_KEY, value="")
+    row.value = body.markdown
+    session.add(row)
+    session.commit()
+    return {"markdown": row.value}
+
+
 def _runbook(session: Session, host_id: int) -> dict[str, Any]:
     inv = Inventory(session)
     host = inv.host(host_id)
     if host is None:
         raise HTTPException(404, "No runbook for this entity")
-    return build_runbook(inv, host, stored_tasks(session, host_id))
+    return RunbookNotes(session, inv).add(build_runbook(inv, host, stored_tasks(session, host_id)))
 
 
 @router.get("/runbooks", response_model=list[schemas.RunbookSummary])
