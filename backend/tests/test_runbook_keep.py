@@ -276,6 +276,9 @@ def test_runbook_pages_show_the_kept_runbook_of_an_unreachable_host(tmp_path, cl
         run_scan(session, [a, b])
         hosts = {r["name"]: r for r in client.get("/api/runbooks").json()}
         assert not hosts["dockerb"]["kept"]
+        client.put(
+            f"/api/entities/{hosts['dockerb']['id']}/note", json={"markdown": "In the attic"}
+        )
         run_scan(session, [a, _broken("dockerb")])
 
     hosts = {r["name"]: r for r in client.get("/api/runbooks").json()}
@@ -285,6 +288,7 @@ def test_runbook_pages_show_the_kept_runbook_of_an_unreachable_host(tmp_path, cl
     book = client.get(url).json()
     assert book["kept_from"]["failed"] == ["dockerb"]
     assert not book["kept_from"]["stale"]
+    assert [n["markdown"] for n in book["notes"]] == ["In the attic"]
     # Its tasks can still be ticked off and added.
     book = client.put(f"{url}/tasks", json={"text": "Call the provider"}).json()
     assert "Call the provider" in [t["text"] for t in book["tasks"]]

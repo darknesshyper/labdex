@@ -8,6 +8,8 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Rebuild runbooks and the emergency handbook include your notes on the host and everything on it, and a page of emergency information that you write on the Runbooks page.
+- Traefik domains list their middlewares (names only), so forward auth, IP allow lists and rate limits are visible on the domain page and in the export (#184).
 - Proxmox Backup Server as a source: last backup, verification and retention per VM and LXC, the restore command in the runbook, and hints for missing, old or failed backups (#60).
 - The inventory page offers the whole inventory as a CSV download for a spreadsheet (#182).
 - Updates page and a box on each container's page show newer versions of the images in use. Off by default, because it asks the registries on the internet; turn it on per Docker source with `check_updates` (#75).
@@ -30,6 +32,7 @@ All notable changes to Labdex are listed here. The format follows
 - When a source cannot be read, the inventory names it, and the Runbooks page keeps showing the last complete runbook of a host that is missing for that reason.
 
 ### Fixed
+- Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
 - A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).

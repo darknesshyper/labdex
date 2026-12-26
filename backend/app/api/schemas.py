@@ -297,6 +297,14 @@ class KeptFrom(BaseModel):
     stale: bool
 
 
+class RunbookNote(Ref):
+    markdown: str
+
+
+class EmergencyNotes(BaseModel):
+    markdown: str
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
@@ -312,6 +320,7 @@ class Runbook(BaseModel):
     routes: list[RouteItem]
     tasks: list[RunbookTask]
     impact: list[RunbookImpact]
+    notes: list[RunbookNote] = []
 
 
 # -- network ----------------------------------------------------------------------------
