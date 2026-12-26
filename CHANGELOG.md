@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Traefik domains list their middlewares (names only), so forward auth, IP allow lists and rate limits are visible on the domain page and in the export (#184).
 - Proxmox Backup Server as a source: last backup, verification and retention per VM and LXC, the restore command in the runbook, and hints for missing, old or failed backups (#60).
 - The inventory page offers the whole inventory as a CSV download for a spreadsheet (#182).
 - Updates page and a box on each container's page show newer versions of the images in use. Off by default, because it asks the registries on the internet; turn it on per Docker source with `check_updates` (#75).
@@ -26,12 +27,15 @@ All notable changes to Labdex are listed here. The format follows
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
+- The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
 
 ### Fixed
 - Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
+- A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
+- Masking covers more ways to write a secret in commands, headers and config files. The next scan may list the affected entries as changed; scans stored earlier keep their values. Switches in unit files such as `PrivateTmp=yes` are no longer masked.
 
 ## [0.3.0] - 2026-12-21
 

@@ -188,14 +188,11 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
             session.add(Change(scan_id=scan.id, entity_id=entity_id, kind="added"))
         elif before != digest:
             previous = session.get(EntitySnapshot, snapshot_id)
-            session.add(
-                Change(
-                    scan_id=scan.id,
-                    entity_id=entity_id,
-                    kind="modified",
-                    diff=diff_attributes(previous.attributes, c.attributes),
+            # Empty when only what counts as a reading changed since a hash was stored.
+            if diff := diff_attributes(previous.attributes, c.attributes):
+                session.add(
+                    Change(scan_id=scan.id, entity_id=entity_id, kind="modified", diff=diff)
                 )
-            )
         session.add(
             EntitySnapshot(
                 entity_id=entity_id, scan_id=scan.id, attributes=c.attributes, hash=digest

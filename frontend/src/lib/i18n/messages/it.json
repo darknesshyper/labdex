@@ -162,6 +162,7 @@
     "type": "Proxy",
     "router": "Router",
     "entry_points": "Entry point",
+    "middlewares": "Middleware",
     "upstreams": "Upstream",
     "url": "URL",
     "host": "Host",
