@@ -190,6 +190,8 @@ def test_an_older_backup_is_migrated(live, tmp_path):
         "DROP TABLE apitoken",
         "DROP TABLE imagecheck",
         "DROP TABLE entitytag",
+        "DROP TABLE device",
+        "DROP TABLE manualrelation",
         "UPDATE alembic_version SET version_num = '0002'",
     )
     assert restore(live, backup).status_code == 200

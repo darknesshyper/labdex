@@ -18,6 +18,7 @@ from sqlmodel import Session, select
 
 from app.config import settings
 from app.core.databases import INTRO as DATABASES_INTRO
+from app.core.devices import DEVICES_NOTE
 from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 from app.core.handbook import build_handbook
@@ -42,6 +43,7 @@ KIND_TITLES = {
     "dhcp_lease": "DHCP leases",
     "backup_store": "Backup datastores",
     "dns_server": "DNS servers",
+    "device": "Devices",
 }
 RELATION_TEXT = {
     "runs_on": "runs on",
@@ -50,6 +52,7 @@ RELATION_TEXT = {
     "member_of": "member of",
     "resolves_to": "resolves to",
     "backs_up": "backs up",
+    "connected_to": "connected to",
 }
 # "<affected> (<text> <through>)": member_of points the other way, the project contains it.
 IMPACT_TEXT = {**RELATION_TEXT, "member_of": "contains", "mounts": "mounts"}
@@ -73,7 +76,7 @@ def _cell(value: Any) -> str:
         text = json.dumps(value, ensure_ascii=False, sort_keys=True)
     else:
         text = str(value)
-    return text.replace("|", "\\|").replace("\n", " ")
+    return re.sub(r"\r\n?|\n", " ", text.replace("|", "\\|"))
 
 
 def _fence(content: str, lang: str = "") -> str:
@@ -328,6 +331,9 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         ]
         for title, rows in guest_tables(g):
             lines += ["", f"### {title}", "", _table(rows)]
+    if book.get("devices"):
+        lines += ["", "## Devices it depends on", "", DEVICES_NOTE, ""]
+        lines += [_table(book["devices"])]
     if book.get("impact"):
         lines += ["", "## Down while rebuilding", ""]
         lines += [f"- {d['name']} ({d['kind'].replace('_', ' ')})" for d in book["impact"]]

@@ -1,7 +1,10 @@
 """Tags on entries, set by hand or by the container label labdex.tags (#100)."""
 
+from sqlmodel import select
+
 from app.core.export import build_export
 from app.core.tags import parse_tags
+from app.models import EntityTag
 
 
 def _entities(client):
@@ -69,3 +72,17 @@ def test_tags_are_exported_and_searchable(client, session):
     assert [(h["entity"]["id"], h["matches"]) for h in hits] == [
         (pve["id"], [{"field": "tags", "text": "basement"}])
     ]
+
+
+def test_a_device_entered_by_hand_can_be_tagged(client, session):
+    ups = client.post("/api/devices", json={"name": "ups-1", "device_type": "ups"}).json()
+    assert _set(client, ups, ["Basement"]).json() == ["basement"]
+    assert client.post("/api/scans").status_code == 200
+    assert _entities(client)["device", "ups-1"]["tags"] == ["basement"]
+    hits = client.get("/api/search", params={"q": "basement"}).json()
+    assert [h["entity"]["id"] for h in hits] == [ups["id"]]
+
+    assert client.delete(f"/api/devices/{ups['id']}").status_code < 300
+    assert session.exec(select(EntityTag)).all() == []
+    assert _set(client, ups, ["basement"]).status_code == 404
+    assert session.exec(select(EntityTag)).all() == []

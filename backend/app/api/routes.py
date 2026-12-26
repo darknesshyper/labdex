@@ -13,9 +13,19 @@ from app.api import schemas
 from app.config import ConfigError, NotifyConfig, settings
 from app.core.compare import compare_scans
 from app.core.compose import service_blocks
+from app.core.devices import existing
 from app.core.export import build_export, export_zip, handbook_file
 from app.core.impact import dependents
-from app.core.inventory import GUEST_KINDS, HOST_KINDS, Inventory, latest_attributes, latest_scan_id
+from app.core.inventory import (
+    GUEST_KINDS,
+    HOST_KINDS,
+    Inventory,
+    Link,
+    latest_attributes,
+    latest_scan,
+    latest_scan_id,
+    relations_in,
+)
 from app.core.network import _ip, network_overview
 from app.core.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
 from app.core.notify import describe, test_targets
@@ -29,7 +39,7 @@ from app.core.sources import source_status, test_source
 from app.core.tags import label_tags, own_tags, save_tags, tags_by_entity
 from app.core.updates import container_update, image_updates
 from app.db import get_session
-from app.models import Change, Entity, Note, Relation, RunbookTask, Scan, Setting, now
+from app.models import Change, Entity, Note, RunbookTask, Scan, Setting, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -56,10 +66,7 @@ def list_entities(session: SessionDep, kind: str | None = None) -> list[dict[str
     ]
 
 
-def _impact(session: Session, scan_id: int | None, entity_id: int) -> list[dict[str, Any]]:
-    rels = session.exec(
-        select(Relation.from_id, Relation.to_id, Relation.type).where(Relation.scan_id == scan_id)
-    ).all()
+def _impact(session: Session, rels: list[Link], entity_id: int) -> list[dict[str, Any]]:
     found = dependents(rels, entity_id)
     names = {
         e.id: e for e in session.exec(select(Entity).where(Entity.id.in_([d["id"] for d in found])))
@@ -79,9 +86,9 @@ def search_entities(session: SessionDep, q: str = "", limit: int = 50) -> list[d
 
 @router.get("/entities/{entity_id}", response_model=schemas.EntityDetail)
 def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
-    entity = session.get(Entity, entity_id)
-    if not entity:
+    if not existing(session, [entity_id]):
         raise HTTPException(404, "Entity not found")
+    entity = session.get(Entity, entity_id)
     note = session.get(Note, entity_id)
     changes = [
         {**c.model_dump(), "scan_started_at": started}
@@ -92,14 +99,13 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
             .order_by(Change.scan_id.desc())
         )
     ]
-    latest = latest_scan_id(session)
+    scan = latest_scan(session)
+    latest = scan.id if scan else None
+    relations = relations_in(session, scan)
     related = []
-    for rel in session.exec(
-        select(Relation).where(
-            Relation.scan_id == latest,
-            (Relation.from_id == entity_id) | (Relation.to_id == entity_id),
-        )
-    ):
+    for rel in relations:
+        if entity_id not in (rel.from_id, rel.to_id):
+            continue
         outgoing = rel.from_id == entity_id
         other = session.get(Entity, rel.to_id if outgoing else rel.from_id)
         related.append(
@@ -112,7 +118,7 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
     attributes = latest_attributes(session, entity)
     return {
         "entity": entity,
-        "impact": _impact(session, latest, entity_id),
+        "impact": _impact(session, relations, entity_id),
         "attributes": attributes,
         "related": related,
         "compose_service": _compose_service(session, entity, attributes, related),
@@ -448,12 +454,15 @@ class NoteIn(BaseModel):
 
 @router.put("/entities/{entity_id}/note")
 def save_note(entity_id: EntityId, body: NoteIn, session: SessionDep) -> Note:
-    if not session.get(Entity, entity_id):
-        raise HTTPException(404, "Entity not found")
     note = session.get(Note, entity_id) or Note(entity_id=entity_id)
     note.markdown = body.markdown
     note.updated_at = now()
     session.add(note)
+    # Checked while no other request can write: a device may just have been deleted.
+    session.flush()
+    if not existing(session, [entity_id]):
+        session.rollback()
+        raise HTTPException(404, "Entity not found")
     session.commit()
     session.refresh(note)
     return note
@@ -466,9 +475,12 @@ class TagsIn(BaseModel):
 @router.put("/entities/{entity_id}/tags")
 def set_tags(entity_id: EntityId, body: TagsIn, session: SessionDep) -> list[str]:
     """Replace the tags set by hand and return them. Tags from a container label stay."""
-    if not session.get(Entity, entity_id):
-        raise HTTPException(404, "Entity not found")
     save_tags(session, entity_id, body.tags)
+    # Checked while no other request can write, see save_note.
+    if not existing(session, [entity_id]):
+        session.rollback()
+        raise HTTPException(404, "Entity not found")
+    session.commit()
     return own_tags(session, entity_id)
 
 

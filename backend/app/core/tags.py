@@ -34,10 +34,10 @@ def label_tags(attributes: dict[str, Any]) -> list[str]:
 
 
 def save_tags(session: Session, entity_id: int, tags: Iterable[str]) -> None:
-    """Replace the tags set by hand."""
+    """Replace the tags set by hand. The caller commits."""
     session.exec(delete(EntityTag).where(EntityTag.entity_id == entity_id))
     session.add_all(EntityTag(entity_id=entity_id, tag=t) for t in parse_tags(tags))
-    session.commit()
+    session.flush()
 
 
 def tags_by_entity(session: Session, scan_id: int | None) -> dict[int, list[str]]:

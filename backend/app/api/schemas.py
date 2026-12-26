@@ -105,6 +105,23 @@ class EntityDetail(BaseModel):
     has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 
 
+# -- devices entered by hand -------------------------------------------------------------
+class DeviceRelation(BaseModel):
+    id: int
+    type: str
+    direction: Literal["in", "out"]  # out: the device needs the entry
+    entity: Ref
+
+
+class DeviceOut(BaseModel):
+    id: int
+    name: str
+    device_type: str
+    ips: list[str]
+    links: list[str]
+    relations: list[DeviceRelation]
+
+
 # -- runbook ----------------------------------------------------------------------------
 class RunbookSummary(Ref):
     open_tasks: int
@@ -296,6 +313,16 @@ class DnsRestore(BaseModel):
     unreadable: list[str] = []
 
 
+class NeededDevice(BaseModel):
+    """A device entered by hand that the host needs, such as its switch or UPS."""
+
+    name: str
+    device_type: str
+    ips: list[str]
+    links: list[str]
+    needed_by: str  # the host itself, or what stands between it and the device
+
+
 class KeptFrom(BaseModel):
     scan_id: int
     started_at: str
@@ -329,6 +356,7 @@ class Runbook(BaseModel):
     packages: list[str]
     steps: list[ComposeStep | ServiceStep]
     dns_servers: list[DnsRestore] = []  # runbooks kept from an older version have none
+    devices: list[NeededDevice] = []
     backup: list[BackupItem]
     routes: list[RouteItem]
     tasks: list[RunbookTask]

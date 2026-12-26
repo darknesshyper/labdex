@@ -6,6 +6,8 @@ import io
 import zipfile
 from pathlib import Path
 
+from app.core.kinds import Kind
+
 MANIFEST = ".labdex-export"
 
 
@@ -21,7 +23,8 @@ def write_export(files: dict[str, str], target: Path, remove_stale: bool = True)
     """Write the files into `target` and remove files of the previous export that are gone.
 
     Labdex only touches files it wrote itself (listed in the manifest): an existing file it
-    does not own stops the export, and symlinks are never followed. Returns every path that
+    does not own stops the export, and symlinks are never followed. Without `remove_stale`,
+    pages that are gone are kept, except those of devices entered by hand. Returns every path that
     was written or removed, relative to `target`."""
     target.mkdir(parents=True, exist_ok=True)
     root = target.resolve()
@@ -51,8 +54,11 @@ def write_export(files: dict[str, str], target: Path, remove_stale: bool = True)
         )
 
     touched: list[str] = []
-    kept = sorted(previous - set(files)) if not remove_stale else []
-    for stale in sorted(previous - set(files)) if remove_stale else []:
+    gone = sorted(previous - set(files))
+    # Devices come from no source, so a page that is missing here was deleted by the user.
+    device = f"{Kind.DEVICE.value}/"
+    kept = [p for p in gone if not (remove_stale or p.startswith(device))]
+    for stale in (p for p in gone if remove_stale or p.startswith(device)):
         path = inside(stale)
         if path.is_symlink() or path.is_file():
             path.unlink()  # removes the link itself, never what it points to

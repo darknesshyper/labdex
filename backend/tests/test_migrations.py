@@ -31,6 +31,8 @@ def _drop_later_tables(conn):
     conn.execute(text("DROP TABLE apitoken"))
     conn.execute(text("DROP TABLE imagecheck"))
     conn.execute(text("DROP TABLE entitytag"))
+    conn.execute(text("DROP TABLE device"))
+    conn.execute(text("DROP TABLE manualrelation"))
 
 
 def _version(engine):
