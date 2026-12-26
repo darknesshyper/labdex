@@ -111,6 +111,21 @@
 				{/if}
 			</section>
 
+			{#if book.notes?.length}
+				<section class={card}>
+					<h2 class={heading}>{t('runbook.notes')}</h2>
+					<ul class="space-y-3 text-sm">
+						{#each book.notes as n (n.id)}
+							<li>
+								<a href="/entity/?id={n.id}" class="font-medium hover:underline">{n.name}</a>
+								<span class="text-xs text-subtle">{kindLabel(n.kind)}</span>
+								<p class="break-words whitespace-pre-wrap">{n.markdown}</p>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
 			{#if book.guest}
 				{@const g = book.guest}
 				<section class={card}>

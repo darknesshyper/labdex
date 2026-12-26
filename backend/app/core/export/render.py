@@ -22,6 +22,7 @@ from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 from app.core.handbook import build_handbook
 from app.core.inventory import Inventory, Link, latest_scan
 from app.core.network import network_overview
+from app.core.notes import emergency_notes
 from app.core.runbook import export_runbooks
 from app.models import Entity, Note
 
@@ -230,6 +231,12 @@ def build_export(session: Session) -> dict[str, str]:
         "\n\nIP addresses, ports and conflicts: [network.md](network.md)",
     ]
     pages["network.md"] = [_network_md(network_overview(session, scan), paths)]
+    emergency = emergency_notes(session).strip()
+    if emergency:
+        pages["emergency.md"] = [f"# Emergency information\n\n{emergency}"]
+        pages["README.md"].append(
+            "\n\nRead first when something is down: [emergency.md](emergency.md)"
+        )
     if books:
         pages["README.md"].append(
             "\n\n## Rebuild runbooks\n\n"
@@ -238,7 +245,7 @@ def build_export(session: Session) -> dict[str, str]:
         )
     files = {path: "".join(parts) + footer for path, parts in pages.items()}
     if books:
-        files["handbook.html"] = build_handbook(books, scan.id, stamp)
+        files["handbook.html"] = build_handbook(books, scan.id, stamp, emergency)
     return files
 
 
@@ -249,7 +256,7 @@ def handbook_file(session: Session) -> str | None:
     if not books:
         return None
     stamp = (scan.finished_at or scan.started_at).replace(microsecond=0)
-    return build_handbook(books, scan.id, stamp)
+    return build_handbook(books, scan.id, stamp, emergency_notes(session))
 
 
 def _kept_note(kept: dict[str, Any]) -> list[str]:
@@ -296,6 +303,10 @@ def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
         "|---|---|",
         *(f"| {k} | {_cell(v)} |" for k, v in book["machine"].items()),
     ]
+    if book.get("notes"):
+        lines += ["", "## Notes"]
+        for n in book["notes"]:
+            lines += ["", f"### {n['name']} ({n['kind'].replace('_', ' ')})", "", n["markdown"]]
     if book.get("guest"):
         g = book["guest"]
         kind = "VM" if book["host"]["kind"] == "vm" else "LXC"

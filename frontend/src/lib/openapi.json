@@ -521,6 +521,19 @@
         "title": "DnsTable",
         "type": "object"
       },
+      "EmergencyNotes": {
+        "properties": {
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown"
+        ],
+        "title": "EmergencyNotes",
+        "type": "object"
+      },
       "Entity": {
         "description": "A stable node across scans, identified by source + kind + external_id.",
         "properties": {
@@ -1922,6 +1935,14 @@
             "title": "Machine",
             "type": "object"
           },
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RunbookNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "packages": {
             "items": {
               "type": "string"
@@ -2019,6 +2040,34 @@
           "depth"
         ],
         "title": "RunbookImpact",
+        "type": "object"
+      },
+      "RunbookNote": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "markdown"
+        ],
+        "title": "RunbookNote",
         "type": "object"
       },
       "RunbookSummary": {
@@ -3276,6 +3325,61 @@
           }
         },
         "summary": "Put Section"
+      }
+    },
+    "/api/emergency": {
+      "get": {
+        "operationId": "get_emergency_api_emergency_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Emergency"
+      },
+      "put": {
+        "description": "The free page of the emergency handbook.",
+        "operationId": "save_emergency_api_emergency_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Emergency"
       }
     },
     "/api/entities": {
