@@ -120,6 +120,7 @@ class DeviceOut(BaseModel):
 class RunbookSummary(Ref):
     open_tasks: int
     steps: int
+    kept: bool  # from an earlier scan, because the latest could not read the host's source
 
 
 class GuestDisk(BaseModel):
@@ -316,6 +317,13 @@ class NeededDevice(BaseModel):
     needed_by: str  # the host itself, or what stands between it and the device
 
 
+class KeptFrom(BaseModel):
+    scan_id: int
+    started_at: str
+    failed: list[str]  # the sources the latest scan could not read
+    stale: bool
+
+
 class RunbookNote(Ref):
     markdown: str
 
@@ -329,6 +337,7 @@ class Runbook(BaseModel):
     scan_id: int | None
     incomplete: bool
     scan_errors: list[str]
+    kept_from: KeptFrom | None = None  # None: built from the latest scan
     machine: dict[str, Any]
     guest: Guest | None
     packages: list[str]

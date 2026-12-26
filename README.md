@@ -312,7 +312,7 @@ With a login (or `LABDEX_CONFIG_EDIT=true`) the same page adds, edits and delete
 
 ### Scans and history
 
-Labdex scans every 24 hours by default. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, compares any two kept scans (for example now and before an upgrade, also as `GET /api/changes?from=12&to=48`), and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.
+Labdex scans every 24 hours by default, counted from the last scan, also across restarts. Change the interval under **Changes** (0 turns scheduled scans off; the setting is kept in the database) or start Labdex with `LABDEX_SCAN_INTERVAL_HOURS`, which applies until the interval is changed in the UI. The same page shows the next run, lets you pick any earlier scan, compares any two kept scans (for example now and before an upgrade, also as `GET /api/changes?from=12&to=48`), and shows readable diffs: old → new values, added and removed list entries, and line diffs for Compose and unit files. Each item's page lists its own timeline of changes.
 
 Scans older than 180 days are deleted after each scan, together with their snapshots and changes (`LABDEX_KEEP_SCANS_DAYS`, 0 keeps everything). The newest 30 scans (`LABDEX_KEEP_SCANS_MIN`) always stay, and so does the last scan in which each item was seen, so removed items keep their last state. Items, notes and runbook tasks are never deleted. The **Changes** page shows how many scans are kept and how big the database is.
 
@@ -337,7 +337,7 @@ The Network page lists every IP address Labdex knows, who uses it (VMs, LXCs, Do
 - Reverse proxy routes that point to the host.
 - Open tasks for what Labdex cannot know: secret values, files it could not read, programs outside packages, router and firewall settings. Tick them off and add your own; they survive every scan.
 
-If a scan cannot read one of a host's sources, the export keeps that host's last complete runbook instead of overwriting it with a partial one, and notes which scan it comes from. Hosts whose sources were all read are refreshed as usual. A kept runbook is marked as outdated after 14 days (`LABDEX_RUNBOOK_MAX_AGE_DAYS`). The UI always shows the latest scan, with a warning when it was incomplete.
+If a scan cannot read one of a host's sources, the export keeps that host's last complete runbook instead of overwriting it with a partial one, and notes which scan it comes from. Hosts whose sources were all read are refreshed as usual. A kept runbook is marked as outdated after 14 days (`LABDEX_RUNBOOK_MAX_AGE_DAYS`). The UI shows the latest scan, with a warning when it was incomplete; the kept runbook appears there while its host is missing because a source could not be read.
 
 **Your notes.** A runbook starts with the notes you wrote on the host and on everything that runs on it. On the Runbooks page you can also write one page of **emergency information**, such as where the password manager is or whom to call. It comes first in the emergency handbook and is exported as `emergency.md`. Do not write passwords there: the handbook and the export are plain files.
 

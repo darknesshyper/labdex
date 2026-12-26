@@ -30,6 +30,7 @@ All notable changes to Labdex are listed here. The format follows
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
 - The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
+- When a source cannot be read, the inventory names it, and the Runbooks page keeps showing the last complete runbook of a host that is missing for that reason.
 
 ### Fixed
 - Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
@@ -38,6 +39,8 @@ All notable changes to Labdex are listed here. The format follows
 - The note editor keeps the draft and shows an error when a save fails (#176).
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
 - Masking covers more ways to write a secret in commands, headers and config files. The next scan may list the affected entries as changed; scans stored earlier keep their values. Switches in unit files such as `PrivateTmp=yes` are no longer masked.
+- Changes: an item that disappears while its source cannot be read is recorded as removed once the source answers again, and one that comes back unchanged is recorded as added. A scan that was cut off by a restart no longer looks like it is still running.
+- A restart no longer postpones the scheduled scan: the interval counts from the last scan, and an overdue scan runs two minutes after the start.
 
 ## [0.3.0] - 2026-12-21
 
