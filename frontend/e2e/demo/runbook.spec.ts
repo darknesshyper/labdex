@@ -99,4 +99,25 @@ test.describe('rebuild runbooks', () => {
 		await expect(page.getByRole('heading', { name: 'Open tasks' })).toBeVisible();
 		await expect(tasks.getByLabel('Flash the UPS firmware')).toHaveCount(0);
 	});
+
+	test('shows your notes and keeps the emergency information', async ({ page }) => {
+		await page.goto('/runbooks/');
+		const info = page.getByRole('textbox', { name: 'Emergency information' });
+		await expect(info).toBeEnabled();
+		await info.fill('The router is in the cellar.');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();
+		await page.reload();
+		await expect(info).toHaveValue('The router is in the cellar.');
+
+		await page.getByRole('link', { name: /nas-backup/ }).click();
+		await page.getByRole('link', { name: 'nas-backup', exact: true }).click();
+		await page.getByRole('textbox', { name: 'Notes' }).fill('Swap the fan first.');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();
+		await page.goto('/runbooks/');
+		await page.getByRole('link', { name: /nas-backup/ }).click();
+		await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+		await expect(page.getByText('Swap the fan first.')).toBeVisible();
+	});
 });
