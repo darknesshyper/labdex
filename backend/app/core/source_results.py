@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from sqlmodel import Session, func, select
 
 from app.models import Scan, ScanSource
@@ -39,3 +41,20 @@ def last_read(session: Session, name: str) -> int | None:
             ScanSource.source == name, ScanSource.status == "ok"
         )
     ).one()
+
+
+def last_reads(session: Session, names: Collection[str], until: int) -> dict[str, int]:
+    """Per source, the newest scan up to `until` in which it was read."""
+    if not names:
+        return {}
+    return dict(
+        session.exec(
+            select(ScanSource.source, func.max(ScanSource.scan_id))
+            .where(
+                ScanSource.source.in_(names),
+                ScanSource.status == "ok",
+                ScanSource.scan_id <= until,
+            )
+            .group_by(ScanSource.source)
+        ).all()
+    )

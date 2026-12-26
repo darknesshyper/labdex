@@ -42,6 +42,7 @@ export function formatValue(key: string, v: unknown): string {
   if (key === "ips_source" && has(`ips_source.${v}`)) return t(`ips_source.${v}`);
   if (key === "verify_state" && has(`verify_state.${v}`)) return t(`verify_state.${v}`);
   if (key === "check" && has(`tls_check.${v}`)) return t(`tls_check.${v}`);
+  if (key === "device_type" && has(`device.type.${v}`)) return t(`device.type.${v}`);
   if (key === "type" && has(`proxy.${v}`)) return t(`proxy.${v}`);
   if (typeof v === "boolean") return t(v ? "value.yes" : "value.no");
   if (typeof v === "number" && key.endsWith("_bytes")) return bytes(v);
@@ -54,6 +55,10 @@ export function formatValue(key: string, v: unknown): string {
 
 export const composeError = (code: string) =>
   has(`compose_error.${code}`) ? t(`compose_error.${code}`) : code;
+
+/** Where an entry comes from: the name of its source, or that it was entered by hand. */
+export const sourceLabel = (entity: { kind: string; source: string }) =>
+  entity.kind === "device" ? t("device.by_hand") : entity.source;
 
 /** How a relation reads from the point of view of the entity being shown. */
 export function relationLabel(type: string, direction: "in" | "out"): string {

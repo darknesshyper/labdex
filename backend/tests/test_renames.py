@@ -7,6 +7,9 @@ from app.collectors import REGISTRY, CollectResult
 from app.collectors.base import CollectedEntity
 from app.config import SourceConfig
 from app.core.compare import compare_scans
+from app.core.devices import add_relation, save_device
+from app.core.inventory import Inventory
+from app.core.kinds import Rel
 from app.core.scan import run_scan
 from app.models import Change, Entity, Note, RunbookSnapshot, RunbookTask, ScanSource
 
@@ -73,6 +76,25 @@ def test_renamed_source_keeps_notes_and_tasks(session):
     assert compare_scans(session, first, second) == []
     snapshots = session.exec(select(RunbookSnapshot)).all()
     assert snapshots and all(s.sources == ["new"] for s in snapshots)
+
+
+@pytest.mark.parametrize("old", ["old", "manual"])
+def test_devices_entered_by_hand_stay_as_they_are(session, old):
+    """Also when a source has the name that such devices have as their source."""
+    first = run_scan(session, [source(old)])
+    ups = save_device(session, None, "ups", "ups", ["10.0.10.9"], []).entity_id
+    node = session.exec(select(Entity.id).where(Entity.kind == "node")).one()
+    add_relation(session, node, ups, Rel.CONNECTED_TO)
+
+    second = run_scan(session, [source("new")])
+
+    assert entities(session)[ups] == ("manual", "ups")
+    assert entities(session)[node] == ("new", "pve1")
+    assert changes(session, second) == []
+    assert compare_scans(session, first, second) == []
+    inv = Inventory(session)
+    assert inv.targets(node, Rel.CONNECTED_TO) == [ups]
+    assert set(session.exec(select(ScanSource.source))) == {"new"}
 
 
 def test_first_scan_after_rename_fails(session):

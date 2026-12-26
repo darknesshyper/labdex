@@ -13,6 +13,7 @@ from html import escape
 from typing import Any
 
 from app.core import databases
+from app.core.devices import DEVICES_NOTE
 from app.core.dns_server import TABLE_TITLES, unreadable_note
 from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 
@@ -150,6 +151,12 @@ def _host(book: dict[str, Any]) -> str:
         ]
         for title, rows in guest_tables(g):
             out += [f"<h4>{_e(title)}</h4>", _table(rows)]
+    if book.get("devices"):
+        out += [
+            "<h3>Devices it depends on</h3>",
+            f"<p>{DEVICES_NOTE}</p>",
+            _table(book["devices"]),
+        ]
     if book["packages"]:
         out += [
             "<h3>Packages</h3>",

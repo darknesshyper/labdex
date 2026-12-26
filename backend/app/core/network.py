@@ -1,7 +1,7 @@
 """Who uses which IP address and port, and where they clash (issue #86).
 
 Built from data Labdex already has: guest IPs from Proxmox, host addresses from Docker and
-SSH sources, published container ports, listening ports from `ss`, DNS records and DHCP leases.
+SSH sources, devices entered by hand, published container ports, listening ports from `ss`, DNS records and DHCP leases.
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ from app.core.kinds import parse_published
 from app.models import Entity, Scan
 
 # Entities that *have* an address. DNS records and leases only point at one.
-MACHINE_KINDS = ("vm", "lxc", "linux_host", "docker_host")
-# These sit on top of a guest; follow runs_on to find the machine they belong to.
-LAYER_KINDS = ("linux_host", "docker_host")
+MACHINE_KINDS = ("vm", "lxc", "linux_host", "docker_host", "device")
+# These can sit on top of another machine; follow runs_on to find the one they belong to.
+LAYER_KINDS = ("linux_host", "docker_host", "device")
 WILDCARD = {"0.0.0.0", "::", "*", ""}
 # Listeners that only forward for a container; the container entry already covers them.
 FORWARDERS = {None, "", "docker-proxy", "rootlessport"}
@@ -102,7 +102,7 @@ def build_network(
     pointers: dict[str, list[tuple[int, str]]] = defaultdict(list)
     for eid, e in entities.items():
         attrs = attributes.get(eid) or {}
-        if e.kind in ("vm", "lxc"):
+        if e.kind in ("vm", "lxc", "device"):
             for ip in attrs.get("ips") or []:
                 if parsed := _ip(ip):
                     owners[parsed].append(eid)
@@ -220,13 +220,12 @@ def build_network(
 
 def network_overview(session: Session, scan: Scan | None = None) -> dict[str, Any]:
     """The network of `scan`, or of the latest finished scan. A scan that could not read
-    every source says so: missing sources can hide conflicts."""
+    every source says so: missing sources can hide conflicts. Before the first scan it has the
+    devices entered by hand."""
     inv = Inventory(session, scan)
     scan = inv.scan
-    if scan is None:
-        return {"addresses": [], "ports": [], "conflicts": [], "incomplete": False, "errors": []}
     relations = [(r.from_id, r.to_id, r.type) for r in inv.relations]
     return build_network(inv.entities, inv.attributes, relations) | {
-        "incomplete": scan.status != "ok",
-        "errors": list(scan.errors or []),
+        "incomplete": bool(scan and scan.status != "ok"),
+        "errors": list(scan.errors or []) if scan else [],
     }

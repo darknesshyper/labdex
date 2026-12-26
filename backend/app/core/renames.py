@@ -17,6 +17,7 @@ from sqlmodel import Session, func, select
 
 from app.collectors.base import CollectedEntity
 from app.core.inventory import latest_attributes
+from app.core.kinds import Kind
 from app.models import Entity, RunbookSnapshot, ScanSource
 
 log = logging.getLogger(__name__)
@@ -63,7 +64,9 @@ def _last_read(session: Session, source: str) -> set[tuple]:
 
 
 def _rename(session: Session, old: str, new: str) -> None:
-    for entity in session.exec(select(Entity).where(Entity.source == old)):
+    # A source can be called like the one that devices entered by hand have; those stay.
+    scanned = select(Entity).where(Entity.source == old, Entity.kind != Kind.DEVICE.value)
+    for entity in session.exec(scanned):
         if _named_after_source(old, entity):
             entity.external_id = new
             if entity.name == old:

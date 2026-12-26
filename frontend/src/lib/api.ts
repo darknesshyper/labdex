@@ -12,6 +12,9 @@ export type NetworkInfo = Schemas["NetworkInfo"];
 export type ImageUpdate = Schemas["ImageUpdate"];
 export type ImageUpdates = Schemas["ImageUpdates"];
 export type ContainerUpdate = Schemas["ContainerUpdate"];
+export type Device = Schemas["DeviceOut"];
+export type DeviceDraft = Schemas["DeviceIn"];
+export type DeviceRelationDraft = Schemas["DeviceRelationIn"];
 export type SourceStatus = Schemas["SourceStatus"];
 export type ApiToken = Schemas["ApiTokenOut"];
 export type NewApiToken = Schemas["NewApiToken"];
@@ -200,6 +203,21 @@ export const api = {
   revokeToken: (id: number) => request(`/auth/tokens/${id}`, { method: "DELETE" }),
   entities: () => request<Entity[]>("/entities"),
   entity: (id: number) => request<EntityDetail>(`/entities/${id}`),
+  device: (id: number) => request<Device>(`/devices/${id}`),
+  /** Creates a device without an id, else changes the one with it. */
+  saveDevice: (id: number | null, draft: DeviceDraft) =>
+    request<Device>(id === null ? "/devices" : `/devices/${id}`, {
+      method: id === null ? "POST" : "PUT",
+      body: JSON.stringify(draft),
+    }),
+  deleteDevice: (id: number) => request(`/devices/${id}`, { method: "DELETE" }),
+  addDeviceRelation: (id: number, relation: DeviceRelationDraft) =>
+    request<Device>(`/devices/${id}/relations`, {
+      method: "POST",
+      body: JSON.stringify(relation),
+    }),
+  deleteDeviceRelation: (id: number, relationId: number) =>
+    request<Device>(`/devices/${id}/relations/${relationId}`, { method: "DELETE" }),
   topology: () => request<Topology>("/topology"),
   changes: (scanId?: number) =>
     request<Change[]>(scanId ? `/changes?scan_id=${scanId}` : "/changes"),
