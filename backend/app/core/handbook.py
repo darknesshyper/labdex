@@ -10,12 +10,24 @@ from __future__ import annotations
 
 from datetime import datetime
 from html import escape
-from typing import Any
+from typing import Any, assert_never
 
-from app.core import databases
-from app.core.devices import DEVICES_NOTE
-from app.core.dns_server import TABLE_TITLES, unreadable_note
-from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
+from app.core.runbook_blocks import (
+    Block,
+    Code,
+    Entries,
+    Fields,
+    File,
+    Heading,
+    Literal,
+    Note,
+    Paragraph,
+    Table,
+    Tasks,
+    Text,
+    UserNote,
+    runbook_blocks,
+)
 
 STYLE = """
 :root { color-scheme: light dark; --line: #d4d4d8; --muted: #52525b; --soft: #f4f4f5;
@@ -75,13 +87,11 @@ def _cell(value: Any) -> str:
     return _e(value)
 
 
-def _table(rows: list[dict[str, Any]]) -> str:
-    if not rows:
-        return ""
-    keys = list(rows[0])
-    head = "".join(f"<th>{_e(k)}</th>" for k in keys)
+def _table(table: Table) -> str:
+    head = "".join(f"<th>{_e(k)}</th>" for k in table.columns)
     body = "".join(
-        "<tr>" + "".join(f"<td>{_cell(r.get(k, ''))}</td>" for k in keys) + "</tr>" for r in rows
+        "<tr>" + "".join(f"<td>{_cell(row.get(k))}</td>" for k in table.columns) + "</tr>"
+        for row in table.rows
     )
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
@@ -95,134 +105,60 @@ def _anchor(book: dict[str, Any]) -> str:
     return f"host-{host['id']}"
 
 
+def _text(text: Text) -> str:
+    if isinstance(text, str):
+        return _e(text)
+    return "".join(f"<code>{_e(t.text)}</code>" if isinstance(t, Literal) else _e(t) for t in text)
+
+
+def _titled(name: str, kind: str | None) -> str:
+    if not kind:
+        return _e(name)
+    return f'{_e(name)} <span class="muted">{_e(kind.replace("_", " "))}</span>'
+
+
+def _block(block: Block) -> str:
+    match block:
+        case Heading(text, level, kind):
+            return f"<h{level + 2}>{_titled(text, kind)}</h{level + 2}>"
+        case Paragraph(text):
+            return f"<p>{_text(text)}</p>"
+        case Note(text, label):
+            strong = f"<strong>{_e(label)}:</strong> " if label else ""
+            return f'<p class="note">{strong}{_text(text)}</p>'
+        case UserNote(markdown):
+            return f'<p class="text">{_e(markdown)}</p>'
+        case Fields(values):
+            rows = "".join(
+                f"<tr><th>{_e(k)}</th><td>{_cell(v)}</td></tr>" for k, v in values.items()
+            )
+            return f"<table><tbody>{rows}</tbody></table>"
+        case Table():
+            return _table(block)
+        case Code(text):
+            return _pre(text)
+        case File(path, content):
+            return f"<p><code>{_e(path)}</code></p>\n{_pre(content)}"
+        case Entries(items):
+            return "<ul>" + "".join(f"<li>{_titled(*item)}</li>" for item in items) + "</ul>"
+        case Tasks(items):
+            rows = "".join(f"<li>{'☑' if t['done'] else '☐'} {_e(t['text'])}</li>" for t in items)
+            return f'<ul class="tasks">{rows}</ul>'
+        case _:
+            assert_never(block)
+
+
 def _host(book: dict[str, Any]) -> str:
     host = book["host"]
-    out = [
-        f'<section class="host" id="{_anchor(book)}">',
-        f"<h2>Rebuild {_e(host['name'])}</h2>",
-        f'<p class="muted">{_e(host["kind"])}</p>',
-    ]
-    if book.get("incomplete"):
-        errors = "; ".join(book.get("scan_errors") or [])
-        out.append(
-            '<p class="note"><strong>Incomplete:</strong> the last scan could not read every '
-            f"source, so parts of this host may be missing. {_e(errors)}</p>"
-        )
-    kept = book.get("kept_from")
-    if kept:
-        failed = ", ".join(kept["failed"])
-        out.append(
-            f'<p class="note"><strong>Kept from scan {_e(kept["scan_id"])} '
-            f"({_e(kept['started_at'][:10])}):</strong> the latest scan could not read "
-            f"{_e(failed)}, so this is the last complete runbook for this host.</p>"
-        )
-        if kept.get("stale"):
-            out.append(
-                '<p class="note"><strong>Outdated:</strong> this runbook has not been '
-                "refreshed for a while.</p>"
-            )
-    if book["machine"]:
-        out.append("<h3>Machine</h3>")
-        out.append(
-            "<table><tbody>"
-            + "".join(
-                f"<tr><th>{_e(k)}</th><td>{_cell(v)}</td></tr>" for k, v in book["machine"].items()
-            )
-            + "</tbody></table>"
-        )
-    if book.get("notes"):
-        out.append("<h3>Notes</h3>")
-        for n in book["notes"]:
-            out += [
-                f"<h4>{_e(n['name'])} <span class=muted>{_e(n['kind'])}</span></h4>",
-                f'<p class="text">{_e(n["markdown"])}</p>',
-            ]
-    if book.get("guest"):
-        g = book["guest"]
-        kind = "VM" if book["host"]["kind"] == "vm" else "LXC"
-        out.append(f"<h3>Recreate the {kind} in Proxmox</h3>")
-        if g.get("notes"):
-            out.append(f"<blockquote>{_e(g['notes'])}</blockquote>")
-        if restore := restore_text(g):
-            out += ["<h4>Restore from backup</h4>", f"<p>{_e(restore[0])}</p>", _pre(restore[1])]
-        out += [
-            f"<p>{RECREATE_NOTE}</p>",
-            _pre(g["command"]),
+    return "\n".join(
+        [
+            f'<section class="host" id="{_anchor(book)}">',
+            f"<h2>Rebuild {_e(host['name'])}</h2>",
+            f'<p class="muted">{_e(host["kind"])}</p>',
+            *(_block(b) for b in runbook_blocks(book)),
+            "</section>",
         ]
-        for title, rows in guest_tables(g):
-            out += [f"<h4>{_e(title)}</h4>", _table(rows)]
-    if book.get("devices"):
-        out += [
-            "<h3>Devices it depends on</h3>",
-            f"<p>{DEVICES_NOTE}</p>",
-            _table(book["devices"]),
-        ]
-    if book["packages"]:
-        out += [
-            "<h3>Packages</h3>",
-            "<p>Installed by hand on top of the base system:</p>",
-            _pre("apt install " + " ".join(book["packages"])),
-        ]
-    if "docker_version" in book["machine"]:
-        out.append(
-            f"<p>Install Docker Engine {_e(book['machine']['docker_version'])} or newer with "
-            "the Compose plugin.</p>"
-        )
-    if book["backup"]:
-        out += ["<h3>Restore data</h3>", "<p>Restore these from your backup first:</p>"]
-        out.append(_table(book["backup"]))
-    if book["steps"]:
-        out.append("<h3>Services, in start order</h3>")
-        for i, step in enumerate(book["steps"], 1):
-            out.append(f"<h4>{i}. {_e(step['name'])}</h4>")
-            if step["type"] == "compose":
-                out.append(f"<p>Compose project with {_e(', '.join(step['containers']))}.</p>")
-            for f in step["files"]:
-                if f.get("content"):
-                    out += [f"<p><code>{_e(f['path'])}</code></p>", _pre(f["content"])]
-                else:
-                    out.append(
-                        f'<p class="note"><code>{_e(f.get("path"))}</code> was not readable: '
-                        f"{_e(f.get('error'))}</p>"
-                    )
-            out.append(_pre(step["command"]))
-    if book.get("databases"):
-        out += ["<h3>Databases</h3>", f"<p>{databases.INTRO}</p>"]
-        for db in book["databases"]:
-            out += [
-                f"<h4>{_e(db['container'])} <span class=muted>{_e(db['engine'])}</span></h4>",
-                "<p>Dump:</p>",
-                _pre(db["dump"]),
-                "<p>Restore:</p>",
-                _pre(db["restore"]),
-            ]
-    for server in book.get("dns_servers") or []:
-        out += [
-            f"<h3>Restore DNS server {_e(server['name'])}</h3>",
-            f"<p>Enter these again in {_e(server['product'] or 'the DNS server')}:</p>",
-        ]
-        for table in server["tables"]:
-            title = TABLE_TITLES.get(table["key"], table["key"])
-            out += [f"<h4>{_e(title)}</h4>", _table(table["rows"])]
-        if server["custom_rules"]:
-            out += ["<h4>Custom rules</h4>", _pre(server["custom_rules"])]
-        if note := unreadable_note(server):
-            out.append(f'<p class="note">{_e(note)}</p>')
-    if book.get("impact"):
-        out.append("<h3>Down while rebuilding</h3><ul>")
-        out += [
-            f"<li>{_e(d['name'])} <span class=muted>{_e(d['kind'])}</span></li>"
-            for d in book["impact"]
-        ]
-        out.append("</ul>")
-    if book["routes"]:
-        out += ["<h3>Reverse proxy routes</h3>", _table(book["routes"])]
-    if book["tasks"]:
-        out.append('<h3>Tasks</h3><ul class="tasks">')
-        out += [f"<li>{'☑' if t['done'] else '☐'} {_e(t['text'])}</li>" for t in book["tasks"]]
-        out.append("</ul>")
-    out.append("</section>")
-    return "\n".join(out)
+    )
 
 
 def build_handbook(

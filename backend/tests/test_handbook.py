@@ -1,6 +1,7 @@
 """#97: all runbooks in one self-contained HTML file for offline use."""
 
 import re
+from html import unescape
 
 from sqlmodel import Session
 
@@ -57,3 +58,37 @@ def test_handbook_download_matches_the_export(client):
         expected = build_export(session)["handbook.html"]
         assert handbook_file(session) == expected
     assert client.get("/api/export/handbook.html").text == expected
+
+
+def test_handbook_and_markdown_have_the_same_sections(client):
+    with Session(db.get_engine()) as session:
+        files = build_export(session)
+        books = export_runbooks(session)
+    handbook = files["handbook.html"]
+    for book in books:
+        name = book["host"]["name"]
+        page = next(
+            text
+            for path, text in files.items()
+            if path.startswith("runbook/") and text.startswith(f"# Rebuild {name}\n")
+        )
+        start = handbook.index(f'id="host-{book["host"]["id"]}"')
+        section = handbook[start : handbook.index("</section>", start)]
+        in_markdown = re.findall(r"^## (.+)$", re.sub(r"(?ms)^```.*?^```", "", page), re.MULTILINE)
+        assert "Machine" in in_markdown and "Open tasks" in in_markdown
+        assert [unescape(h) for h in re.findall(r"<h3>(.*?)</h3>", section)] == in_markdown
+
+
+def test_handbook_table_shows_columns_the_first_row_lacks():
+    from app.core.handbook import _table
+    from app.core.runbook_blocks import Table
+
+    html = _table(Table([{"name": "a"}, {"name": "b", "address": "10.0.0.2"}]))
+    assert "<th>address</th>" in html and "<td>10.0.0.2</td>" in html
+
+
+def test_docker_version_has_a_heading_without_packages(client):
+    # It would otherwise read as part of the section before it.
+    with Session(db.get_engine()) as session:
+        page = build_export(session)["runbook/docker-01.md"]
+    assert "## Packages\n\nInstall Docker Engine" in page

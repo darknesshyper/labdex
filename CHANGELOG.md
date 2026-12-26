@@ -33,6 +33,7 @@ All notable changes to Labdex are listed here. The format follows
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
 - The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
 - When a source cannot be read, the inventory names it, and the Runbooks page keeps showing the last complete runbook of a host that is missing for that reason.
+- The emergency handbook shows the sections of a runbook in the same order as the Markdown export, and Proxmox notes keep their line breaks there. In both, the Docker version to install has its own heading.
 
 ### Fixed
 - Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
