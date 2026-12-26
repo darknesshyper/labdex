@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Uptime Kuma as a source: entries show which monitor watches them and its status, and the security hints list domains without a monitor (#103).
 - Tags such as "production" or "media" on every entry, set in the UI or with the container label `labdex.tags`, to filter the inventory, topology and network pages (#100).
 - Add devices without an API by hand, such as a router, switch or UPS, and connect them to what they supply. They survive every scan and appear in the inventory, topology, network overview, export, runbooks and under "If this goes down" (#98).
 - Rebuild runbooks give the dump and restore commands for PostgreSQL, MariaDB, MySQL and MongoDB containers.

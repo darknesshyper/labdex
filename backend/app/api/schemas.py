@@ -50,6 +50,7 @@ class RelatedItem(BaseModel):
     type: str
     direction: Literal["in", "out"]
     entity: Ref
+    status: str | None = None  # of a monitor that watches this entry: up, down, ...
 
 
 class EntityChange(BaseModel):

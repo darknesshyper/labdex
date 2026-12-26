@@ -1620,6 +1620,8 @@ export interface components {
              */
             direction: "in" | "out";
             entity: components["schemas"]["Ref"];
+            /** Status */
+            status?: string | null;
             /** Type */
             type: string;
         };

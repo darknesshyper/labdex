@@ -26,6 +26,7 @@ from app.core.inventory import (
     latest_scan_id,
     relations_in,
 )
+from app.core.kinds import Rel
 from app.core.network import _ip, network_overview
 from app.core.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
 from app.core.notify import describe, test_targets
@@ -108,11 +109,15 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
             continue
         outgoing = rel.from_id == entity_id
         other = session.get(Entity, rel.to_id if outgoing else rel.from_id)
+        watched = rel.type == Rel.MONITORS and not outgoing
         related.append(
             {
                 "type": rel.type,
                 "direction": "out" if outgoing else "in",
                 "entity": {"id": other.id, "kind": other.kind, "name": other.name},
+                "status": latest_attributes(session, other).get("monitor_status")
+                if watched
+                else None,
             }
         )
     attributes = latest_attributes(session, entity)
