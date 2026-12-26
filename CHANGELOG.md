@@ -38,6 +38,7 @@ All notable changes to Labdex are listed here. The format follows
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
 - Masking covers more ways to write a secret in commands, headers and config files. The next scan may list the affected entries as changed; scans stored earlier keep their values. Switches in unit files such as `PrivateTmp=yes` are no longer masked.
 - Changes: an item that disappears while its source cannot be read is recorded as removed once the source answers again, and one that comes back unchanged is recorded as added. A scan that was cut off by a restart no longer looks like it is still running.
+- A restart no longer postpones the scheduled scan: the interval counts from the last scan, and an overdue scan runs two minutes after the start.
 
 ## [0.3.0] - 2026-12-21
 
