@@ -57,7 +57,7 @@ SCHEMA: dict[str, list[FieldSpec]] = {
 
 # Options that say where a source lives. Stored secrets are only reused while these stay the
 # same; otherwise a changed host would receive the old password.
-ENDPOINT_KEYS = ("host", "url")
+ENDPOINT_KEYS = ("host", "url", "agent_url")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$")
 _ENV_REF = re.compile(r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$")
 

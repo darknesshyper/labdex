@@ -27,7 +27,8 @@ function* files(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) yield* files(p);
-    else if (/\.(ts|svelte)$/.test(name)) yield p;
+    // Unit tests use made-up keys, and a key that only a test uses is unused.
+    else if (/\.(ts|svelte)$/.test(name) && !name.endsWith(".test.ts")) yield p;
   }
 }
 const used = new Set(); // keys passed to t()/has() directly: must exist in en.json
