@@ -55,9 +55,9 @@ def option_errors(exc: ValidationError) -> str:
     """Where and what, never the value: it may be a password."""
     parts = []
     for e in exc.errors():
-        where = ".".join(map(str, e["loc"]))
+        where = ".".join(["options", *map(str, e["loc"])])
         msg = "not a known option" if e["type"] == "extra_forbidden" else e["msg"]
-        parts.append(f"options.{where}: {msg}")
+        parts.append(f"{where}: {msg}")
     return ", ".join(parts)
 
 

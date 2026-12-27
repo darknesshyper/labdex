@@ -29,6 +29,8 @@ sources:
     options:
       url: tcp://CHANGE_ME:2375
       address: CHANGE_ME
+      # agent_url: http://CHANGE_ME:8010    # labdex-agent in socket-proxy.compose.yaml
+      # agent_token: CHANGE_ME              # shows the Compose files of that host
 
   # Linux host over SSH: systemd services, ports, packages. Copy for each host.
   - name: host-01

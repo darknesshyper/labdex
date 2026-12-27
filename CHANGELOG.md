@@ -8,6 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Compose files of Docker hosts Labdex does not run on, read through a small agent there that masks secrets before it sends a file (`agent_url` and `agent_token` on the `docker` source, #110).
 - Tags such as "production" or "media" on every entry, set in the UI or with the container label `labdex.tags`, to filter the inventory, topology and network pages (#100).
 - Add devices without an API by hand, such as a router, switch or UPS, and connect them to what they supply. They survive every scan and appear in the inventory, topology, network overview, export, runbooks and under "If this goes down" (#98).
 - Rebuild runbooks give the dump and restore commands for PostgreSQL, MariaDB, MySQL and MongoDB containers.

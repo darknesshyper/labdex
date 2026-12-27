@@ -48,7 +48,8 @@ addresses from the guest config.
 - The host running Labdex: nothing to do, `compose.yaml` already starts a socket proxy.
 - Every other Docker host: copy `socket-proxy.compose.yaml` there and run
   `docker compose -f socket-proxy.compose.yaml up -d`, then add a `docker` source with
-  `url: tcp://<ip>:2375`. Port 2375 must stay inside your LAN.
+  `url: tcp://<ip>:2375`. Port 2375 must stay inside your LAN. To see the Compose files of
+  that host too, turn on the commented `labdex-agent` in the same file.
 - `address` is the host's IP; it links the Docker host to its Proxmox VM.
 
 ### Linux hosts (SSH)

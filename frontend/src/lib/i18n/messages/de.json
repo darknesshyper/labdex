@@ -371,13 +371,15 @@
   "compose_error": {
     "service_not_found": "Dieser Service steht in keiner der eingelesenen Compose-Dateien.",
     "no_file": "Für dieses Projekt ist keine Compose-Datei bekannt.",
-    "no_path_map": "Labdex kann Compose-Dateien nur auf dem Host lesen, auf dem es selbst läuft, über einen eingebundenen Ordner und path_map in der config.yaml (README, Abschnitt „Compose files“). Läuft dieses Projekt auf einem anderen Host, sind Container, Ports und Images trotzdem dokumentiert, nur der Dateiinhalt fehlt.",
+    "no_path_map": "Labdex liest Compose-Dateien auf dem eigenen Host über einen eingebundenen Ordner und path_map, auf anderen Docker-Hosts über seinen Agenten dort (README, Abschnitt „Compose files“). Ohne beides sind Container, Ports und Images trotzdem dokumentiert, nur der Dateiinhalt fehlt.",
     "not_mounted": "Kein Eintrag in path_map passt zu diesem Pfad. Prüfe den Pfad links im path_map und den Mount in compose.example.yaml.",
     "not_found": "Die Datei existiert unter dem gemounteten Pfad nicht.",
     "too_large": "Die Datei ist größer als 256 KB.",
     "invalid_yaml": "Die Datei ist kein gültiges YAML. Sie wird nicht gespeichert, weil Secrets darin nicht maskiert werden könnten.",
     "outside_mount": "Der Pfad zeigt aus dem eingebundenen Ordner heraus, deshalb liest Labdex ihn nicht.",
-    "not_utf8": "Die Datei ist kein UTF-8-Text."
+    "not_utf8": "Die Datei ist kein UTF-8-Text.",
+    "agent_not_mounted": "Der Labdex-Agent auf diesem Docker-Host sieht diesen Ordner nicht. Binde ihn in der Compose-Datei des Agenten nur lesend unter /hostfs ein, zum Beispiel /srv:/hostfs/srv:ro.",
+    "not_compose": "Das ist keine Compose-Datei, deshalb schickt der Labdex-Agent sie nicht."
   },
   "proxy": {
     "unmatched": "nicht gefunden",
@@ -607,7 +609,7 @@
         "title": "Unterstützte Quellen",
         "items": {
           "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent. Ein Node zeigt auch seine Storages, ZFS-Pools, Festplatten, Bridges und VLANs.",
-          "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
+          "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest, auf anderen Docker-Hosts über einen kleinen Agenten.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
           "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server.",
@@ -776,6 +778,8 @@
       "url": "URL",
       "address": "IP-Adresse dieses Hosts",
       "path_map": "Compose-Ordner",
+      "agent_url": "Agent für Compose-Dateien",
+      "agent_token": "Agent-Token",
       "check_updates": "Nach neueren Images suchen",
       "key_file": "SSH-Schlüsseldatei",
       "port": "SSH-Port",
@@ -790,6 +794,7 @@
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
       "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
+      "agent_url": "Nur für einen Docker-Host, auf dem Labdex nicht läuft: die Adresse des Labdex-Agenten dort. Er schickt die Compose-Dateien mit maskierten Secrets. Ersetzt dort die Compose-Ordner.",
       "check_updates": "Fragt die Registries der Images, z. B. Docker Hub, höchstens etwa einmal am Tag pro Image. Sie sehen die Image-Namen und deine öffentliche IP-Adresse. Es wird nichts geladen oder aktualisiert.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
@@ -798,7 +803,7 @@
     },
     "setup": {
       "proxmox": "Auf einem Proxmox-Node einen Nur-Lese-Benutzer und API-Token anlegen. Das Secret aus dem letzten Befehl ist das Token-Secret.",
-      "docker": "Labdex liest Docker über einen Nur-Lese-Socket-Proxy. Auf dem Labdex-Host steckt er schon in compose.example.yaml (URL tcp://socket-proxy:2375). Auf anderen Hosts:",
+      "docker": "Labdex liest Docker über einen Nur-Lese-Socket-Proxy. Auf dem Labdex-Host steckt er schon in compose.example.yaml (URL tcp://socket-proxy:2375). Auf anderen Hosts den ersten Befehl ausführen; der zweite ist nur nötig, um deren Compose-Dateien zu zeigen.",
       "linux": "Labdex meldet sich mit eigenem SSH-Schlüssel als Benutzer ohne sudo an. Schlüssel erzeugen, dann diese Befehle auf dem Host ausführen.",
       "traefik": "Die Traefik-API einschalten (api.insecure oder ein Router auf api@internal) und ihre URL nehmen, z. B. http://host:8080.",
       "nginx_proxy_manager": "In NPM einen Benutzer ohne Admin-Rolle anlegen: Item Visibility All Items, Proxy Hosts und Certificates View Only, keine 2FA. Die URL ist die Admin-Oberfläche, Port 81.",
