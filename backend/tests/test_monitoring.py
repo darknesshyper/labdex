@@ -112,6 +112,16 @@ def test_two_monitors_with_one_name_stay_apart():
     }
 
 
+def test_monitors_that_only_uptime_kuma_can_tell_apart_are_all_kept():
+    """Labdex shows no address for a DNS monitor, so version 1 leaves only the name and type."""
+    line = 'monitor_status{monitor_name="DNS",monitor_type="dns",monitor_hostname="%s"} %d\n'
+    monitors = monitor_entities(parse_samples(line % ("a.example", 1) + line % ("b.example", 0)))
+    assert [(e.external_id, e.attributes["monitor_status"]) for e in monitors] == [
+        ("DNS (dns)", "up"),
+        ("DNS (dns) 2", "down"),
+    ]
+
+
 def test_credentials_in_an_address_are_masked():
     text = (
         'monitor_status{monitor_name="App",monitor_type="http",'
@@ -171,6 +181,11 @@ def test_without_a_key_no_login_is_sent(monkeypatch):
         (FakeResponse("<!DOCTYPE html><title>Uptime Kuma</title>"), "No Uptime Kuma", None),
         # Right after a restart there are no readings yet: nothing was removed.
         (FakeResponse("# TYPE monitor_status gauge\n"), "no monitors", None),
+        (
+            FakeResponse('monitor_status{monitor_name="All",monitor_type="group"} 2\n'),
+            "no monitors",
+            None,
+        ),
     ],
 )
 def test_an_answer_without_monitors_is_an_error(monkeypatch, response, message, hint):
