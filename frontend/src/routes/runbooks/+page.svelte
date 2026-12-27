@@ -95,7 +95,7 @@
 				<p class="mt-1 text-sm text-muted">
 					{t('runbook.steps', { count: b.steps })} ·
 					{#if isComplete(b)}
-						<span class="text-green-700 dark:text-green-400">{t('runbook.complete')}</span>
+						<span class="text-emerald-700 dark:text-emerald-400">{t('runbook.complete')}</span>
 					{:else}
 						<span class={b.open_tasks > 0 ? 'text-amber-700 dark:text-amber-400' : ''}
 							>{t('runbook.open_tasks', { count: b.open_tasks })}</span
