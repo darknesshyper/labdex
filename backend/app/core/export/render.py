@@ -12,22 +12,35 @@ import re
 from collections import defaultdict
 from datetime import datetime
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, assert_never
 
 from sqlmodel import Session, select
 
 from app.config import settings
-from app.core.databases import INTRO as DATABASES_INTRO
-from app.core.devices import DEVICES_NOTE
-from app.core.dns_server import TABLE_TITLES, unreadable_note
-from app.core.guest import RECREATE_NOTE, guest_tables, restore_text
 from app.core.handbook import build_handbook
 from app.core.inventory import Inventory, Link, latest_scan
 from app.core.network import network_overview
 from app.core.notes import emergency_notes
 from app.core.runbook import export_runbooks
+from app.core.runbook_blocks import (
+    Block,
+    Code,
+    Entries,
+    Fields,
+    File,
+    Heading,
+    Literal,
+    Note,
+    Paragraph,
+    Table,
+    Tasks,
+    Text,
+    UserNote,
+    runbook_blocks,
+)
 from app.core.tags import tags_by_entity
-from app.models import Entity, Note
+from app.models import Entity
+from app.models import Note as EntityNote
 
 KIND_TITLES = {
     "node": "Proxmox nodes",
@@ -149,7 +162,9 @@ def build_export(session: Session) -> dict[str, str]:
     entities = inv.by_kind_and_name()
     by_id = inv.entities
     attributes = inv.attributes
-    notes = {n.entity_id: n.markdown for n in session.exec(select(Note)) if n.markdown.strip()}
+    notes = {
+        n.entity_id: n.markdown for n in session.exec(select(EntityNote)) if n.markdown.strip()
+    }
     tags = tags_by_entity(session, scan.id)
     relations = inv.shown_relations()
 
@@ -267,125 +282,54 @@ def handbook_file(session: Session) -> str | None:
     return build_handbook(books, scan.id, stamp, emergency_notes(session))
 
 
-def _kept_note(kept: dict[str, Any]) -> list[str]:
-    """Why this runbook is older than the rest of the export."""
-    date = kept["started_at"][:10]
-    lines = [
-        f"> **Kept from scan {kept['scan_id']} ({date}):** the latest scan could not read "
-        + ", ".join(f"`{s}`" for s in kept["failed"])
-        + ", so this is the last complete runbook for this host.",
-    ]
-    if kept.get("stale"):
-        lines += [
-            ">",
-            (
-                "> **Outdated:** this runbook has not been refreshed for a while. Fix the "
-                "source and scan again."
-            ),
-        ]
-    return [*lines, ""]
+def _text(text: Text) -> str:
+    if isinstance(text, str):
+        return text
+    return "".join(f"`{t.text}`" if isinstance(t, Literal) else t for t in text)
+
+
+def _titled(name: str, kind: str | None) -> str:
+    return f"{name} ({kind.replace('_', ' ')})" if kind else name
+
+
+def _block(block: Block) -> str:
+    match block:
+        case Heading(text, level, kind):
+            return f"{'#' * (level + 1)} {_titled(text, kind)}"
+        case Paragraph(text):
+            return _text(text)
+        case Note(text, label):
+            return f"> **{label}:** {_text(text)}" if label else f"> {_text(text)}"
+        case UserNote(markdown):
+            return markdown
+        case Fields(values):
+            rows = [f"| {k} | {_cell(v)} |" for k, v in values.items()]
+            return "\n".join(["| Key | Value |", "|---|---|", *rows])
+        case Table(rows):
+            return _table(rows)
+        case Code(text, lang):
+            return _fence(text, lang)
+        case File(path, content):
+            return f"**`{path}`**\n\n{_fence(content, _lang(path))}"
+        case Entries(items):
+            return "\n".join(f"- {_titled(name, kind)}" for name, kind in items)
+        case Tasks(items):
+            return "\n".join(f"- [{'x' if t['done'] else ' '}] {t['text']}" for t in items)
+        case _:
+            assert_never(block)
 
 
 def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
     """A host's rebuild runbook as a Markdown checklist."""
-    host = book["host"]
-    title = f"[{host['name']}](../{host_page})" if host_page else host["name"]
-    lines = [
-        f"# Rebuild {host['name']}",
-        "",
-        f"If {title} dies, this is how to rebuild it from the last scan.",
-        "",
-        *(
-            [
-                "> **Incomplete:** the last scan could not read every source, so parts of this "
-                "host may be missing. " + "; ".join(book.get("scan_errors") or []),
-                "",
-            ]
-            if book.get("incomplete")
-            else []
-        ),
-        *(_kept_note(book["kept_from"]) if book.get("kept_from") else []),
-        "## Machine",
-        "",
-        "| Key | Value |",
-        "|---|---|",
-        *(f"| {k} | {_cell(v)} |" for k, v in book["machine"].items()),
-    ]
-    if book.get("notes"):
-        lines += ["", "## Notes"]
-        for n in book["notes"]:
-            lines += ["", f"### {n['name']} ({n['kind'].replace('_', ' ')})", "", n["markdown"]]
-    if book.get("guest"):
-        g = book["guest"]
-        kind = "VM" if book["host"]["kind"] == "vm" else "LXC"
-        lines += ["", f"## Recreate the {kind} in Proxmox", ""]
-        if g.get("notes"):
-            # Proxmox notes are rendered literally: no links or images from the notes field.
-            lines += [_fence(str(g["notes"]), "text"), ""]
-        if restore := restore_text(g):
-            lines += ["### Restore from backup", "", restore[0], "", _fence(restore[1], "sh"), ""]
-        lines += [
-            RECREATE_NOTE,
-            "",
-            _fence(g["command"], "sh"),
+    name = book["host"]["name"]
+    title = f"[{name}](../{host_page})" if host_page else name
+    return "\n\n".join(
+        [
+            f"# Rebuild {name}",
+            f"If {title} dies, this is how to rebuild it from the last scan.",
+            *(_block(b) for b in runbook_blocks(book)),
         ]
-        for title, rows in guest_tables(g):
-            lines += ["", f"### {title}", "", _table(rows)]
-    if book.get("devices"):
-        lines += ["", "## Devices it depends on", "", DEVICES_NOTE, ""]
-        lines += [_table(book["devices"])]
-    if book.get("impact"):
-        lines += ["", "## Down while rebuilding", ""]
-        lines += [f"- {d['name']} ({d['kind'].replace('_', ' ')})" for d in book["impact"]]
-    if book["packages"]:
-        lines += [
-            "",
-            "## Packages",
-            "",
-            "Installed by hand on top of the base system:",
-            "",
-            _fence("apt install " + " ".join(book["packages"]), "sh"),
-        ]
-    if "docker_version" in book["machine"]:
-        version = book["machine"]["docker_version"]
-        lines += ["", f"Install Docker Engine {version} or newer with the Compose plugin."]
-    if book["backup"]:
-        lines += ["", "## Restore data", "", "Restore these from your backup first:", ""]
-        lines += [_table(book["backup"])]
-    if book["steps"]:
-        lines += ["", "## Services, in start order"]
-        for i, step in enumerate(book["steps"], 1):
-            lines += ["", f"### {i}. {step['name']}"]
-            if step["type"] == "compose":
-                lines += ["", f"Compose project with {', '.join(step['containers'])}."]
-            for f in step["files"]:
-                if f.get("content"):
-                    lines += ["", f"**`{f['path']}`**", "", _fence(f["content"], _lang(f["path"]))]
-                else:
-                    lines += ["", f"> `{f.get('path')}` was not readable: {f.get('error')}"]
-            lines += ["", _fence(step["command"], "sh")]
-    if book.get("databases"):
-        lines += ["", "## Databases", "", DATABASES_INTRO]
-        for db in book["databases"]:
-            lines += ["", f"### {db['container']} ({db['engine']})"]
-            lines += ["", "Dump:", "", _fence(db["dump"], "sh")]
-            lines += ["", "Restore:", "", _fence(db["restore"], "sh")]
-    for server in book.get("dns_servers") or []:
-        lines += ["", f"## Restore DNS server {server['name']}", ""]
-        lines += [f"Enter these again in {server['product'] or 'the DNS server'}:"]
-        for table in server["tables"]:
-            title = TABLE_TITLES.get(table["key"], table["key"])
-            lines += ["", f"### {title}", "", _table(table["rows"])]
-        if server["custom_rules"]:
-            lines += ["", "### Custom rules", "", _fence(server["custom_rules"])]
-        if note := unreadable_note(server):
-            lines += ["", f"> {note}"]
-    if book["routes"]:
-        lines += ["", "## Reverse proxy routes", ""]
-        lines += [_table(book["routes"])]
-    lines += ["", "## Open tasks", ""]
-    lines += [f"- [{'x' if t['done'] else ' '}] {t['text']}" for t in book["tasks"]]
-    return "\n".join(lines)
+    )
 
 
 def _network_md(net: dict[str, Any], paths: dict[int, str]) -> str:

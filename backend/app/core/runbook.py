@@ -128,21 +128,45 @@ def _affected(inv: Inventory, host_id: int) -> list[dict[str, Any]]:
     ]
 
 
-def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> dict[str, Any]:
-    entities = inv.subtree(host.id)
-    by_kind: dict[str, list[Entity]] = defaultdict(list)
-    for e in sorted(entities, key=lambda e: e.name.lower()):
-        by_kind[e.kind].append(e)
-    ids = {e.id for e in entities}
+def _task(key: str, kind: str, text: str, **params: Any) -> dict[str, Any]:
+    """`text` is the English wording for the Markdown export; the UI translates `kind`."""
+    return {"key": key, "kind": kind, "params": params, "text": text, "custom": False}
 
-    # Machine: the guest's own settings plus what its Docker/Linux host reported.
-    machine: dict[str, Any] = {"kind": host.kind, "name": host.name}
-    node = next(
-        (t for t in inv.targets(host.id, "runs_on") if inv.entities[t].kind == "node"), None
+
+def _secret_task(entity: Entity, var: str) -> dict[str, Any]:
+    return _task(
+        f"secret:{entity.id}:{var}",
+        "secret",
+        f"Store {var} of {entity.name} in your password manager; Labdex does not keep it.",
+        var=var,
+        container=entity.name,
     )
+
+
+def _custom_tasks(stored: list[RunbookTask]) -> list[dict[str, Any]]:
+    """The tasks the user added, in the order they were added."""
+    return [
+        {
+            "key": t.key,
+            "kind": "custom",
+            "params": {},
+            "text": t.text or "",
+            "custom": True,
+            "done": t.done,
+        }
+        for t in sorted(stored, key=lambda t: t.id or 0)
+        if t.key.startswith("custom:")
+    ]
+
+
+def _machine(
+    inv: Inventory, host: Entity, node: Entity | None, reporters: list[Entity]
+) -> dict[str, Any]:
+    """The guest's own settings plus what its Docker or Linux host (`reporters`) said."""
+    machine: dict[str, Any] = {"kind": host.kind, "name": host.name}
     if node is not None:
-        machine["node"] = inv.entities[node].name
-    for e in [host, *by_kind["docker_host"], *by_kind["linux_host"]]:
+        machine["node"] = node.name
+    for e in [host, *reporters]:
         attrs = dict(inv.attrs(e.id))
         # The Docker collector reports cpus/memory_bytes; guests report cores/memory_mb.
         if attrs.get("cpus") and not attrs.get("cores"):
@@ -153,19 +177,13 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             value = attrs.get(key)
             if value not in (None, "", []) and key not in machine:
                 machine[key] = value
-    packages = sorted(
-        {p for e in by_kind["linux_host"] for p in inv.attrs(e.id).get("manual_packages") or []}
-    )
+    return machine
 
-    tasks: list[dict[str, Any]] = []
 
-    def task(key: str, kind: str, text: str, **params: Any) -> None:
-        """`text` is the English wording for the Markdown export; the UI translates `kind`."""
-        tasks.append({"key": key, "kind": kind, "params": params, "text": text, "custom": False})
-
-    # Backup list: bind mounts and named volumes that hold data.
+def _backup_list(inv: Inventory, containers: list[Entity]) -> list[dict[str, Any]]:
+    """Bind mounts and named volumes that hold data."""
     backup: list[dict[str, Any]] = []
-    for c in by_kind["container"]:
+    for c in containers:
         storage = inv.attrs(c.id).get("storage") or {}
         for b in storage.get("binds") or []:
             if b.get("source") and _is_data_path(b["source"]):
@@ -188,10 +206,16 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                     "read_only": bool(v.get("read_only")),
                 }
             )
+    return backup
 
-    # Steps in start order: own systemd services first (often DNS or storage), then Compose.
+
+def _service_steps(
+    inv: Inventory, services: list[Entity]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Steps and tasks for the host's own systemd services; packages bring theirs along."""
     steps: list[dict[str, Any]] = []
-    for s in by_kind["service"]:
+    tasks: list[dict[str, Any]] = []
+    for s in services:
         a = inv.attrs(s.id)
         if (a.get("unit") or {}).get("origin") == "package":
             continue
@@ -205,142 +229,166 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         step["command"] = service_command(step)
         steps.append(step)
         for f in step["files"]:
-            for var in sorted(set(_MASKED_VAR.findall(f.get("content") or ""))):
-                task(
-                    f"secret:{s.id}:{var}",
-                    "secret",
-                    f"Store {var} of {s.name} in your password manager; Labdex does not keep it.",
-                    var=var,
-                    container=s.name,
-                )
+            masked = sorted(set(_MASKED_VAR.findall(f.get("content") or "")))
+            tasks += [_secret_task(s, var) for var in masked]
         # The unit file alone is not enough: the program it starts lives somewhere else.
         runtime = a.get("runtime") or {}
         folder = runtime.get("working_dir") or str(
             PurePosixPath((runtime.get("exec_start") or "").split(" ")[0]).parent
         )
         if folder and folder != "." and not _is_package_dir(folder):
-            task(
-                f"service_files:{s.id}",
-                "service_files",
-                f"Back up {folder}: {s.name} runs from there and it is not part of a package.",
-                path=folder,
-                service=s.name,
+            tasks.append(
+                _task(
+                    f"service_files:{s.id}",
+                    "service_files",
+                    f"Back up {folder}: {s.name} runs from there and it is not part of a package.",
+                    path=folder,
+                    service=s.name,
+                )
             )
+    return steps, tasks
+
+
+def _compose_steps(
+    inv: Inventory, ids: set[int]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Steps and tasks for the Compose projects with a container on the host, in start order."""
+    steps: list[dict[str, Any]] = []
+    tasks: list[dict[str, Any]] = []
     projects = [
         p for p in inv.by_kind["compose_project"] if set(inv.sources(p.id, "member_of")) & ids
     ]
     for p in _start_order(inv, projects):
         a = inv.attrs(p.id)
         files = _masked_files(a.get("files") or [])
-        containers = sorted(inv.entities[c].name for c in inv.sources(p.id, "member_of"))
         step = {
             "type": "compose",
             "id": p.id,
             "name": p.name,
             "working_dir": a.get("working_dir"),
             "files": files,
-            "containers": containers,
+            "containers": sorted(inv.entities[c].name for c in inv.sources(p.id, "member_of")),
         }
         step["command"] = compose_command(step)
         steps.append(step)
-        for f in files:
-            if not f.get("content"):
-                task(
-                    f"compose_file:{p.id}:{f.get('path')}",
-                    "compose_file",
-                    f"Keep a copy of {f.get('path')} (Compose project {p.name}); Labdex could "
-                    f"not read it ({f.get('error') or 'no file'}).",
-                    path=f.get("path"),
-                    project=p.name,
-                )
-    # Containers outside Compose have to be recreated by hand.
-    for c in by_kind["container"]:
-        if not (inv.attrs(c.id).get("compose") or {}).get("project"):
-            task(
-                f"container:{c.id}",
-                "container",
-                f"Write down how container {c.name} is started; it is not part of a Compose "
-                "project.",
-                container=c.name,
+        tasks += [
+            _task(
+                f"compose_file:{p.id}:{f.get('path')}",
+                "compose_file",
+                f"Keep a copy of {f.get('path')} (Compose project {p.name}); Labdex could "
+                f"not read it ({f.get('error') or 'no file'}).",
+                path=f.get("path"),
+                project=p.name,
             )
+            for f in files
+            if not f.get("content")
+        ]
+    return steps, tasks
 
-    # Secrets: values Labdex never stores.
-    for c in by_kind["container"]:
-        env = (inv.attrs(c.id).get("config") or {}).get("env") or {}
-        for var, value in sorted(env.items()):
-            if value == MASK:
-                task(
-                    f"secret:{c.id}:{var}",
-                    "secret",
-                    f"Store {var} of {c.name} in your password manager; Labdex does not keep it.",
-                    var=var,
-                    container=c.name,
-                )
 
+def _container_tasks(inv: Inventory, containers: list[Entity]) -> list[dict[str, Any]]:
+    """Containers outside Compose have to be recreated by hand; secrets are never stored."""
+    by_hand = [
+        _task(
+            f"container:{c.id}",
+            "container",
+            f"Write down how container {c.name} is started; it is not part of a Compose project.",
+            container=c.name,
+        )
+        for c in containers
+        if not (inv.attrs(c.id).get("compose") or {}).get("project")
+    ]
+    secrets = [
+        _secret_task(c, var)
+        for c in containers
+        for var, value in sorted(((inv.attrs(c.id).get("config") or {}).get("env") or {}).items())
+        if value == MASK
+    ]
+    return by_hand + secrets
+
+
+def _databases(inv: Inventory, containers: list[Entity]) -> list[dict[str, Any]]:
     dumps = []
-    for c in by_kind["container"]:
+    for c in containers:
         a = inv.attrs(c.id)
         if kind := databases.engine((a.get("image") or {}).get("reference") or ""):
             env = (a.get("config") or {}).get("env") or {}
             dumps.append(databases.commands(kind, c.name, env))
+    return dumps
 
-    # Proxmox guest: how to recreate the VM or LXC itself (#56 feedback).
-    guest: dict[str, Any] | None = None
-    if host.kind in GUEST_KINDS:
-        a = inv.attrs(host.id)
-        details = a.get("guest")
-        vmid = str(a.get("vmid") or host.external_id)
-        if details:
-            guest = {
-                **details,
-                "vmid": vmid,
-                "command": create_command(host.kind, vmid, details),
-                "backup_jobs": a.get("backup_jobs"),  # None: could not be read
-                "snapshots": a.get("snapshots") or [],
-                "pbs": None,  # no Proxmox Backup Server in this scan
-                "needs": guest_needs(details, inv.attrs(node) if node is not None else {}),
-            }
-            backups = (inv.backups or {}).get(host.id)
-            if backups is not None:
-                restore = restore_plan(host.kind, vmid, backups, details.get("disks") or [])
-                guest["pbs"] = {
-                    "backups": backups.rows,
-                    "incomplete": backups.incomplete,
-                    "restore": restore,
-                }
-                if restore and restore["encrypted"]:
-                    task(
-                        "backup_key",
-                        "backup_key",
-                        "The backups of this guest are encrypted: keep a copy of the encryption "
-                        "key outside Proxmox. Without it they cannot be restored.",
-                    )
-            if host.kind == "lxc":
-                task(
-                    "lxc_template",
-                    "lxc_template",
-                    "Note which template this LXC was created from (for example "
-                    "debian-12-standard); Proxmox does not keep it.",
-                )
-            for key, value in details.get("passthrough", {}).items():
-                task(
-                    f"passthrough:{key}:{value}",
-                    "passthrough",
-                    f"Check that the device passed through as {key} ({value}) exists on the "
-                    "node you rebuild on.",
-                    device=key,
-                    value=value,
-                )
-            started = _aware(inv.scan.started_at) if inv.scan else datetime.now(UTC)
-            backed_up = backups is not None and backups.is_recent(started)
-            if has_active_backup(guest["backup_jobs"]) is not True and not backed_up:
-                task(
-                    "proxmox_backup",
-                    "proxmox_backup",
-                    "No enabled Proxmox backup job is known to include this guest. Add one, "
-                    "or note how it is backed up.",
-                )
 
+def _guest(
+    inv: Inventory, host: Entity, node: Entity | None
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """How to recreate the VM or LXC itself (#56 feedback), and the tasks for it."""
+    a = inv.attrs(host.id)
+    details = a.get("guest")
+    if host.kind not in GUEST_KINDS or not details:
+        return None, []
+    vmid = str(a.get("vmid") or host.external_id)
+    guest = {
+        **details,
+        "vmid": vmid,
+        "command": create_command(host.kind, vmid, details),
+        "backup_jobs": a.get("backup_jobs"),  # None: could not be read
+        "snapshots": a.get("snapshots") or [],
+        "pbs": None,  # no Proxmox Backup Server in this scan
+        "needs": guest_needs(details, inv.attrs(node.id) if node is not None else {}),
+    }
+    tasks: list[dict[str, Any]] = []
+    backups = (inv.backups or {}).get(host.id)
+    if backups is not None:
+        restore = restore_plan(host.kind, vmid, backups, details.get("disks") or [])
+        guest["pbs"] = {
+            "backups": backups.rows,
+            "incomplete": backups.incomplete,
+            "restore": restore,
+        }
+        if restore and restore["encrypted"]:
+            tasks.append(
+                _task(
+                    "backup_key",
+                    "backup_key",
+                    "The backups of this guest are encrypted: keep a copy of the encryption "
+                    "key outside Proxmox. Without it they cannot be restored.",
+                )
+            )
+    if host.kind == "lxc":
+        tasks.append(
+            _task(
+                "lxc_template",
+                "lxc_template",
+                "Note which template this LXC was created from (for example "
+                "debian-12-standard); Proxmox does not keep it.",
+            )
+        )
+    tasks += [
+        _task(
+            f"passthrough:{key}:{value}",
+            "passthrough",
+            f"Check that the device passed through as {key} ({value}) exists on the "
+            "node you rebuild on.",
+            device=key,
+            value=value,
+        )
+        for key, value in details.get("passthrough", {}).items()
+    ]
+    started = _aware(inv.scan.started_at) if inv.scan else datetime.now(UTC)
+    backed_up = backups is not None and backups.is_recent(started)
+    if has_active_backup(guest["backup_jobs"]) is not True and not backed_up:
+        tasks.append(
+            _task(
+                "proxmox_backup",
+                "proxmox_backup",
+                "No enabled Proxmox backup job is known to include this guest. Add one, "
+                "or note how it is backed up.",
+            )
+        )
+    return guest, tasks
+
+
+def _routes(inv: Inventory, ids: set[int]) -> list[dict[str, Any]]:
+    """The domains a reverse proxy sends to the host or to something on it."""
     routes = []
     for d in inv.by_kind["domain"]:
         for target in inv.targets(d.id, "routes_to"):
@@ -354,39 +402,54 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
                         "upstreams": [u.get("url") for u in proxy.get("upstreams") or []],
                     }
                 )
-    routes.sort(key=lambda r: r["domain"])
+    return sorted(routes, key=lambda r: r["domain"])
 
-    task(
-        "network",
-        "network",
-        "Router and firewall: DHCP reservation or static IP, port forwards, "
-        "DNS records and firewall rules for this host.",
-    )
+
+def _general_tasks(backup: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    tasks = [
+        _task(
+            "network",
+            "network",
+            "Router and firewall: DHCP reservation or static IP, port forwards, "
+            "DNS records and firewall rules for this host.",
+        )
+    ]
     if backup:
         # The key changes with the list, so a new bind mount or volume reopens the task.
         listed = "\n".join(sorted(f"{b['type']}:{b['source']}" for b in backup))
-        task(
-            f"backup:{hashlib.sha256(listed.encode()).hexdigest()[:12]}",
-            "backup",
-            "Check that every path in the backup list is in a working backup.",
+        tasks.append(
+            _task(
+                f"backup:{hashlib.sha256(listed.encode()).hexdigest()[:12]}",
+                "backup",
+                "Check that every path in the backup list is in a working backup.",
+            )
         )
+    return tasks
 
-    state = {t.key: t for t in stored}
-    for t in tasks:
-        row = state.get(t["key"])
-        t["done"] = bool(row and row.done)
-    tasks += [
-        {
-            "key": t.key,
-            "kind": "custom",
-            "params": {},
-            "text": t.text or "",
-            "custom": True,
-            "done": t.done,
-        }
-        for t in sorted(stored, key=lambda t: t.id or 0)
-        if t.key.startswith("custom:")
+
+def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> dict[str, Any]:
+    entities = inv.subtree(host.id)
+    ids = {e.id for e in entities}
+    by_kind: dict[str, list[Entity]] = defaultdict(list)
+    for e in sorted(entities, key=lambda e: e.name.lower()):
+        by_kind[e.kind].append(e)
+    containers = by_kind["container"]
+    on = (inv.entities[t] for t in inv.targets(host.id, "runs_on"))
+    node = next((e for e in on if e.kind == "node"), None)
+
+    backup = _backup_list(inv, containers)
+    # Own systemd services first (often DNS or storage), then Compose.
+    services, service_tasks = _service_steps(inv, by_kind["service"])
+    projects, project_tasks = _compose_steps(inv, ids)
+    guest, guest_tasks = _guest(inv, host, node)
+    generated = [
+        *service_tasks,
+        *project_tasks,
+        *_container_tasks(inv, containers),
+        *guest_tasks,
+        *_general_tasks(backup),
     ]
+    done = {t.key: bool(t.done) for t in stored}
 
     return {
         "host": {"id": host.id, "name": host.name, "kind": host.kind},
@@ -394,19 +457,24 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
         # A partial scan can leave out services: say so instead of looking complete.
         "incomplete": bool(inv.scan and inv.scan.status != "ok"),
         "scan_errors": list(inv.scan.errors or []) if inv.scan else [],
-        "machine": machine,
+        "machine": _machine(inv, host, node, [*by_kind["docker_host"], *by_kind["linux_host"]]),
         "guest": guest,
-        "packages": packages,
-        "steps": steps,
+        "packages": sorted(
+            {p for e in by_kind["linux_host"] for p in inv.attrs(e.id).get("manual_packages") or []}
+        ),
+        "steps": services + projects,
         "dns_servers": [
             {"id": d.id, "name": d.name, **dns_server.restore_plan(inv.attrs(d.id))}
             for d in by_kind["dns_server"]
         ],
         "devices": _needed_devices(inv, ids),
         "backup": backup,
-        "databases": dumps,
-        "routes": routes,
-        "tasks": tasks,
+        "databases": _databases(inv, containers),
+        "routes": _routes(inv, ids),
+        "tasks": [
+            *({**t, "done": done.get(t["key"], False)} for t in generated),
+            *_custom_tasks(stored),
+        ],
         "impact": _affected(inv, host.id),
     }
 
@@ -441,19 +509,7 @@ def _refresh_tasks(book: dict[str, Any], stored: list[RunbookTask]) -> list[dict
     generated = [
         {**t, "done": done.get(t["key"], t["done"])} for t in book["tasks"] if not t["custom"]
     ]
-    custom = [
-        {
-            "key": t.key,
-            "kind": "custom",
-            "params": {},
-            "text": t.text or "",
-            "custom": True,
-            "done": t.done,
-        }
-        for t in sorted(stored, key=lambda t: t.id or 0)
-        if t.key.startswith("custom:")
-    ]
-    return generated + custom
+    return generated + _custom_tasks(stored)
 
 
 def _aware(value: datetime) -> datetime:
