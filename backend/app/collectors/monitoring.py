@@ -85,7 +85,10 @@ def monitor_entities(samples: list[tuple[dict[str, str], str]]) -> list[Collecte
         # every monitor into a new one.
         external_id = name
         if names[name] > 1:
-            external_id += f" ({labels.get('monitor_id') or f'{kind} {target}'})"
+            external_id += f" ({labels.get('monitor_id') or f'{kind} {target or ""}'.strip()})"
+        base, number = external_id, 2
+        while external_id in entities:
+            external_id, number = f"{base} {number}", number + 1
         entities[external_id] = CollectedEntity(
             kind="monitor",
             external_id=external_id,
@@ -135,8 +138,8 @@ class UptimeKumaCollector:
         r.raise_for_status()
         if "monitor_status" not in r.text:
             raise RuntimeError("No Uptime Kuma at this address: /metrics lists no monitor_status")
-        samples = parse_samples(r.text)
-        if not samples:
+        monitors = monitor_entities(parse_samples(r.text))
+        if not monitors:
             # Also the first seconds after a restart. As an error, the last data is kept.
             raise RuntimeError("Uptime Kuma reports no monitors yet, scan again in a minute")
-        return CollectResult(entities=monitor_entities(samples))
+        return CollectResult(entities=monitors)
