@@ -83,7 +83,7 @@ def test_image_pinning_and_age():
 def test_security_api_on_demo(client):
     findings = client.get("/api/security").json()
     assert findings
-    assert {f["entity"]["kind"] for f in findings} == {"container", "vm", "lxc"}
+    assert {f["entity"]["kind"] for f in findings} == {"container", "vm", "lxc", "domain"}
     order = {"high": 0, "medium": 1, "low": 2}
     assert [order[f["severity"]] for f in findings] == sorted(
         order[f["severity"]] for f in findings

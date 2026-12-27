@@ -56,6 +56,7 @@ KIND_TITLES = {
     "dhcp_lease": "DHCP leases",
     "backup_store": "Backup datastores",
     "dns_server": "DNS servers",
+    "monitor": "Monitors",
     "device": "Devices",
 }
 RELATION_TEXT = {
@@ -65,11 +66,12 @@ RELATION_TEXT = {
     "member_of": "member of",
     "resolves_to": "resolves to",
     "backs_up": "backs up",
+    "monitors": "monitors",
     "connected_to": "connected to",
 }
 # "<affected> (<text> <through>)": member_of points the other way, the project contains it.
 IMPACT_TEXT = {**RELATION_TEXT, "member_of": "contains", "mounts": "mounts"}
-DIAGRAM_HIDDEN = {"dns_record", "dhcp_lease", "backup_store"}
+DIAGRAM_HIDDEN = {"dns_record", "dhcp_lease", "backup_store", "monitor"}
 
 
 def _slug(value: str) -> str:

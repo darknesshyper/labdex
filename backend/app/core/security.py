@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.backups import backup_findings
 from app.core.inventory import Inventory, latest_scan
-from app.core.kinds import GUEST_KINDS, Kind, parse_published
+from app.core.kinds import GUEST_KINDS, Kind, Rel, parse_published
 from app.core.source_results import failed_sources, last_read
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
@@ -148,6 +148,48 @@ def container_findings(
     return found
 
 
+def _may_have_missed(session: Session, scan: Scan, kind: Kind) -> bool:
+    """Whether a source that failed in this scan has entries of this kind. One that was never
+    read may have some: only its data would tell."""
+    failed = failed_sources(session, scan)
+    return bool(failed) and (
+        session.exec(
+            select(Entity.id).where(Entity.kind == kind, Entity.source.in_(failed)).limit(1)
+        ).first()
+        is not None
+        or any(last_read(session, name) is None for name in failed)
+    )
+
+
+def _has_kind(session: Session, scan: Scan, kind: Kind) -> bool:
+    query = select(Entity.id).join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
+    query = query.where(EntitySnapshot.scan_id == scan.id, Entity.kind == kind)
+    return session.exec(query.limit(1)).first() is not None
+
+
+def _monitored(session: Session, scan: Scan) -> set[int] | None:
+    """Domains that are monitored, themselves or the container or service behind them. None
+    without Uptime Kuma, or when not all of its monitors are known."""
+    if not _has_kind(session, scan, Kind.MONITOR) or _may_have_missed(session, scan, Kind.MONITOR):
+        return None
+    links = select(Relation).where(
+        Relation.scan_id == scan.id, Relation.type.in_((Rel.MONITORS, Rel.ROUTES_TO))
+    )
+    relations = session.exec(links).all()
+    watched = {r.to_id for r in relations if r.type == Rel.MONITORS}
+    # A monitor on the machine says nothing about the service.
+    services = set(
+        session.exec(
+            select(Entity.id).where(
+                Entity.id.in_(watched), Entity.kind.in_((Kind.CONTAINER, Kind.SERVICE))
+            )
+        )
+    )
+    return watched | {
+        r.from_id for r in relations if r.type == Rel.ROUTES_TO and r.to_id in services
+    }
+
+
 def _guest_findings(
     session: Session, scan: Scan, now: datetime, entity_id: int | None
 ) -> list[dict[str, Any]]:
@@ -156,23 +198,11 @@ def _guest_findings(
         entity = session.get(Entity, entity_id)
         if entity is None or entity.kind not in GUEST_KINDS:
             return []  # spares the page of every other entry reading the whole scan
-    query = select(Entity.id).join(EntitySnapshot, EntitySnapshot.entity_id == Entity.id)
-    query = query.where(EntitySnapshot.scan_id == scan.id, Entity.kind == Kind.BACKUP_STORE)
-    if session.exec(query.limit(1)).first() is None:
+    if not _has_kind(session, scan, Kind.BACKUP_STORE):
         return []
     inv = Inventory(session, scan)
-    # A second backup server that could not be read may hold what seems to be missing. A source
-    # that was never read may be one: only its data would tell.
-    failed = failed_sources(session, scan)
-    unread = bool(failed) and (
-        session.exec(
-            select(Entity.id)
-            .where(Entity.kind == Kind.BACKUP_STORE, Entity.source.in_(failed))
-            .limit(1)
-        ).first()
-        is not None
-        or any(last_read(session, name) is None for name in failed)
-    )
+    # A second backup server that could not be read may hold what seems to be missing.
+    unread = _may_have_missed(session, scan, Kind.BACKUP_STORE)
     result = []
     for guest_id, backups in (inv.backups or {}).items():
         if entity_id not in (None, guest_id):
@@ -250,10 +280,16 @@ def security_findings(
             select(Relation.to_id).where(Relation.scan_id == scan.id, Relation.type == "routes_to")
         )
     )
+    monitored = _monitored(session, scan)
     result = []
     for entity, snapshot in session.exec(query):
         if entity.kind == "domain":
             found = domain_findings(snapshot.attributes, now)
+            active = (snapshot.attributes.get("proxy") or {}).get("active") is not False
+            unwatched = monitored is not None and entity.id not in monitored
+            # A wildcard has no address of its own that a monitor could watch.
+            if active and unwatched and "*" not in entity.name:
+                found.append(("low", "not_monitored", "No monitor in Uptime Kuma.", {}))
         else:
             found = container_findings(snapshot.attributes, entity.id in routed, now)
         for severity, kind, text, params in found:

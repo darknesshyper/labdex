@@ -2069,6 +2069,17 @@
           "entity": {
             "$ref": "#/components/schemas/Ref"
           },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
           "type": {
             "title": "Type",
             "type": "string"
