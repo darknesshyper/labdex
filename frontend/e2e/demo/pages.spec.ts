@@ -98,6 +98,21 @@ test.describe('every page', () => {
 		await expect(
 			page.getByRole('listitem').filter({ hasText: 'No backup of this guest on the backup server' })
 		).toContainText('adguard');
+		// Its container has no monitor either; the other two domains have one.
+		const unwatched = page.getByRole('listitem').filter({ hasText: 'No monitor in Uptime Kuma' });
+		await expect(unwatched).toHaveCount(1);
+		await expect(unwatched).toContainText('nas.home.example');
+	});
+
+	test('a domain names the monitor that watches it and its status', async ({ page }) => {
+		await page.goto('/search/?q=photos.home.example');
+		await page.getByRole('link', { name: /photos\.home\.example/ }).first().click();
+		await expect(page.getByRole('heading', { name: 'photos.home.example', level: 1 })).toBeVisible();
+		await expect(page.getByText('Monitored by')).toBeVisible();
+		await expect(page.getByText('up', { exact: true })).toBeVisible();
+		await page.getByRole('link', { name: 'Photos', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Photos', level: 1 })).toBeVisible();
+		await expect(page.getByText('https://photos.home.example', { exact: true })).toBeVisible();
 	});
 
 	test('an unknown entry or runbook says so instead of staying empty', async ({ page }) => {

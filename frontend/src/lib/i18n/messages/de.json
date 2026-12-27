@@ -316,6 +316,9 @@
     "keeps": "Behält",
     "last_backup_on": "Letztes Backup",
     "verify_state": "Prüfung",
+    "monitor_type": "Art des Monitors",
+    "monitored_address": "Überwachte Adresse",
+    "monitor_status": "Status",
     "restore_on": "Wiederherstellen aus",
     "backup_count": "Vorhandene Backups",
     "backup_bytes": "Größe",
@@ -337,6 +340,7 @@
     "dhcp_lease": "DHCP-Leases",
     "dns_server": "DNS-Server",
     "backup_store": "Backup-Datastores",
+    "monitor": "Monitore",
     "device": "Geräte"
   },
   "relation": {
@@ -367,6 +371,10 @@
     "backs_up": {
       "out": "Sichert",
       "in": "Gesichert in"
+    },
+    "monitors": {
+      "out": "Überwacht",
+      "in": "Überwacht von"
     },
     "connected_to": {
       "out": "Angeschlossen an",
@@ -522,7 +530,8 @@
       "no_backup": "Kein Backup dieses Gasts auf dem Backup-Server.",
       "backup_not_on_server": "Ein Backup-Job schreibt diesen Gast nach {storage}, aber auf dem Backup-Server liegt kein Backup davon.",
       "old_backup": "Das neueste Backup ist vom {date}, also älter als eine Woche.",
-      "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen."
+      "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen.",
+      "not_monitored": "Kein Monitor in Uptime Kuma: Niemand erfährt, wenn diese Domain ausfällt."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
@@ -619,7 +628,8 @@
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
           "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server.",
-          "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie."
+          "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie.",
+          "6": "Uptime Kuma: ein API-Key. Einträge zeigen, welcher Monitor sie überwacht und wie sein Status ist, und die Sicherheitshinweise nennen Domains ohne Monitor. Monitore erscheinen nicht in der Topologie."
         }
       },
       "secrets": {
@@ -773,7 +783,8 @@
       "caddy": "Caddy",
       "adguard_home": "AdGuard Home",
       "pihole": "Pi-hole",
-      "proxmox_backup": "Proxmox Backup Server"
+      "proxmox_backup": "Proxmox Backup Server",
+      "uptime_kuma": "Uptime Kuma"
     },
     "field": {
       "host": "Host oder IP",
@@ -794,6 +805,7 @@
       "sudo_ss": "Ports Root-Diensten zuordnen (braucht die sudoers-Regel)",
       "username": "Benutzername",
       "password": "Passwort",
+      "api_key": "API-Key",
       "email": "E-Mail",
       "check_certificates": "Zertifikate der Domains lesen"
     },
@@ -816,7 +828,8 @@
       "caddy": "Labdex liest die Admin-API von Caddy (Standard-Port 2019). Sie nur auf einer privaten Adresse lauschen lassen, nie im Internet.",
       "adguard_home": "URL der Weboberfläche und ein Login. Bei zwei synchronisierten Instanzen nur die eintragen, die DHCP macht.",
       "pihole": "Pi-hole v6: Unter Settings → Web interface / API ein App-Passwort anlegen und als Passwort eintragen.",
-      "proxmox_backup": "Lege auf dem Backup-Server einen Benutzer mit Leserechten und einen API-Token an. Benutzer und Token brauchen beide die Rolle. Das Secret aus dem Befehl generate-token ist das Token-Secret."
+      "proxmox_backup": "Lege auf dem Backup-Server einen Benutzer mit Leserechten und einen API-Token an. Benutzer und Token brauchen beide die Rolle. Das Secret aus dem Befehl generate-token ist das Token-Secret.",
+      "uptime_kuma": "In Uptime Kuma unter Einstellungen → API-Schlüssel einen Schlüssel anlegen und hier eintragen. Die URL ist die Weboberfläche, normalerweise Port 3001. Der Schlüssel kann nur die Metriken lesen."
     },
     "copy_failed": "Kopieren ging nicht, Text markieren"
   },
@@ -885,5 +898,11 @@
     "ok": "geprüft",
     "failed": "Prüfung fehlgeschlagen",
     "unverified": "nicht geprüft"
+  },
+  "monitor_status": {
+    "up": "erreichbar",
+    "down": "nicht erreichbar",
+    "pending": "wird geprüft",
+    "maintenance": "Wartung"
   }
 }

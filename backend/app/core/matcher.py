@@ -6,7 +6,9 @@ from collections.abc import Iterable
 
 from app.collectors.base import CollectedEntity
 from app.core.backups import resolve_backups
+from app.core.monitors import resolve_monitors
 from app.core.names import resolve_names
+from app.core.upstreams import Backends
 from app.core.upstreams import norm as _norm
 from app.core.upstreams import resolve as resolve_upstreams
 
@@ -53,7 +55,10 @@ def match(
         if guest:
             links.append(((source, e.kind, e.external_id), guest, "runs_on"))
     # Domains -> containers/services; uses the runs_on links found so far.
-    links += resolve_upstreams(entities, [*relations, *links])
+    backends = Backends(entities, [*relations, *links])
+    links += resolve_upstreams(entities, backends)
+    # Monitors -> the domain, container, service or machine they watch.
+    links += resolve_monitors(entities, backends)
     # DNS records and DHCP leases -> the machine with that address.
     links += resolve_names(entities)
     # Backup datastores -> the guests they hold backups of.

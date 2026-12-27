@@ -9,7 +9,7 @@ from typing import Any
 ITEM_KEYS = ("path", "name", "target", "url", "port")
 
 # Readings that move on their own, such as how full a storage is, when a blocklist was last
-# updated or when the last backup ran. They are stored and shown, but are not a change of the
+# updated, when the last backup ran or whether a service is up. They are stored and shown, but are not a change of the
 # homelab. `total_gb` is one of them: on ZFS the size of a storage is used plus free space, which
 # moves whenever anything else on the pool grows.
 VOLATILE_KEYS = frozenset(
@@ -23,6 +23,7 @@ VOLATILE_KEYS = frozenset(
         "verify_state",
         "backup_count",
         "backup_bytes",
+        "monitor_status",
     }
 )
 

@@ -315,6 +315,25 @@ proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id 'labdex@pb
 - Backups are matched by VMID. If two Proxmox clusters in Labdex use the same VMID, the backup's comment has to be the guest name, which is what Proxmox writes there by default. If the server also holds backups of a cluster Labdex does not read, compare the comment before you restore.
 - A new backup every night is not reported as a change.
 
+### Uptime Kuma
+
+Shows which services are monitored: the page of a domain, container, service or host names the monitors that watch it and their status, and the security hints list domains nobody monitors.
+
+```yaml
+- name: kuma
+  type: uptime_kuma
+  options:
+    url: http://10.0.10.21:3001
+    api_key: "..."                  # Settings > API Keys
+```
+
+The API key opens nothing but Uptime Kuma's metrics, and Labdex reads nothing else. Note that Uptime Kuma permanently stops accepting your user name and password for the metrics once the first API key exists. If you already read them with Prometheus that way, switch it to a key too.
+
+- **Matching:** a URL is matched to the domain of that name. Any other address is matched like the target of a reverse proxy: container name, published port, service, then the machine. Local DNS names work if Labdex reads your DNS server. Monitors of something outside your homelab, and push, group or database monitors, have no address to match; groups are left out.
+- **Hint "No monitor":** for active domains without a monitor of their own or of the container or service behind them. Paused monitors are not in the metrics, so they count as missing.
+- **Status:** as of the last scan. A service that goes down is not reported as a change; that is what Uptime Kuma is for.
+- Monitors are entries of their own but not drawn in the topology. Devices you added by hand are not matched.
+
 ### DNS and DHCP (AdGuard Home, Pi-hole)
 
 Local DNS records and DHCP leases complete the picture of names and addresses. Each record and lease is linked to the VM, LXC, Linux host or Docker host with that IP (in that order); a CNAME is linked to the record of its target. Both show up in the inventory and on entity pages, not in the topology diagram, where they would crowd everything else.
