@@ -27,7 +27,12 @@
     "rackula": "Rack-Layout für Rackula",
     "rackula_hint": "Die physischen Hosts als Start-Layout für Rackula herunterladen (.Rackula.zip)",
     "csv": "Inventar als CSV",
-    "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)"
+    "csv_hint": "Das Inventar als CSV-Datei für eine Tabellenkalkulation herunterladen (.csv)",
+    "downloads": "Downloads",
+    "ansible": "Ansible-Inventar",
+    "ansible_hint": "Nodes, VMs, LXCs und Hosts als Ansible-Inventar herunterladen (.yaml)",
+    "netbox": "NetBox-Import",
+    "netbox_hint": "Geräte, VMs, IP-Adressen und Dienste als CSV-Dateien für den Import in NetBox herunterladen (.zip)"
   },
   "tags": {
     "title": "Tags",
@@ -311,6 +316,9 @@
     "keeps": "Behält",
     "last_backup_on": "Letztes Backup",
     "verify_state": "Prüfung",
+    "monitor_type": "Art des Monitors",
+    "monitored_address": "Überwachte Adresse",
+    "monitor_status": "Status",
     "restore_on": "Wiederherstellen aus",
     "backup_count": "Vorhandene Backups",
     "backup_bytes": "Größe",
@@ -332,6 +340,7 @@
     "dhcp_lease": "DHCP-Leases",
     "dns_server": "DNS-Server",
     "backup_store": "Backup-Datastores",
+    "monitor": "Monitore",
     "device": "Geräte"
   },
   "relation": {
@@ -363,6 +372,10 @@
       "out": "Sichert",
       "in": "Gesichert in"
     },
+    "monitors": {
+      "out": "Überwacht",
+      "in": "Überwacht von"
+    },
     "connected_to": {
       "out": "Angeschlossen an",
       "in": "Versorgt"
@@ -371,13 +384,15 @@
   "compose_error": {
     "service_not_found": "Dieser Service steht in keiner der eingelesenen Compose-Dateien.",
     "no_file": "Für dieses Projekt ist keine Compose-Datei bekannt.",
-    "no_path_map": "Labdex kann Compose-Dateien nur auf dem Host lesen, auf dem es selbst läuft, über einen eingebundenen Ordner und path_map in der config.yaml (README, Abschnitt „Compose files“). Läuft dieses Projekt auf einem anderen Host, sind Container, Ports und Images trotzdem dokumentiert, nur der Dateiinhalt fehlt.",
+    "no_path_map": "Labdex liest Compose-Dateien auf dem eigenen Host über einen eingebundenen Ordner und path_map, auf anderen Docker-Hosts über seinen Agenten dort (README, Abschnitt „Compose files“). Ohne beides sind Container, Ports und Images trotzdem dokumentiert, nur der Dateiinhalt fehlt.",
     "not_mounted": "Kein Eintrag in path_map passt zu diesem Pfad. Prüfe den Pfad links im path_map und den Mount in compose.example.yaml.",
     "not_found": "Die Datei existiert unter dem gemounteten Pfad nicht.",
     "too_large": "Die Datei ist größer als 256 KB.",
     "invalid_yaml": "Die Datei ist kein gültiges YAML. Sie wird nicht gespeichert, weil Secrets darin nicht maskiert werden könnten.",
     "outside_mount": "Der Pfad zeigt aus dem eingebundenen Ordner heraus, deshalb liest Labdex ihn nicht.",
-    "not_utf8": "Die Datei ist kein UTF-8-Text."
+    "not_utf8": "Die Datei ist kein UTF-8-Text.",
+    "agent_not_mounted": "Der Labdex-Agent auf diesem Docker-Host sieht diesen Ordner nicht. Binde ihn in der Compose-Datei des Agenten nur lesend unter /hostfs ein, zum Beispiel /srv:/hostfs/srv:ro.",
+    "not_compose": "Das ist keine Compose-Datei, deshalb schickt der Labdex-Agent sie nicht."
   },
   "proxy": {
     "unmatched": "nicht gefunden",
@@ -515,7 +530,8 @@
       "no_backup": "Kein Backup dieses Gasts auf dem Backup-Server.",
       "backup_not_on_server": "Ein Backup-Job schreibt diesen Gast nach {storage}, aber auf dem Backup-Server liegt kein Backup davon.",
       "old_backup": "Das neueste Backup ist vom {date}, also älter als eine Woche.",
-      "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen."
+      "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen.",
+      "not_monitored": "Kein Monitor in Uptime Kuma: Niemand erfährt, wenn diese Domain ausfällt."
     },
     "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
   },
@@ -600,18 +616,20 @@
           "8": "Suche: ein Feld für alles im letzten Scan: Namen, Ports, Images, IP-Adressen, Namen von Umgebungsvariablen, Pfade, Compose- und Unit-Dateien und deine Notizen. Mit / springst du von überall hin.",
           "9": "Topologie als Datei: „Herunterladen als“ in der Topologie speichert das Diagramm als SVG oder PNG für Wiki und Präsentation oder als draw.io-Datei zum Weiterbearbeiten. Verschobene Kästen bleiben an ihrem Platz.",
           "10": "Updates: Container, für deren Image es in der Registry eine neuere Version gibt. Aus, bis du bei einer Docker-Quelle „Nach neueren Images suchen“ einschaltest. Labdex aktualisiert nie selbst etwas.",
-          "11": "Geräte: Was keine API hat, etwa Router, Switch oder USV, trägst du auf der Inventarseite mit „Gerät hinzufügen“ ein. Gib an, was es versorgt, dann erscheint es in der Topologie, in der Netzwerkübersicht, in Runbooks und unter „Wenn das ausfällt“."
+          "11": "Geräte: Was keine API hat, etwa Router, Switch oder USV, trägst du auf der Inventarseite mit „Gerät hinzufügen“ ein. Gib an, was es versorgt, dann erscheint es in der Topologie, in der Netzwerkübersicht, in Runbooks und unter „Wenn das ausfällt“.",
+          "12": "Downloads auf der Inventarseite: ein Ansible-Inventar mit Gruppen je Art, Proxmox-Node und Compose-Projekt, CSV-Dateien für den Import in NetBox, ein Rack-Layout für Rackula und das ganze Inventar als CSV."
         }
       },
       "sources": {
         "title": "Unterstützte Quellen",
         "items": {
           "0": "Proxmox VE: ein API-Token mit der Rolle PVEAuditor. VM-Adressen kommen vom QEMU Guest Agent. Ein Node zeigt auch seine Storages, ZFS-Pools, Festplatten, Bridges und VLANs.",
-          "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest.",
+          "1": "Docker: die Docker-API über einen Socket-Proxy, der nur Lesen erlaubt. Compose-Dateien werden gelesen, wenn du sie einbindest, auf anderen Docker-Hosts über einen kleinen Agenten.",
           "2": "Linux-Hosts: SSH mit Schlüssel. Labdex liest laufende systemd-Dienste mit ihren Unit-Dateien, offene Ports und manuell installierte Pakete.",
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
           "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server.",
-          "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie."
+          "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie.",
+          "6": "Uptime Kuma: ein API-Key. Einträge zeigen, welcher Monitor sie überwacht und wie sein Status ist, und die Sicherheitshinweise nennen Domains ohne Monitor. Monitore erscheinen nicht in der Topologie."
         }
       },
       "secrets": {
@@ -765,7 +783,8 @@
       "caddy": "Caddy",
       "adguard_home": "AdGuard Home",
       "pihole": "Pi-hole",
-      "proxmox_backup": "Proxmox Backup Server"
+      "proxmox_backup": "Proxmox Backup Server",
+      "uptime_kuma": "Uptime Kuma"
     },
     "field": {
       "host": "Host oder IP",
@@ -776,6 +795,8 @@
       "url": "URL",
       "address": "IP-Adresse dieses Hosts",
       "path_map": "Compose-Ordner",
+      "agent_url": "Agent für Compose-Dateien",
+      "agent_token": "Agent-Token",
       "check_updates": "Nach neueren Images suchen",
       "key_file": "SSH-Schlüsseldatei",
       "port": "SSH-Port",
@@ -784,12 +805,14 @@
       "sudo_ss": "Ports Root-Diensten zuordnen (braucht die sudoers-Regel)",
       "username": "Benutzername",
       "password": "Passwort",
+      "api_key": "API-Key",
       "email": "E-Mail",
       "check_certificates": "Zertifikate der Domains lesen"
     },
     "help": {
       "address": "Damit verknüpft Labdex den Host mit seiner Proxmox-VM bzw. seinem LXC.",
       "path_map": "Host-Ordner mit Compose-Dateien und wo er im Labdex-Container nur lesend eingebunden ist. Nur für den Host, auf dem Labdex läuft. Hier eingetragen, muss der Ordner im Container unter /hostfs liegen.",
+      "agent_url": "Nur für einen Docker-Host, auf dem Labdex nicht läuft: die Adresse des Labdex-Agenten dort. Er schickt die Compose-Dateien mit maskierten Secrets. Ersetzt dort die Compose-Ordner.",
       "check_updates": "Fragt die Registries der Images, z. B. Docker Hub, höchstens etwa einmal am Tag pro Image. Sie sehen die Image-Namen und deine öffentliche IP-Adresse. Es wird nichts geladen oder aktualisiert.",
       "key_file": "Privater Schlüssel im Container. Unter „So richtest du das ein“ erzeugen.",
       "verify_ssl": "Für selbstsignierte Zertifikate im LAN ausschalten.",
@@ -798,14 +821,15 @@
     },
     "setup": {
       "proxmox": "Auf einem Proxmox-Node einen Nur-Lese-Benutzer und API-Token anlegen. Das Secret aus dem letzten Befehl ist das Token-Secret.",
-      "docker": "Labdex liest Docker über einen Nur-Lese-Socket-Proxy. Auf dem Labdex-Host steckt er schon in compose.example.yaml (URL tcp://socket-proxy:2375). Auf anderen Hosts:",
+      "docker": "Labdex liest Docker über einen Nur-Lese-Socket-Proxy. Auf dem Labdex-Host steckt er schon in compose.example.yaml (URL tcp://socket-proxy:2375). Auf anderen Hosts den ersten Befehl ausführen; der zweite ist nur nötig, um deren Compose-Dateien zu zeigen.",
       "linux": "Labdex meldet sich mit eigenem SSH-Schlüssel als Benutzer ohne sudo an. Schlüssel erzeugen, dann diese Befehle auf dem Host ausführen.",
       "traefik": "Die Traefik-API einschalten (api.insecure oder ein Router auf api@internal) und ihre URL nehmen, z. B. http://host:8080.",
       "nginx_proxy_manager": "In NPM einen Benutzer ohne Admin-Rolle anlegen: Item Visibility All Items, Proxy Hosts und Certificates View Only, keine 2FA. Die URL ist die Admin-Oberfläche, Port 81.",
       "caddy": "Labdex liest die Admin-API von Caddy (Standard-Port 2019). Sie nur auf einer privaten Adresse lauschen lassen, nie im Internet.",
       "adguard_home": "URL der Weboberfläche und ein Login. Bei zwei synchronisierten Instanzen nur die eintragen, die DHCP macht.",
       "pihole": "Pi-hole v6: Unter Settings → Web interface / API ein App-Passwort anlegen und als Passwort eintragen.",
-      "proxmox_backup": "Lege auf dem Backup-Server einen Benutzer mit Leserechten und einen API-Token an. Benutzer und Token brauchen beide die Rolle. Das Secret aus dem Befehl generate-token ist das Token-Secret."
+      "proxmox_backup": "Lege auf dem Backup-Server einen Benutzer mit Leserechten und einen API-Token an. Benutzer und Token brauchen beide die Rolle. Das Secret aus dem Befehl generate-token ist das Token-Secret.",
+      "uptime_kuma": "In Uptime Kuma unter Einstellungen → API-Schlüssel einen Schlüssel anlegen und hier eintragen. Die URL ist die Weboberfläche, normalerweise Port 3001. Der Schlüssel kann nur die Metriken lesen."
     },
     "copy_failed": "Kopieren ging nicht, Text markieren"
   },
@@ -874,5 +898,11 @@
     "ok": "geprüft",
     "failed": "Prüfung fehlgeschlagen",
     "unverified": "nicht geprüft"
+  },
+  "monitor_status": {
+    "up": "erreichbar",
+    "down": "nicht erreichbar",
+    "pending": "wird geprüft",
+    "maintenance": "Wartung"
   }
 }

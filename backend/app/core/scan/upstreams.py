@@ -111,58 +111,70 @@ def _port_backend(*candidates: set[GlobalKey]) -> GlobalKey | None:
     return None
 
 
+class Backends:
+    """Finds what answers at an address, in the order given at the top."""
+
+    def __init__(
+        self,
+        entities: list[tuple[str, CollectedEntity]],
+        relations: Iterable[tuple[GlobalKey, GlobalKey, str]] = (),
+    ) -> None:
+        self.by_key = {(s, e.kind, e.external_id): e for s, e in entities}
+        runs_on = {f: t for f, t, rel in relations if rel == "runs_on"}
+        self._containers, self._docker_hosts = Index(), Index()
+        self._linux_hosts, self._guests = Index(), Index()
+        self._published: dict[tuple[GlobalKey, int], list[tuple[str, GlobalKey]]] = {}
+        self._listening: dict[tuple[GlobalKey, int], list[tuple[str, GlobalKey]]] = {}
+        for key, e in self.by_key.items():
+            a = e.attributes
+            if e.kind == "container":
+                network = a.get("network") or {}
+                compose = a.get("compose") or {}
+                self._containers.add(
+                    [e.name, compose.get("service"), *(network.get("ips") or [])], key
+                )
+                host = runs_on.get(key)
+                for bind, port in _published_ports(e) if host else ():
+                    self._published.setdefault((host, port), []).append((bind, key))
+            elif e.kind == "docker_host":
+                self._docker_hosts.add([a.get("address"), e.name], key)
+            elif e.kind == "linux_host":
+                self._linux_hosts.add([a.get("address"), e.name], key)
+            elif e.kind == "service":
+                host = runs_on.get(key)
+                for bind, port in _service_ports(e) if host else ():
+                    self._listening.setdefault((host, port), []).append((bind, key))
+            elif e.kind in ("vm", "lxc"):
+                self._guests.add([*(a.get("ips") or []), e.name], key)
+
+    def find(self, host: str | None, port: int | None) -> GlobalKey | None:
+        docker_host, linux_host = self._docker_hosts.get(host), self._linux_hosts.get(host)
+        addresses = {norm(host)} if host else set()
+        for h in (docker_host, linux_host):
+            if h and self.by_key[h].attributes.get("address"):
+                addresses.add(norm(self.by_key[h].attributes["address"]))
+        return (
+            self._containers.get(host)
+            or _port_backend(
+                _fitting(self._published.get((docker_host, port)), addresses),
+                _fitting(self._listening.get((linux_host, port)), addresses),
+            )
+            or docker_host
+            or linux_host
+            or self._guests.get(host)
+        )
+
+
 def resolve(
-    entities: list[tuple[str, CollectedEntity]],
-    relations: Iterable[tuple[GlobalKey, GlobalKey, str]] = (),
+    entities: list[tuple[str, CollectedEntity]], backends: Backends
 ) -> list[tuple[GlobalKey, GlobalKey, str]]:
-    by_key = {(s, e.kind, e.external_id): e for s, e in entities}
-    runs_on = {f: t for f, t, rel in relations if rel == "runs_on"}
-
-    containers, docker_hosts, linux_hosts, guests = Index(), Index(), Index(), Index()
-    published: dict[tuple[GlobalKey, int], list[tuple[str, GlobalKey]]] = {}
-    listening: dict[tuple[GlobalKey, int], list[tuple[str, GlobalKey]]] = {}
-    for key, e in by_key.items():
-        a = e.attributes
-        if e.kind == "container":
-            network = a.get("network") or {}
-            compose = a.get("compose") or {}
-            containers.add([e.name, compose.get("service"), *(network.get("ips") or [])], key)
-            host = runs_on.get(key)
-            for bind, port in _published_ports(e) if host else ():
-                published.setdefault((host, port), []).append((bind, key))
-        elif e.kind == "docker_host":
-            docker_hosts.add([a.get("address"), e.name], key)
-        elif e.kind == "linux_host":
-            linux_hosts.add([a.get("address"), e.name], key)
-        elif e.kind == "service":
-            host = runs_on.get(key)
-            for bind, port in _service_ports(e) if host else ():
-                listening.setdefault((host, port), []).append((bind, key))
-        elif e.kind in ("vm", "lxc"):
-            guests.add([*(a.get("ips") or []), e.name], key)
-
     links = []
-    for key, e in by_key.items():
+    for source, e in entities:
         if e.kind != "domain":
             continue
         for upstream in (e.attributes.get("proxy") or {}).get("upstreams") or []:
-            host, port = upstream.get("host"), upstream.get("port")
-            docker_host, linux_host = docker_hosts.get(host), linux_hosts.get(host)
-            addresses = {norm(host)} if host else set()
-            for h in (docker_host, linux_host):
-                if h and by_key[h].attributes.get("address"):
-                    addresses.add(norm(by_key[h].attributes["address"]))
-            target = (
-                containers.get(host)
-                or _port_backend(
-                    _fitting(published.get((docker_host, port)), addresses),
-                    _fitting(listening.get((linux_host, port)), addresses),
-                )
-                or docker_host
-                or linux_host
-                or guests.get(host)
-            )
-            upstream["matched"] = by_key[target].name if target else None
+            target = backends.find(upstream.get("host"), upstream.get("port"))
+            upstream["matched"] = backends.by_key[target].name if target else None
             if target:
-                links.append((key, target, "routes_to"))
+                links.append(((source, e.kind, e.external_id), target, "routes_to"))
     return links

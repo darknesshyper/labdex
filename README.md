@@ -149,7 +149,7 @@ Labdex calls `sudo -n`, so it never waits for a password and falls back to the p
 
 ### Compose files
 
-Docker only tells Labdex *where* a Compose file is, not what is in it. Labdex can only read the files on the host it runs on; for other Docker hosts it documents containers, ports and images, but not the file content. To show the files on Labdex's own host:
+Docker only tells Labdex *where* a Compose file is, not what is in it. To show the files on Labdex's own host:
 
 1. Mount the folder that holds your Compose projects read-only into Labdex (see the commented lines in `compose.example.yaml`).
 2. Tell Labdex how host paths map to that mount, per Docker source in `config.yaml`:
@@ -162,6 +162,41 @@ options:
 ```
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
+
+For **other Docker hosts**, run the Labdex agent there, next to the socket proxy. It is the same image with another command:
+
+```yaml
+services:
+  labdex-agent:
+    image: ghcr.io/darknesshyper/labdex:latest
+    command: uvicorn app.agent:serve --factory --host 0.0.0.0 --port 8000
+    ports:
+      - "8010:8000"
+    environment:
+      LABDEX_AGENT_TOKEN: "..."          # at least 32 characters: openssl rand -hex 32
+    volumes:
+      - /srv:/hostfs/srv:ro              # each folder under its own path below /hostfs
+      - /home/you/docker:/hostfs/home/you/docker:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+```
+
+Then add the agent to the `docker` source of that host, instead of a `path_map`:
+
+```yaml
+options:
+  url: tcp://10.0.10.21:2375
+  agent_url: http://10.0.10.21:8010
+  agent_token: "..."
+```
+
+- **What it sends:** one Compose file at a time, and only if Labdex asks for its path with the token. Secrets are masked before the file leaves the host. The agent lists no folders, refuses paths and links that lead out of the mounts, and does not send files that are not Compose files, such as `.env`.
+- **Keep port 8010 on your LAN**, like port 2375. The token crosses the network unencrypted unless you put the agent behind HTTPS.
+- **File permissions:** the agent runs as user id 1000. If only root may read your Compose files, add `user: "0:0"` to the service.
+- **Other paths:** Docker Desktop on Windows reports paths like `C:\Users\you\app\compose.yaml`. Mount the folder and name it in the agent's `LABDEX_AGENT_PATH_MAP`: `'{"C:/Users/you": "/hostfs/home"}'`.
+- If the agent does not answer, the scan reports the source as failed and keeps what it knew, so the files do not look removed.
 
 ### Image updates
 
@@ -279,6 +314,25 @@ proxmox-backup-manager acl update /datastore DatastoreAudit --auth-id 'labdex@pb
 - **Security hints** name guests without a backup, with a newest backup older than eight days, or whose newest backup failed verification. If part of the backups cannot be read, Labdex does not claim that one is missing.
 - Backups are matched by VMID. If two Proxmox clusters in Labdex use the same VMID, the backup's comment has to be the guest name, which is what Proxmox writes there by default. If the server also holds backups of a cluster Labdex does not read, compare the comment before you restore.
 - A new backup every night is not reported as a change.
+
+### Uptime Kuma
+
+Shows which services are monitored: the page of a domain, container, service or host names the monitors that watch it and their status, and the security hints list domains nobody monitors.
+
+```yaml
+- name: kuma
+  type: uptime_kuma
+  options:
+    url: http://10.0.10.21:3001
+    api_key: "..."                  # Settings > API Keys
+```
+
+The API key opens nothing but Uptime Kuma's metrics, and Labdex reads nothing else. Note that Uptime Kuma permanently stops accepting your user name and password for the metrics once the first API key exists. If you already read them with Prometheus that way, switch it to a key too.
+
+- **Matching:** a URL is matched to the domain of that name. Any other address is matched like the target of a reverse proxy: container name, published port, service, then the machine. Local DNS names work if Labdex reads your DNS server. Monitors of something outside your homelab, and push, group or database monitors, have no address to match; groups are left out.
+- **Hint "No monitor":** for active domains without a monitor of their own or of the container or service behind them. Paused monitors are not in the metrics, so they count as missing.
+- **Status:** as of the last scan. A service that goes down is not reported as a change; that is what Uptime Kuma is for.
+- Monitors are entries of their own but not drawn in the topology. Devices you added by hand are not matched.
 
 ### DNS and DHCP (AdGuard Home, Pi-hole)
 
@@ -405,6 +459,50 @@ notify:
 ### Rack layout for Rackula
 
 "Rack layout for Rackula" on the inventory page (or `GET /api/export/rackula.zip?height=42`) downloads `homelab.Rackula.zip`, which [Rackula](https://github.com/RackulaLives/Rackula) opens as a layout. It contains your physical machines: Proxmox nodes, and Linux or Docker hosts that do not run on a VM, an LXC or another known host (a host with the same name as a Proxmox node counts as that node). Labdex does not know where they sit or how tall they are, so each one is a 1U server stacked from the top of a 19" rack, with what Labdex knows about it in its notes (CPUs and RAM for Proxmox nodes and Linux hosts, plus OS, kernel and address for Linux hosts). Move and resize them in Rackula. Placement ids stay the same between exports. The rack is 42U unless you set your own height in `config.yaml` (`rack: {height: 12}`) or pass `?height=`.
+
+### Ansible inventory
+
+"Ansible inventory" on the inventory page (or `GET /api/export/ansible.yaml`) downloads your Proxmox nodes, VMs, LXCs and hosts as an inventory. A VM that Labdex also reads over SSH or as a Docker host is one host in it.
+
+| Group | Hosts |
+|---|---|
+| `proxmox_nodes`, `vms`, `lxcs`, `docker_hosts`, `linux_hosts` | By kind; a VM with Docker is in `vms` and `docker_hosts` |
+| `node_<name>` | The VMs and LXCs on a Proxmox node |
+| `compose_<project>` | The machines a Compose project runs on |
+| `not_running` | VMs, LXCs and nodes that were off during the last scan |
+
+For example, update the packages of every running Debian or Ubuntu LXC. The [API token](#api-tokens) is only needed if Labdex has a login:
+
+```bash
+curl -fsS -H "Authorization: Bearer $TOKEN" -o labdex.yaml https://labdex.home.lan/api/export/ansible.yaml
+ansible 'lxcs:!not_running' -i labdex.yaml -u root -m ansible.builtin.apt -a 'update_cache=true upgrade=dist'
+```
+
+- `ansible_host` is the address Labdex uses itself to reach the host, else its first IPv4 address. Labdex does not export users, keys or passwords; set them in `group_vars/` and `host_vars/` next to the file, which stay when you download it again.
+- Machines with the same name get their VMID or kind added, and their source if that is not enough, such as `web-101` and `web-102`. In group names, everything but letters and digits becomes `_`: the project `my-photos` is `compose_my_photos`.
+
+### NetBox import
+
+"NetBox import" on the inventory page (or `GET /api/export/netbox.zip`) downloads a ZIP with CSV files for the import of [NetBox](https://github.com/netbox-community/netbox) and a `README.txt` that lists them in order. Labdex never connects to NetBox: you import the files yourself, one after the other.
+
+| In Labdex | In NetBox |
+|---|---|
+| Proxmox nodes, other physical hosts, devices entered by hand | Devices with their role; nodes with their bridges, bonds and VLANs |
+| VMs and LXCs | Virtual machines with CPUs, memory and disk, in one cluster per Proxmox source |
+| IP addresses | IP addresses on an interface; the main one is the primary address |
+| Published container ports and listening ports | Services; ports that only listen on the machine itself are left out |
+
+For example, for the virtual machines: open **Virtualization > Virtual Machines**, choose **Import**, then **Upload File**, and pick `09-virtual-machines.csv`. A row looks like this:
+
+```csv
+name,status,cluster,device,role,vcpus,memory,disk,description
+docker-01,active,proxmox,pve1,Virtual machine,4,8192,65536,"VMID 101, from Labdex"
+```
+
+- Tested with NetBox 4.7. Other versions can want other columns, above all for services.
+- The import is meant for a first fill. NetBox refuses a file with an object that exists already, so remove those rows when you import again.
+- No scan can tell the manufacturer, the model or the site: everything is `Generic` in the site `Homelab` until you change it in NetBox.
+- A device entered by hand that [runs on](#devices-without-an-api) a VM, LXC or host is the same machine as that one, so it gets no row of its own.
 
 
 ## Login

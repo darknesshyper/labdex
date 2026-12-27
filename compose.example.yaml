@@ -1,5 +1,6 @@
 # Labdex plus a read-only Docker socket proxy for the local host.
-# For other Docker hosts, run only the socket-proxy service there and add it to config.yaml.
+# For other Docker hosts, run only the socket-proxy service there and add it to config.yaml
+# (with the Labdex agent if you want to see their Compose files, see "Compose files" in the README).
 services:
   labdex:
     image: ghcr.io/darknesshyper/labdex:0.3      # bug fixes of 0.3.x; :latest = newest release, :main = main branch

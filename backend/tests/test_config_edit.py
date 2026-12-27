@@ -101,6 +101,23 @@ def test_changed_host_or_url_needs_the_secret_again(client, cfg):
     assert settings.load_sources()[0].options["token_value"] == "typed-again"
 
 
+def test_changed_agent_url_needs_the_agent_token_again(client, cfg):
+    body = {
+        "version": _get(client)["version"],
+        "name": "docker-02",
+        "type": "docker",
+        "options": {"url": "tcp://10.0.10.22:2375", "agent_url": "http://10.0.10.22:8010"},
+        "secrets": {"agent_token": "made-up"},
+    }
+    r = client.put("/api/config/sources/_new", json=body)
+    assert r.status_code == 200, r.text
+    body = {**body, "version": r.json()["version"], "secrets": {}}
+    body["options"] = {**body["options"], "agent_url": "http://203.0.113.9:8010"}
+    r = client.put("/api/config/sources/docker-02", json=body)
+    assert r.status_code == 422
+    assert "agent_token: enter it again or remove it, agent_url changed" in r.json()["detail"]
+
+
 def test_add_rename_delete_and_secret_change(client, cfg):
     v = _get(client)["version"]
     new = {

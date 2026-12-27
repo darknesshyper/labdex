@@ -2069,6 +2069,17 @@
           "entity": {
             "$ref": "#/components/schemas/Ref"
           },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
           "type": {
             "title": "Type",
             "type": "string"
@@ -4213,6 +4224,21 @@
         "summary": "Download Export"
       }
     },
+    "/api/export/ansible.yaml": {
+      "get": {
+        "description": "Nodes, VMs, LXCs and hosts as an Ansible inventory (issue #78).",
+        "operationId": "download_ansible_api_export_ansible_yaml_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/yaml": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Ansible"
+      }
+    },
     "/api/export/handbook.html": {
       "get": {
         "description": "Every rebuild runbook in one self-contained HTML file for offline use (issue #97).",
@@ -4241,6 +4267,21 @@
           }
         },
         "summary": "Download Inventory Csv"
+      }
+    },
+    "/api/export/netbox.zip": {
+      "get": {
+        "description": "Devices, VMs, addresses and services as CSV files to import in NetBox (issue #78).",
+        "operationId": "download_netbox_api_export_netbox_zip_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Netbox"
       }
     },
     "/api/export/rackula.zip": {

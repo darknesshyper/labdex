@@ -8,6 +8,9 @@ APP = Path(__file__).parents[1] / "app"
 FORBIDDEN = {
     "app.masking": ["app"],
     "app.kinds": ["app"],
+    # Also part of the agent on other Docker hosts, which needs neither config nor collectors.
+    "app.compose_files": ["app.config", "app.collectors", "app.core", "app.api"],
+    "app.agent": ["app.config", "app.collectors", "app.core", "app.api"],
     "app.collectors": ["app.core", "app.api"],
     "app.core.analysis": ["app.core.scan", "app.core.output", "app.core.pipeline", "app.api"],
     "app.core.scan": ["app.core.output", "app.core.pipeline", "app.api"],

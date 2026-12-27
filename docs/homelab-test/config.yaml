@@ -29,6 +29,8 @@ sources:
     options:
       url: tcp://CHANGE_ME:2375
       address: CHANGE_ME
+      # agent_url: http://CHANGE_ME:8010    # labdex-agent in socket-proxy.compose.yaml
+      # agent_token: CHANGE_ME              # shows the Compose files of that host
 
   # Linux host over SSH: systemd services, ports, packages. Copy for each host.
   - name: host-01
@@ -67,6 +69,12 @@ sources:
     options:
       url: http://CHANGE_ME        # Pi-hole v6
       password: CHANGE_ME          # app password
+
+  - name: kuma
+    type: uptime_kuma
+    options:
+      url: http://CHANGE_ME:3001
+      api_key: CHANGE_ME           # Settings > API Keys
 
 # Optional: write Markdown docs after every scan into data/docs.
 # export:

@@ -1,8 +1,8 @@
 from pathlib import Path
 
 from app.collectors.base import CollectedEntity
-from app.collectors.compose_files import map_path, mask_compose, read_compose_file
 from app.collectors.docker import compose_projects
+from app.compose_files import map_path, mask_compose, read_compose_file
 from app.masking import MASK
 
 COMPOSE = """
@@ -80,7 +80,7 @@ def test_compose_projects_one_entity_per_project(tmp_path):
         )
 
     containers = [container("a", "wp"), container("b", "wp"), container("c", None)]
-    projects, rels = compose_projects(containers, {})
+    projects, rels = compose_projects(containers, lambda path: read_compose_file(path, {}))
     assert [p.name for p in projects] == ["wp"]
     assert projects[0].attributes["files"][0]["error"] == "no_path_map"
     assert [(r.from_key[1], r.to_key, r.type) for r in rels] == [

@@ -36,7 +36,7 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "device"
 
 
-def _notes(kind: str, attrs: dict[str, Any]) -> str:
+def notes(kind: str, attrs: dict[str, Any]) -> str:
     parts = []
     if attrs.get("cpus") or attrs.get("cores"):
         parts.append(f"{attrs.get('cpus') or attrs.get('cores')} CPUs")
@@ -113,7 +113,7 @@ def build_layout(hosts: list[tuple[Entity, dict[str, Any]]], height: int = 42) -
                 "position": (height - i) * UNITS_PER_U,
                 "face": "front",
                 "name": entity.name[:100],
-                "notes": _notes(entity.kind, attrs),
+                "notes": notes(entity.kind, attrs),
             }
         )
     return {

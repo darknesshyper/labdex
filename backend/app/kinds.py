@@ -25,6 +25,7 @@ class Kind(StrEnum):
     DHCP_LEASE = "dhcp_lease"
     BACKUP_STORE = "backup_store"  # datastore of a Proxmox Backup Server
     DNS_SERVER = "dns_server"  # AdGuard Home or Pi-hole itself, one per source
+    MONITOR = "monitor"  # one monitor of Uptime Kuma
     DEVICE = "device"  # entered by hand: router, switch, UPS, ... (app/core/analysis/devices.py)
 
 
@@ -36,6 +37,7 @@ class Rel(StrEnum):
     RESOLVES_TO = "resolves_to"
     MOUNTS = "mounts"
     BACKS_UP = "backs_up"
+    MONITORS = "monitors"
     CONNECTED_TO = "connected_to"  # gets its network or power from: node -> switch, node -> UPS
 
 

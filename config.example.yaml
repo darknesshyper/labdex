@@ -23,6 +23,8 @@ sources:
       address: 10.0.10.21         # lets Labdex link this host to its Proxmox VM
       path_map:                   # optional: host folder -> where it is mounted in Labdex
         /srv: /hostfs/srv         # see "Compose files" in the README
+      # agent_url: http://10.0.10.21:8010   # another host: instead of path_map, ask the agent there
+      # agent_token: "..."                  # its LABDEX_AGENT_TOKEN
       # check_updates: true       # look for newer images; asks their registries on the internet
   - name: nas01
     type: linux
@@ -62,6 +64,11 @@ sources:
   #   options:
   #     url: http://10.0.10.3       # Pi-hole v6
   #     password: "..."             # app password
+  # - name: kuma
+  #   type: uptime_kuma
+  #   options:
+  #     url: http://10.0.10.21:3001
+  #     api_key: "..."              # Settings > API Keys
 
 # Optional: write the documentation as Markdown after every scan.
 # export:

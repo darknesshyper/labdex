@@ -14,3 +14,20 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
+
+  # Optional: sends the Compose files of this host to Labdex, with secrets masked.
+  # Then set agent_url (http://<ip>:8010) and agent_token on the docker source.
+  # labdex-agent:
+  #   image: ghcr.io/darknesshyper/labdex:latest
+  #   command: uvicorn app.agent:serve --factory --host 0.0.0.0 --port 8000
+  #   ports:
+  #     - "8010:8000"
+  #   environment:
+  #     LABDEX_AGENT_TOKEN: CHANGE_ME    # openssl rand -hex 32
+  #   volumes:
+  #     - /srv:/hostfs/srv:ro            # folders with your Compose projects, nothing else
+  #   # user: "0:0"                      # if only root may read the files
+  #   read_only: true
+  #   cap_drop: [ALL]
+  #   security_opt: ["no-new-privileges:true"]
+  #   restart: unless-stopped

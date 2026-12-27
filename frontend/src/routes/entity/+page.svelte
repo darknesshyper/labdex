@@ -307,7 +307,9 @@
 							<dd>
 								<a href="/entity/?id={r.entity.id}" class="hover:underline">{r.entity.name}</a>
 								<span class="text-xs text-subtle"
-									>{kindLabel(r.entity.kind)}</span
+									>{r.status
+										? formatValue('monitor_status', r.status)
+										: kindLabel(r.entity.kind)}</span
 								>
 							</dd>
 						{/each}

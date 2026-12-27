@@ -260,3 +260,29 @@ def test_inventory_csv_endpoint(client):
     rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert rows[0] == ["name", "kind", "source", "status", "ip_addresses"]
     assert len(rows) > 1
+
+
+def test_git_publish_commits_removals_after_a_failed_commit(tmp_path):
+    import pytest
+
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    _git("config", "user.email", "me@example.com", cwd=tmp_path)
+    _git("config", "user.name", "Me", cwd=tmp_path)
+    docs = tmp_path / "docs"
+    touched = write_export({"README.md": "v1", "host/old.md": "x"}, docs)
+    assert git_publish(docs, touched, "Update docs", push=False) == "committed"
+
+    hook = tmp_path / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    touched = write_export({"README.md": "v2"}, docs)
+    with pytest.raises(RuntimeError, match="git commit failed"):
+        git_publish(docs, touched, "Update docs", push=False)
+    hook.unlink()
+
+    # The next export no longer knows about the page, but must still commit its removal.
+    touched = write_export({"README.md": "v2"}, docs)
+    assert git_publish(docs, touched, "Update docs", push=False) == "committed"
+    tracked = _git("ls-tree", "-r", "--name-only", "HEAD", cwd=tmp_path).split()
+    assert sorted(tracked) == ["docs/.labdex-export", "docs/README.md"]
+    assert _git("status", "--porcelain", cwd=tmp_path) == ""

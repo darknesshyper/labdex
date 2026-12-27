@@ -457,6 +457,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/ansible.yaml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Ansible
+         * @description Nodes, VMs, LXCs and hosts as an Ansible inventory (issue #78).
+         */
+        get: operations["download_ansible_api_export_ansible_yaml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/handbook.html": {
         parameters: {
             query?: never;
@@ -489,6 +509,26 @@ export interface paths {
          * @description The latest scan as CSV, one row per entry, for a spreadsheet (issue #182).
          */
         get: operations["download_inventory_csv_api_export_inventory_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/netbox.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Netbox
+         * @description Devices, VMs, addresses and services as CSV files to import in NetBox (issue #78).
+         */
+        get: operations["download_netbox_api_export_netbox_zip_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1620,6 +1660,8 @@ export interface components {
              */
             direction: "in" | "out";
             entity: components["schemas"]["Ref"];
+            /** Status */
+            status?: string | null;
             /** Type */
             type: string;
         };
@@ -2853,6 +2895,26 @@ export interface operations {
             };
         };
     };
+    download_ansible_api_export_ansible_yaml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/yaml": unknown;
+                };
+            };
+        };
+    };
     download_handbook_api_export_handbook_html_get: {
         parameters: {
             query?: never;
@@ -2889,6 +2951,26 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+        };
+    };
+    download_netbox_api_export_netbox_zip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
                 };
             };
         };

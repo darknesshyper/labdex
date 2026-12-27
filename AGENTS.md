@@ -29,7 +29,8 @@ backend/                 Python 3.13, FastAPI, SQLModel, Alembic, managed with u
   app/api/routes.py      REST API under /api
   app/auth.py            login: none, password or proxy header
   app/collectors/        collectors grouped by family (proxy.py, dns.py, ...), registered in __init__.py
-  app/masking.py         masks secrets; app/kinds.py names entity kinds and relations
+  app/masking.py         masks secrets; kinds.py names entity kinds and relations
+  app/compose_files.py   reads Compose files, for the collector and app/agent.py on other hosts
   app/core/              what works on several of these packages: pipeline, schedule, config editor, backup, ...
     scan/                one scan: read the sources, match and store what they found
     analysis/            what the stored scans mean: inventory, diff, network, security, runbooks, ...
@@ -64,6 +65,7 @@ Frontend (from `frontend/`):
 npm ci
 npm run dev          # UI on :5173, proxies /api to :8000
 npm run check        # svelte-check / TypeScript
+npm test             # Vitest: unit tests next to the code, src/**/*.test.ts
 npm run i18n:check   # en.json and de.json have the same keys
 npm run api:check    # api-schema.d.ts matches openapi.json (a backend test checks openapi.json)
 npm run build
@@ -104,7 +106,6 @@ touched before you push. For a single failing test, run only that test while you
   (see `ConfigError` in `config.py` and the sources page), never as a stack trace.
 - **Settings** come from environment variables with the prefix `LABDEX_` (pydantic
   settings in `config.py`). A new setting gets a sensible default and a line in the README.
-
 - **Imports go one way:** collectors do not import from `app/core/`, `analysis/` does not
   import from `scan/` or `output/`, and those two do not import each other.
   `tests/test_layers.py` checks it.
