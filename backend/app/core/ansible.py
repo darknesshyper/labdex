@@ -61,7 +61,8 @@ def host_address(machine: Machine) -> str | None:
     # On a node, the interface with the gateway is the one other networks reach.
     interfaces = sorted(interfaces, key=lambda i: not i.get("gateway"))
     ips = [a.split("/")[0] for i in interfaces for a in i.get("addresses") or []]
-    ips += machine.attrs.get("ips") or []
+    for attrs in [machine.attrs, *(attrs for _, attrs in machine.layers)]:
+        ips += attrs.get("ips") or []
     found = [a for ip in ips if (a := _address(ip))]
     return next((a for a in found if ":" not in a), found[0] if found else None)
 

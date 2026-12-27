@@ -75,6 +75,16 @@ def test_docker_host_on_a_device_entered_by_hand_is_a_host(session):
     assert groups(data) == {"docker_hosts": ["NAS"]}
 
 
+def test_address_entered_by_hand_counts_when_the_vm_has_none(session):
+    lab = Homelab(session)
+    vm = lab.add("vm", "truenas")
+    nas = save_device(session, None, "NAS", "nas", ips=["10.0.0.5"], links=[])
+    add_relation(session, nas.entity_id, vm.id, Rel.RUNS_ON)
+    session.flush()
+    hosts = build_inventory(lab.inventory())["all"]["hosts"]
+    assert hosts == {"truenas": {"ansible_host": "10.0.0.5"}}
+
+
 def test_same_names_stay_apart_whatever_the_order(session):
     lab = Homelab(session)
     lab.add("vm", "web", external_id="101")
