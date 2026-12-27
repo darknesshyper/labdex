@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from app.agent import AgentSettings, create_app
 from app.collectors.docker import AgentFiles, DockerCollector
 from app.config import ConfigError, Settings, SourceConfig
-from app.core.masking import MASK
-from app.core.sources import hint_for
+from app.core.scan.sources import hint_for
+from app.masking import MASK
 
 TOKEN = "made-up-agent-token-for-the-tests-1234"
 COMPOSE = """

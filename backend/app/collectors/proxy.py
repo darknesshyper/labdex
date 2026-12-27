@@ -2,7 +2,7 @@
 
 Each collector turns the proxy's configuration into one `domain` entity per hostname. The
 upstreams stay as URLs here; the matcher later links them to the container, service or guest
-that actually answers (see app.core.upstreams).
+that actually answers (see app.core.scan.upstreams).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from app.collectors.base import CollectedEntity, CollectResult
 from app.collectors.certificates import add_certificates
 from app.collectors.options import SourceOptions, UrlAuthOptions, opt, parse, secret
 from app.config import SourceConfig
-from app.core.masking import MASK
+from app.masking import MASK
 
 
 def _mask_userinfo(url: str) -> str:

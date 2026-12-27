@@ -15,7 +15,7 @@ Three rules are never negotiable:
 
 1. **Read-only.** Labdex never changes anything in the homelab. A collector only reads.
 2. **No secrets stored.** Anything that could hold a secret is masked before it reaches
-   the database or an export (`backend/app/core/masking.py`). Touching masking means a test.
+   the database or an export (`backend/app/masking.py`). Touching masking means a test.
 3. **English** for code, comments, commits, issues, pull requests and docs. The UI is
    translated, with English as the source and the fallback.
 
@@ -29,7 +29,12 @@ backend/                 Python 3.13, FastAPI, SQLModel, Alembic, managed with u
   app/api/routes.py      REST API under /api
   app/auth.py            login: none, password or proxy header
   app/collectors/        collectors grouped by family (proxy.py, dns.py, ...), registered in __init__.py
-  app/core/              scan, diff, masking, runbooks, export, handbook, network, ...
+  app/masking.py         masks secrets; kinds.py names entity kinds and relations
+  app/compose_files.py   reads Compose files, for the collector and app/agent.py on other hosts
+  app/core/              what works on several of these packages: pipeline, schedule, config editor, backup, ...
+    scan/                one scan: read the sources, match and store what they found
+    analysis/            what the stored scans mean: inventory, diff, network, security, runbooks, ...
+    output/              what leaves Labdex: Markdown export, handbook, notifications, ...
   migrations/versions/   Alembic migrations
   tests/                 pytest, no network
 frontend/                SvelteKit (static adapter), Svelte 5, Tailwind 4, TypeScript
@@ -101,6 +106,11 @@ touched before you push. For a single failing test, run only that test while you
   (see `ConfigError` in `config.py` and the sources page), never as a stack trace.
 - **Settings** come from environment variables with the prefix `LABDEX_` (pydantic
   settings in `config.py`). A new setting gets a sensible default and a line in the README.
+- **Imports go one way:** collectors do not import from `app/core/`, `analysis/` does not
+  import from `scan/` or `output/`, and those two do not import each other.
+  `tests/test_layers.py` checks it.
+- **Runbooks:** `core/analysis/runbook.py` builds them. A new section also goes into
+  `core/output/runbook_blocks.py` (Markdown export and handbook) and the runbook page of the UI.
 
 ### Adding a data source
 

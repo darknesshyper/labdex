@@ -2,8 +2,8 @@
 
 from sqlmodel import select
 
-from app.core.export import build_export
-from app.core.tags import parse_tags
+from app.core.analysis.tags import parse_tags
+from app.core.output.export import build_export
 from app.models import EntityTag
 
 

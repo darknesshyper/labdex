@@ -21,7 +21,7 @@ from app.auth import AuthMiddleware, startup_warnings
 from app.auth import router as auth_router
 from app.config import ConfigError, settings
 from app.core.pipeline import ScanRunning, run_pipeline
-from app.core.scan import drop_interrupted_scans
+from app.core.scan.run import drop_interrupted_scans
 from app.core.schedule import Schedule
 from app.db import DataDirError, get_engine, init_db
 from app.tokens import check_env_token

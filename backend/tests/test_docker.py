@@ -3,7 +3,7 @@ from app.collectors.docker import (
     container_entity,
     parse_depends_on,
 )
-from app.core.masking import MASK
+from app.masking import MASK
 
 IMAGE = {
     "RepoDigests": ["mariadb@sha256:abc"],

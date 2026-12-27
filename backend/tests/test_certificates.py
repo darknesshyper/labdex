@@ -14,7 +14,7 @@ from app.collectors import certificates
 from app.collectors.certificates import add_certificates, describe
 from app.collectors.proxy import TraefikCollector, npm_domains
 from app.config import SourceConfig
-from app.core.security import domain_findings
+from app.core.analysis.security import domain_findings
 
 EXPIRES = datetime(2027, 3, 1, 10, 0, tzinfo=UTC)
 

@@ -36,8 +36,8 @@ from sqlmodel import SQLModel
 
 from app.config import ConfigError, Settings
 from app.core.config_edit import SCHEMA, is_env_ref, is_secret
-from app.core.masking import MASK, is_secret_name, mask_text
 from app.db import alembic_config, get_engine, migrate
+from app.masking import MASK, is_secret_name, mask_text
 from app.version import VERSION
 
 log = logging.getLogger("labdex.backup")

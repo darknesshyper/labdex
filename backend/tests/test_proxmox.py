@@ -8,7 +8,7 @@ from app.collectors.proxmox import (
     ips_from_lxc_interfaces,
 )
 from app.config import SourceConfig
-from app.core.matcher import match
+from app.core.scan.matcher import match
 
 AGENT = {
     "result": [

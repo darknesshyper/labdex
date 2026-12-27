@@ -18,7 +18,7 @@ from pydantic import Field
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig, settings
-from app.core.masking import MASK, is_secret_name, mask_text
+from app.masking import MASK, is_secret_name, mask_text
 
 Runner = Callable[[str], str]
 

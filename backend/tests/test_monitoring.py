@@ -11,12 +11,12 @@ from app.collectors.monitoring import (
     parse_samples,
 )
 from app.config import SourceConfig
-from app.core.diff import attributes_hash, diff_attributes
-from app.core.masking import MASK
-from app.core.matcher import match
+from app.core.analysis.diff import attributes_hash, diff_attributes
+from app.core.analysis.security import security_findings
 from app.core.pipeline import run_pipeline
-from app.core.security import security_findings
-from app.core.sources import hint_for
+from app.core.scan.matcher import match
+from app.core.scan.sources import hint_for
+from app.masking import MASK
 
 # As version 2 writes it: with ids and with tags as extra labels. Fields a monitor does not use
 # read "null", and "https://" is the empty form field.

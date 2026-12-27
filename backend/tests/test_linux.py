@@ -20,8 +20,8 @@ from app.collectors.linux import (
     ssh_runner,
 )
 from app.config import SourceConfig
-from app.core.masking import MASK
-from app.core.matcher import match
+from app.core.scan.matcher import match
+from app.masking import MASK
 
 FACTS = """nas01
 @@LABDEX@@

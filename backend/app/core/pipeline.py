@@ -14,11 +14,11 @@ from contextlib import contextmanager
 from sqlmodel import Session
 
 from app.config import SourceConfig, settings
-from app.core.export import export_after_scan
-from app.core.notify import notify_after_scan
-from app.core.retention import prune_scans
-from app.core.scan import run_scan
-from app.core.updates import check_after_scan
+from app.core.output.export import export_after_scan
+from app.core.output.notify import notify_after_scan
+from app.core.scan.retention import prune_scans
+from app.core.scan.run import run_scan
+from app.core.scan.updates import check_after_scan
 from app.models import Scan
 
 _lock = threading.Lock()

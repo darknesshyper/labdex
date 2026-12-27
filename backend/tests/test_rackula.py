@@ -3,7 +3,7 @@ import zipfile
 
 import yaml
 
-from app.core.rackula import build_layout, distinct_hosts
+from app.core.output.rackula import build_layout, distinct_hosts
 from app.models import Entity
 
 

@@ -11,7 +11,7 @@ from typing import Any, ClassVar
 from app.collectors.base import CollectedEntity, CollectResult
 from app.collectors.options import SourceOptions, opt, parse, secret
 from app.config import SourceConfig
-from app.core.masking import mask_text
+from app.masking import mask_text
 
 log = logging.getLogger(__name__)
 

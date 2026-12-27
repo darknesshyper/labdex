@@ -1,10 +1,10 @@
 """Storage and network of a Proxmox node (#89)."""
 
 from app.collectors.proxmox import ProxmoxCollector
+from app.collectors.proxmox_node import interface_rows, storage_rows
 from app.config import SourceConfig
-from app.core.diff import attributes_hash, diff_attributes
-from app.core.guest import guest_tables
-from app.core.node import guest_needs, interface_rows, keep_needs, storage_rows
+from app.core.analysis.diff import attributes_hash, diff_attributes
+from app.core.analysis.guest import guest_needs, guest_tables, keep_needs
 from tests.test_proxmox import _Endpoint
 
 GB = 2**30

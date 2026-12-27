@@ -4,9 +4,9 @@ import zipfile
 
 from homelab import Homelab
 
-from app.core.devices import add_relation, save_device
-from app.core.kinds import Rel
-from app.core.netbox import build_tables, netbox_zip
+from app.core.analysis.devices import add_relation, save_device
+from app.core.output.netbox import build_tables, netbox_zip
+from app.kinds import Rel
 
 
 def small_lab(session):

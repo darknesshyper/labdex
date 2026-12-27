@@ -16,7 +16,7 @@ from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
 from app.collectors.options import SourceOptions, opt, optional_secret, parse
 from app.config import SourceConfig
-from app.core.masking import mask_text, mask_url
+from app.masking import mask_text, mask_url
 
 STATUS = {0: "down", 1: "up", 2: "pending", 3: "maintenance"}
 # Which field of the form a monitor type uses. The others can hold a leftover from before the

@@ -7,8 +7,8 @@ from app.collectors.proxy import (
     split_upstream,
     traefik_domains,
 )
-from app.core.matcher import match
-from app.core.upstreams import _published_ports, _service_ports
+from app.core.scan.matcher import match
+from app.core.scan.upstreams import _published_ports, _service_ports
 
 
 def _by_host(result):

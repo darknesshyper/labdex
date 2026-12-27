@@ -19,7 +19,7 @@ import yaml
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.compose import OutsideMount, map_path, read_compose_file
+from app.compose_files import OutsideMount, map_path, read_compose_file
 
 MIN_TOKEN_LENGTH = 32
 # What Compose allows at the top of a file, besides extensions (`x-...`).

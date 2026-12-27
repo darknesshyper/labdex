@@ -1,6 +1,6 @@
 from app.collectors.base import CollectedEntity
 from app.collectors.dns import adguard_result, pihole_result
-from app.core.names import resolve_names
+from app.core.scan.names import resolve_names
 
 
 def by_name(result):
@@ -227,8 +227,8 @@ def test_missing_parts_do_not_lose_the_records(monkeypatch):
 
 
 def test_list_updates_are_no_change_but_new_rules_are():
-    from app.core.diff import attributes_hash, diff_attributes
-    from app.core.dns_server import adguard_filters
+    from app.collectors.dns_settings import adguard_filters
+    from app.core.analysis.diff import attributes_hash, diff_attributes
 
     old = {"filters": adguard_filters(STATUS)}
     updated = [{**STATUS["filters"][0], "rules_count": 120, "last_updated": "2026-12-02T04:00:00Z"}]
@@ -243,7 +243,7 @@ def test_list_updates_are_no_change_but_new_rules_are():
 
 
 def test_very_long_rules_are_cut_with_a_note():
-    from app.core.dns_server import MAX_RULES, rules_text
+    from app.collectors.dns_settings import MAX_RULES, rules_text
 
     rules = [f"||host-{i}.example.org^" for i in range(20_000)]
     text = rules_text(rules)
@@ -257,7 +257,7 @@ def test_very_long_rules_are_cut_with_a_note():
 
 
 def test_pihole_lists_domains_and_groups():
-    from app.core.dns_server import pihole_filters, pihole_settings
+    from app.collectors.dns_settings import pihole_filters, pihole_settings
 
     filters = pihole_filters(
         [
@@ -325,8 +325,8 @@ def test_server_runs_on_the_machine_behind_its_address():
 
 def test_runbook_and_export_tell_what_to_enter_again(session):
     from app.config import SourceConfig
-    from app.core.export import build_export
-    from app.core.scan import run_scan
+    from app.core.output.export import build_export
+    from app.core.scan.run import run_scan
 
     run_scan(session, [SourceConfig(name="demo", type="demo", options={})])
     files = build_export(session)
@@ -339,7 +339,8 @@ def test_runbook_and_export_tell_what_to_enter_again(session):
 
 
 def test_restore_plan_names_the_filter_switch_and_keeps_unreadable_parts():
-    from app.core.dns_server import adguard_filters, keep_plan, restore_plan, unreadable_note
+    from app.collectors.dns_settings import adguard_filters
+    from app.core.analysis.dns_server import keep_plan, restore_plan, unreadable_note
 
     off = {"filters": adguard_filters({**STATUS, "enabled": False}), "dns_settings": {"a": 1}}
     earlier = restore_plan(off)
@@ -360,7 +361,7 @@ def test_restore_plan_names_the_filter_switch_and_keeps_unreadable_parts():
 def test_masking_a_long_rule_takes_no_time():
     from time import perf_counter
 
-    from app.core.dns_server import rules_text
+    from app.collectors.dns_settings import rules_text
 
     start = perf_counter()
     assert rules_text(["a" * 100_000, "token=hunter2"]) == "a" * 100_000 + "\ntoken=********"
@@ -368,7 +369,7 @@ def test_masking_a_long_rule_takes_no_time():
 
 
 def test_secrets_in_names_of_clients_and_groups_are_masked():
-    from app.core.dns_server import adguard_clients, pihole_filters
+    from app.collectors.dns_settings import adguard_clients, pihole_filters
 
     secret = "kids https://user:hunter2@example.com"
     clients = adguard_clients({"clients": [{"name": secret}, {"name": "Living room TV"}]})

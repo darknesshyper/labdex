@@ -3,8 +3,8 @@
 from sqlmodel import Session, select
 
 from app import db
-from app.core.export import build_export, handbook_file
-from app.core.scan import run_scan
+from app.core.output.export import build_export, handbook_file
+from app.core.scan.run import run_scan
 from app.models import Entity, Note, Setting
 from tests.test_runbook_keep import _broken, _source
 

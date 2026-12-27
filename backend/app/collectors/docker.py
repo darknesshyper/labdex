@@ -13,9 +13,9 @@ from pydantic import model_validator
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
 from app.collectors.http import TIMEOUT
 from app.collectors.options import SourceOptions, opt, optional_secret, parse
+from app.compose_files import mask_compose, read_compose_file
 from app.config import HttpAddress, SourceConfig
-from app.core.compose import mask_compose, read_compose_file
-from app.core.masking import mask_argv, mask_env
+from app.masking import mask_argv, mask_env
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ class DockerOptions(SourceOptions):
     path_map: dict[str, str] | None = None
     agent_url: HttpAddress | None = opt(None, placeholder="http://10.0.10.21:8010")
     agent_token: str | None = optional_secret()
-    # Look for newer versions of the images in their registries (app/core/updates.py).
+    # Look for newer versions of the images in their registries (app/core/scan/updates.py).
     check_updates: bool = False
 
     @model_validator(mode="after")

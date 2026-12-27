@@ -9,8 +9,8 @@ import yaml
 
 from app.collectors.docker import container_entity
 from app.collectors.linux import _exec_start, mask_unit_line, parse_cat
-from app.core.compose import OutsideMount, map_path, mask_compose, read_compose_file
-from app.core.masking import MASK, is_secret_name, mask_argv, mask_env, mask_text
+from app.compose_files import OutsideMount, map_path, mask_compose, read_compose_file
+from app.masking import MASK, is_secret_name, mask_argv, mask_env, mask_text
 
 FAKE_KEY = (
     "-----BEGIN OPENSSH PRIVATE KEY-----\n"

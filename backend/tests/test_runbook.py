@@ -34,8 +34,8 @@ def test_runbook_content(client):
 
 
 def test_start_order_follows_cross_project_dependencies(session):
-    from app.core.inventory import Inventory
-    from app.core.runbook import _start_order
+    from app.core.analysis.inventory import Inventory
+    from app.core.analysis.runbook import _start_order
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")
@@ -110,7 +110,7 @@ def test_runbook_in_export(client):
 
 
 def test_commands_are_quoted_and_secrets_masked():
-    from app.core.runbook import _masked_files, compose_command
+    from app.core.analysis.runbook import _masked_files, compose_command
 
     step = {
         "name": "my app",
@@ -126,7 +126,7 @@ def test_commands_are_quoted_and_secrets_masked():
 
 
 def test_paths_match_on_folder_boundaries():
-    from app.core.runbook import _is_data_path, _is_package_dir
+    from app.core.analysis.runbook import _is_data_path, _is_package_dir
 
     assert not _is_data_path("/sys") and not _is_data_path("/sys/fs/cgroup")
     assert _is_data_path("/sysdata") and _is_data_path("/device-data")
@@ -135,7 +135,7 @@ def test_paths_match_on_folder_boundaries():
 
 
 def test_docker_on_linux_on_vm_is_not_its_own_host(session):
-    from app.core.inventory import Inventory
+    from app.core.analysis.inventory import Inventory
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")
@@ -182,7 +182,7 @@ def test_docker_on_linux_on_vm_is_not_its_own_host(session):
 
 
 def test_quoted_secrets_are_masked():
-    from app.core.masking import MASK, mask_text
+    from app.masking import MASK, mask_text
 
     for text in ('--password="a b c"', "--password='a b c'", "--password=abc", 'TOKEN: "x"'):
         out = mask_text(text)
@@ -191,7 +191,7 @@ def test_quoted_secrets_are_masked():
 
 
 def test_secret_edge_cases_are_masked():
-    from app.core.masking import mask_text
+    from app.masking import mask_text
 
     assert "CANARY" not in mask_text("--password=/CANARY")
     assert "CANARY" not in mask_text(r'--password="ab\"CANARY" --port 80')
@@ -200,9 +200,9 @@ def test_secret_edge_cases_are_masked():
 
 
 def test_runbook_api_and_markdown_mask_command_line_secrets(session):
-    from app.core.export.render import _runbook_md
-    from app.core.inventory import Inventory
-    from app.core.runbook import build_runbook
+    from app.core.analysis.inventory import Inventory
+    from app.core.analysis.runbook import build_runbook
+    from app.core.output.export.render import _runbook_md
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")

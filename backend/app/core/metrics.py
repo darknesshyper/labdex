@@ -11,7 +11,7 @@ from pathlib import Path
 
 from sqlmodel import Session, func, select
 
-from app.core.inventory import latest_scan
+from app.core.analysis.inventory import latest_scan
 from app.core.pipeline import scan_running
 from app.models import Entity, EntitySnapshot, Scan, ScanSource
 from app.version import VERSION
