@@ -7,8 +7,8 @@ from sqlmodel import select
 
 from app.collectors.base import CollectedEntity, CollectResult
 from app.config import SourceConfig
-from app.core.compare import compare_scans
-from app.core.scan import run_scan
+from app.core.analysis.compare import compare_scans
+from app.core.scan.run import run_scan
 from app.models import Change, Entity, EntitySnapshot, Relation, Scan
 
 DEMO = [SourceConfig(name="demo", type="demo")]
@@ -256,7 +256,7 @@ def test_sources_are_read_at_the_same_time(session, monkeypatch):
                 raise ValueError("no answer")
             return CollectResult([CollectedEntity("node", "pve", "pve")])
 
-    monkeypatch.setattr("app.core.scan.get_collector", lambda _: Slow())
+    monkeypatch.setattr("app.core.scan.run.get_collector", lambda _: Slow())
     scan = run_scan(session, [SourceConfig(name=n, type="x") for n in ("broken", "pve")])
     assert scan.status == "partial"
     assert scan.errors == ["broken: no answer"]

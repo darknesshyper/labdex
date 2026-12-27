@@ -2,7 +2,7 @@
 
 from homelab import Homelab
 
-from app.core.runbook import build_runbook, stored_tasks, summary
+from app.core.analysis.runbook import build_runbook, stored_tasks, summary
 from app.models import RunbookTask
 
 

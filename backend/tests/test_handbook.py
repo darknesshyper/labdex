@@ -6,8 +6,8 @@ from html import unescape
 from sqlmodel import Session
 
 from app import db
-from app.core.export import build_export
-from app.core.runbook import export_runbooks
+from app.core.analysis.runbook import export_runbooks
+from app.core.output.export import build_export
 
 
 def test_handbook_has_every_runbook_and_no_external_assets(client):
@@ -52,7 +52,7 @@ def test_handbook_is_part_of_the_export(client):
 
 
 def test_handbook_download_matches_the_export(client):
-    from app.core.export import handbook_file
+    from app.core.output.export import handbook_file
 
     with Session(db.get_engine()) as session:
         expected = build_export(session)["handbook.html"]
@@ -80,8 +80,8 @@ def test_handbook_and_markdown_have_the_same_sections(client):
 
 
 def test_handbook_table_shows_columns_the_first_row_lacks():
-    from app.core.handbook import _table
-    from app.core.runbook_blocks import Table
+    from app.core.output.handbook import _table
+    from app.core.output.runbook_blocks import Table
 
     html = _table(Table([{"name": "a"}, {"name": "b", "address": "10.0.0.2"}]))
     assert "<th>address</th>" in html and "<td>10.0.0.2</td>" in html

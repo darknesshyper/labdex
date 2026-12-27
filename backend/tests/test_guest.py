@@ -1,12 +1,7 @@
 """Proxmox guest details and the recreate command for the runbook (#56 feedback)."""
 
-from app.core.guest import (
-    backup_jobs_for,
-    create_command,
-    disk_for_create,
-    guest_details,
-    has_active_backup,
-)
+from app.collectors.proxmox_guest import backup_jobs_for, guest_details
+from app.core.analysis.guest import create_command, disk_for_create, has_active_backup
 
 VM = {
     "name": "docker-01",
@@ -155,7 +150,7 @@ BANNER = """<div align='center'>
 
 
 def test_notes_drop_community_scripts_banner():
-    from app.core.guest import clean_notes
+    from app.collectors.proxmox_guest import clean_notes
 
     assert clean_notes(BANNER) is None
     assert (
@@ -164,7 +159,7 @@ def test_notes_drop_community_scripts_banner():
 
 
 def test_notes_strip_html_but_keep_text():
-    from app.core.guest import clean_notes
+    from app.collectors.proxmox_guest import clean_notes
 
     assert (
         clean_notes("<b>Backup</b> &amp; restore\n\n\n\nsee wiki") == "Backup & restore\n\nsee wiki"

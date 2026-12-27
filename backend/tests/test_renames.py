@@ -6,11 +6,11 @@ from sqlmodel import select
 from app.collectors import REGISTRY, CollectResult
 from app.collectors.base import CollectedEntity
 from app.config import SourceConfig
-from app.core.compare import compare_scans
-from app.core.devices import add_relation, save_device
-from app.core.inventory import Inventory
-from app.core.kinds import Rel
-from app.core.scan import run_scan
+from app.core.analysis.compare import compare_scans
+from app.core.analysis.devices import add_relation, save_device
+from app.core.analysis.inventory import Inventory
+from app.core.scan.run import run_scan
+from app.kinds import Rel
 from app.models import Change, Entity, Note, RunbookSnapshot, RunbookTask, ScanSource
 
 # What each fake address answers: a list of entries, or an error.

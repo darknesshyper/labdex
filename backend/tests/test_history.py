@@ -1,5 +1,5 @@
 from app.collectors.linux import mask_unit_line
-from app.core.diff import diff_attributes
+from app.core.analysis.diff import diff_attributes
 
 
 def test_diff_follows_items_by_key_and_lists_added_removed():

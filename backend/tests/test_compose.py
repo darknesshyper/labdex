@@ -2,8 +2,8 @@ from pathlib import Path
 
 from app.collectors.base import CollectedEntity
 from app.collectors.docker import compose_projects
-from app.core.compose import map_path, mask_compose, read_compose_file
-from app.core.masking import MASK
+from app.compose_files import map_path, mask_compose, read_compose_file
+from app.masking import MASK
 
 COMPOSE = """
 services:
@@ -90,7 +90,7 @@ def test_compose_projects_one_entity_per_project(tmp_path):
 
 
 def test_service_blocks_across_override_files():
-    from app.core.compose import service_blocks
+    from app.core.analysis.compose import service_blocks
 
     base = {
         "path": "/a/compose.yml",
@@ -109,3 +109,11 @@ def test_service_blocks_across_override_files():
     assert service_blocks([base], "nope") == {"blocks": [], "reason": "service_not_found"}
     missing = {"path": "/a/compose.yml", "content": None, "error": "not_mounted"}
     assert service_blocks([missing], "app") == {"blocks": [], "reason": "not_mounted"}
+
+
+def test_service_block_of_a_file_whose_services_are_not_a_mapping():
+    from app.core.analysis.compose import service_blocks
+
+    # Docker refuses such a file, but it can be saved while the container still runs.
+    files = [{"path": "/srv/compose.yaml", "content": mask_compose("services: [app]\n")}]
+    assert service_blocks(files, "app") == {"blocks": [], "reason": "service_not_found"}

@@ -10,7 +10,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlmodel import Session
 
-from app.core.inventory import latest_scan
+from app.core.analysis.inventory import latest_scan
 from app.models import Setting, now
 
 INTERVAL_KEY = "scan_interval_hours"

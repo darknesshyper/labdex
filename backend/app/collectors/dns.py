@@ -2,10 +2,10 @@
 
 Local DNS records (rewrites, custom records, CNAMEs) become `dns_record` entities, one per name;
 DHCP leases become `dhcp_lease` entities, one per MAC address. The matcher later links both to
-the host, VM or LXC that owns the address (see app.core.names).
+the host, VM or LXC that owns the address (see app.core.scan.names).
 
 The server itself becomes one `dns_server` entity with its lists, rules and settings (see
-app.core.dns_server).
+app.collectors.dns_settings).
 """
 
 from __future__ import annotations
@@ -20,15 +20,15 @@ import requests
 
 from app.collectors import http
 from app.collectors.base import CollectedEntity, CollectResult
-from app.collectors.options import SourceOptions, UrlAuthOptions, opt, optional_secret, parse
-from app.config import SourceConfig
-from app.core.dns_server import (
+from app.collectors.dns_settings import (
     adguard_clients,
     adguard_filters,
     adguard_settings,
     pihole_filters,
     pihole_settings,
 )
+from app.collectors.options import SourceOptions, UrlAuthOptions, opt, optional_secret, parse
+from app.config import SourceConfig
 
 log = logging.getLogger(__name__)
 

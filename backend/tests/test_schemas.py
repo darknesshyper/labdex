@@ -13,9 +13,9 @@ from sqlmodel import Session
 from app import db
 from app.api import routes
 from app.config import settings
-from app.core import sources
-from app.core.inventory import Inventory
-from app.core.runbook import build_runbook, stored_tasks
+from app.core.analysis.inventory import Inventory
+from app.core.analysis.runbook import build_runbook, stored_tasks
+from app.core.scan import sources
 
 OPENAPI = Path(__file__).parents[2] / "frontend" / "src" / "lib" / "openapi.json"
 
@@ -76,7 +76,7 @@ def test_runbook_of_an_older_guest_scan_still_answers(client):
     """A guest stored before notes, backup jobs and snapshots were read; the API must not fail."""
     from sqlmodel import select
 
-    from app.core.inventory import latest_scan_id
+    from app.core.analysis.inventory import latest_scan_id
     from app.models import Entity, EntitySnapshot
 
     with Session(db.get_engine()) as session:
@@ -100,7 +100,7 @@ def test_finding_with_a_missing_value_still_answers(client):
     """A docker-socket bind stored without a target gives a finding param of null."""
     from sqlmodel import select
 
-    from app.core.inventory import latest_scan_id
+    from app.core.analysis.inventory import latest_scan_id
     from app.models import Entity, EntitySnapshot
 
     with Session(db.get_engine()) as session:
@@ -124,7 +124,7 @@ def test_runbook_keeps_a_numeric_job_id_and_a_missing_enabled_flag(client):
     """Hand-written inventory (demo source) can store `id: 7` and leave out `enabled`."""
     from sqlmodel import select
 
-    from app.core.inventory import latest_scan_id
+    from app.core.analysis.inventory import latest_scan_id
     from app.models import Entity, EntitySnapshot
 
     with Session(db.get_engine()) as session:

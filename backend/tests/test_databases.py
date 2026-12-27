@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.core.databases import commands, engine
+from app.core.analysis.databases import commands, engine
 
 
 @pytest.mark.parametrize(

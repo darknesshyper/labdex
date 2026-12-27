@@ -24,9 +24,9 @@ reviews:
         Collectors must be strictly read-only: no write, restart, exec or
         POST calls against Docker, Proxmox or SSH hosts. Every secret-like
         value (env vars, unit files, compose files) must go through the
-        masking helpers in app/core before it is stored or returned.
+        masking helpers in app/masking.py before it is stored or returned.
         A failing source must not mark its entities as removed.
-    - path: "backend/app/core/masking.py"
+    - path: "backend/app/masking.py"
       instructions: |
         Masking must fail closed: when in doubt, mask. Flag any change that
         narrows SECRET_PATTERN or lets raw values bypass masking.

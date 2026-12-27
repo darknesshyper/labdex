@@ -4,9 +4,9 @@ import pytest
 import yaml
 from homelab import Homelab
 
-from app.core.ansible import ansible_yaml, build_inventory
-from app.core.devices import add_relation, save_device
-from app.core.kinds import Rel
+from app.core.analysis.devices import add_relation, save_device
+from app.core.output.ansible import ansible_yaml, build_inventory
+from app.kinds import Rel
 
 
 def groups(data):

@@ -10,11 +10,11 @@ from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, select
 
 from app import db
+from app.collectors.image_registry import RegistryError
 from app.config import SourceConfig, settings
-from app.core import updates
 from app.core.pipeline import run_pipeline
-from app.core.registry import RegistryError
-from app.core.scan import run_scan
+from app.core.scan import updates
+from app.core.scan.run import run_scan
 from app.models import Change, ImageCheck, now
 
 ON = [SourceConfig(name="docker", type="docker", options={"check_updates": True})]

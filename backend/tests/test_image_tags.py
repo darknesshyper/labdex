@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from app.core.image_tags import newer_tags, parse_reference
+from app.core.scan.image_tags import newer_tags, parse_reference
 
 YEAR = date.today().year
 

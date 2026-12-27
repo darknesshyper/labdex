@@ -1,6 +1,6 @@
 """A small way to write a scan for tests that read an `Inventory`."""
 
-from app.core.inventory import Inventory
+from app.core.analysis.inventory import Inventory
 from app.models import Entity, EntitySnapshot, Relation, Scan
 
 

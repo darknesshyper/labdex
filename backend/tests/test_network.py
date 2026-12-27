@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from app.core.network import build_network
+from app.core.analysis.network import build_network
 
 
 def ent(eid, kind, name):
@@ -135,7 +135,7 @@ def test_every_overlapping_row_is_marked():
 
 
 def test_network_md_escapes_and_warns_when_incomplete():
-    from app.core.export.render import _network_md
+    from app.core.output.export.render import _network_md
 
     net = {
         "incomplete": True,

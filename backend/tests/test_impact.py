@@ -1,6 +1,6 @@
 """#87: what depends on an entity."""
 
-from app.core.impact import dependents
+from app.core.analysis.impact import dependents
 
 
 def test_walks_backwards_through_relations():

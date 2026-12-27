@@ -1,6 +1,6 @@
 from app.collectors.base import CollectedEntity
-from app.core.masking import MASK, mask_env
-from app.core.matcher import match
+from app.core.scan.matcher import match
+from app.masking import MASK, mask_env
 
 
 def test_mask_env_hides_secrets_only():

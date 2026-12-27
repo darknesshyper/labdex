@@ -12,9 +12,9 @@ import yaml
 from pydantic import ConfigDict
 
 from app.collectors.base import CollectedEntity, CollectedRelation, CollectResult
+from app.collectors.image_registry import RegistryError
 from app.collectors.options import SourceOptions, opt, parse
 from app.config import SourceConfig
-from app.core.registry import RegistryError
 
 DEFAULT_FILE = Path(__file__).resolve().parents[3] / "demo" / "homelab.yaml"
 
@@ -76,7 +76,7 @@ def _registries() -> dict[str, Any]:
 
 
 class DemoRegistry:
-    """Stands in for app/core/registry.py: the demo never goes online."""
+    """Stands in for app/collectors/image_registry.py: the demo never goes online."""
 
     def __init__(self, host: str):
         self._images = _registries().get(host, {})

@@ -28,7 +28,7 @@ class Entity(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     source: str = Field(index=True)
-    kind: str = Field(index=True)  # a Kind from app/core/kinds.py
+    kind: str = Field(index=True)  # a Kind from app/kinds.py
     external_id: str
     name: str
     first_seen_scan: int | None = None
@@ -48,7 +48,7 @@ class Relation(SQLModel, table=True):
     scan_id: int = Field(foreign_key="scan.id", index=True)
     from_id: int = Field(foreign_key="entity.id")
     to_id: int = Field(foreign_key="entity.id")
-    type: str  # a Rel from app/core/kinds.py
+    type: str  # a Rel from app/kinds.py
 
 
 class Change(SQLModel, table=True):
@@ -79,10 +79,10 @@ class Device(SQLModel, table=True):
     """A device without an API, entered by hand (issue #98): router, switch, UPS, ...
 
     Its entity has kind "device" and no snapshots. A scan never touches it; it is added to
-    whatever the latest scan saw (app/core/inventory.py)."""
+    whatever the latest scan saw (app/core/analysis/inventory.py)."""
 
     entity_id: int = Field(foreign_key="entity.id", primary_key=True)
-    device_type: str  # a DeviceType from app/core/devices.py
+    device_type: str  # a DeviceType from app/core/analysis/devices.py
     ips: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     links: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     updated_at: datetime = Field(default_factory=now)
@@ -100,7 +100,7 @@ class ManualRelation(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     from_id: int = Field(foreign_key="entity.id", index=True)
     to_id: int = Field(foreign_key="entity.id", index=True)
-    type: str  # a Rel from app/core/kinds.py
+    type: str  # a Rel from app/kinds.py
 
 
 class RunbookTask(SQLModel, table=True):
