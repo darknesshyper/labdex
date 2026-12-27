@@ -34,7 +34,7 @@ CI runs these on every pull request; please run them before you push:
 
 ```bash
 (cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .)
-(cd frontend && npm run check && npm run i18n:check && npm run api:check && npm run build)
+(cd frontend && npm run check && npm test && npm run i18n:check && npm run api:check && npm run build)
 ```
 
 End-to-end tests (Playwright, in `frontend/e2e/`) click through the main flows in a real

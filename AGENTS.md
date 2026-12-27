@@ -60,6 +60,7 @@ Frontend (from `frontend/`):
 npm ci
 npm run dev          # UI on :5173, proxies /api to :8000
 npm run check        # svelte-check / TypeScript
+npm test             # Vitest: unit tests next to the code, src/**/*.test.ts
 npm run i18n:check   # en.json and de.json have the same keys
 npm run api:check    # api-schema.d.ts matches openapi.json (a backend test checks openapi.json)
 npm run build

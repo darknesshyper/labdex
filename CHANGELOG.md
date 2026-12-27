@@ -8,7 +8,7 @@ All notable changes to Labdex are listed here. The format follows
 ## [Unreleased]
 
 ### Added
-- Download the machines as an Ansible inventory, grouped by kind, Proxmox node and Compose project, or as CSV files to import in NetBox (#78).
+- Compose files of Docker hosts Labdex does not run on, read through a small agent there that masks secrets before it sends a file (`agent_url` and `agent_token` on the `docker` source, #110).
 - Tags such as "production" or "media" on every entry, set in the UI or with the container label `labdex.tags`, to filter the inventory, topology and network pages (#100).
 - Add devices without an API by hand, such as a router, switch or UPS, and connect them to what they supply. They survive every scan and appear in the inventory, topology, network overview, export, runbooks and under "If this goes down" (#98).
 - Rebuild runbooks give the dump and restore commands for PostgreSQL, MariaDB, MySQL and MongoDB containers.
@@ -29,13 +29,16 @@ All notable changes to Labdex are listed here. The format follows
 - With a login, the first start leads to the Sources page instead of asking for a config file (#101).
 - Linux hosts show their CPU cores and memory, read over SSH from `nproc` and `/proc/meminfo` (#185).
 - Keyboard users can skip the header and jump straight to the main content (#156).
+- Download the machines as an Ansible inventory, grouped by kind, Proxmox node and Compose project, or as CSV files to import in NetBox (#78).
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
 - The pages of the Markdown export no longer carry the scan number and time, only the overview and the handbook do. The Git history of an export now shows which pages really changed; the first export after the update changes every page once.
 - When a source cannot be read, the inventory names it, and the Runbooks page keeps showing the last complete runbook of a host that is missing for that reason.
+- The emergency handbook shows the sections of a runbook in the same order as the Markdown export, and Proxmox notes keep their line breaks there. In both, the Docker version to install has its own heading.
 
 ### Fixed
+- A page removed from the Git export is also removed from the repository when the commit failed the first time.
 - Renaming a source in `config.yaml` no longer turns its entries into new ones; notes and runbook tasks stay.
 - A renewed DHCP lease is no longer listed as a change or sent as a notification.
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).

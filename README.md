@@ -149,7 +149,7 @@ Labdex calls `sudo -n`, so it never waits for a password and falls back to the p
 
 ### Compose files
 
-Docker only tells Labdex *where* a Compose file is, not what is in it. Labdex can only read the files on the host it runs on; for other Docker hosts it documents containers, ports and images, but not the file content. To show the files on Labdex's own host:
+Docker only tells Labdex *where* a Compose file is, not what is in it. To show the files on Labdex's own host:
 
 1. Mount the folder that holds your Compose projects read-only into Labdex (see the commented lines in `compose.example.yaml`).
 2. Tell Labdex how host paths map to that mount, per Docker source in `config.yaml`:
@@ -162,6 +162,41 @@ options:
 ```
 
 Each Compose project then gets its own page with the file, every secret-looking value masked, and changes to it show up in the history. Files that are not valid YAML are not stored at all, because their secrets could not be masked. YAML comments are not kept.
+
+For **other Docker hosts**, run the Labdex agent there, next to the socket proxy. It is the same image with another command:
+
+```yaml
+services:
+  labdex-agent:
+    image: ghcr.io/darknesshyper/labdex:latest
+    command: uvicorn app.agent:serve --factory --host 0.0.0.0 --port 8000
+    ports:
+      - "8010:8000"
+    environment:
+      LABDEX_AGENT_TOKEN: "..."          # at least 32 characters: openssl rand -hex 32
+    volumes:
+      - /srv:/hostfs/srv:ro              # each folder under its own path below /hostfs
+      - /home/you/docker:/hostfs/home/you/docker:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+```
+
+Then add the agent to the `docker` source of that host, instead of a `path_map`:
+
+```yaml
+options:
+  url: tcp://10.0.10.21:2375
+  agent_url: http://10.0.10.21:8010
+  agent_token: "..."
+```
+
+- **What it sends:** one Compose file at a time, and only if Labdex asks for its path with the token. Secrets are masked before the file leaves the host. The agent lists no folders, refuses paths and links that lead out of the mounts, and does not send files that are not Compose files, such as `.env`.
+- **Keep port 8010 on your LAN**, like port 2375. The token crosses the network unencrypted unless you put the agent behind HTTPS.
+- **File permissions:** the agent runs as user id 1000. If only root may read your Compose files, add `user: "0:0"` to the service.
+- **Other paths:** Docker Desktop on Windows reports paths like `C:\Users\you\app\compose.yaml`. Mount the folder and name it in the agent's `LABDEX_AGENT_PATH_MAP`: `'{"C:/Users/you": "/hostfs/home"}'`.
+- If the agent does not answer, the scan reports the source as failed and keeps what it knew, so the files do not look removed.
 
 ### Image updates
 
