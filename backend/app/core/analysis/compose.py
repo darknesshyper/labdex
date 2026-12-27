@@ -21,7 +21,8 @@ def service_blocks(files: list[dict[str, Any]], service: str) -> dict[str, Any]:
         if not f.get("content"):
             continue
         data = yaml.safe_load(f["content"]) or {}
-        block = (data.get("services") or {}).get(service)
+        services = data.get("services")
+        block = services.get(service) if isinstance(services, dict) else None
         if block is not None:
             text = yaml.safe_dump({service: block}, sort_keys=False, allow_unicode=True)
             blocks.append({"path": f["path"], "yaml": text})
