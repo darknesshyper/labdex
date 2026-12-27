@@ -27,7 +27,12 @@
     "rackula": "Rack layout for Rackula",
     "rackula_hint": "Download the physical hosts as a starting layout for Rackula (.Rackula.zip)",
     "csv": "Inventory as CSV",
-    "csv_hint": "Download the inventory as a CSV file for a spreadsheet (.csv)"
+    "csv_hint": "Download the inventory as a CSV file for a spreadsheet (.csv)",
+    "downloads": "Downloads",
+    "ansible": "Ansible inventory",
+    "ansible_hint": "Download nodes, VMs, LXCs and hosts as an Ansible inventory (.yaml)",
+    "netbox": "NetBox import",
+    "netbox_hint": "Download devices, VMs, IP addresses and services as CSV files to import in NetBox (.zip)"
   },
   "tags": {
     "title": "Tags",
@@ -611,7 +616,8 @@
           "8": "Search: one box for everything in the last scan: names, ports, images, IP addresses, environment variable names, paths, Compose and unit files and your notes. Press / anywhere to jump to it.",
           "9": "Topology as a file: “Download as” in the topology saves the diagram as SVG or PNG for a wiki or slides, or as a draw.io file to edit further. Boxes you moved stay where you put them.",
           "10": "Updates: containers whose image has a newer version in its registry. Off until you turn on \"Look for newer images\" for a Docker source. Labdex never updates anything itself.",
-          "11": "Devices: add what has no API, such as a router, switch or UPS, with “Add device” on the inventory page. Say what it supplies, and it appears in the topology, in the network overview, in runbooks and under “If this goes down”."
+          "11": "Devices: add what has no API, such as a router, switch or UPS, with “Add device” on the inventory page. Say what it supplies, and it appears in the topology, in the network overview, in runbooks and under “If this goes down”.",
+          "12": "Downloads on the inventory page: an Ansible inventory with groups per kind, Proxmox node and Compose project, CSV files to import in NetBox, a rack layout for Rackula and the whole inventory as CSV."
         }
       },
       "sources": {

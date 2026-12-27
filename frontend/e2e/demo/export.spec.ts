@@ -46,6 +46,22 @@ test.describe('exports', () => {
 		await page.getByRole('link', { name: 'Rack layout for Rackula' }).click();
 		expect((await download).suggestedFilename()).toMatch(/\.Rackula\.zip$/i);
 	});
+
+	test('the machines download as Ansible inventory and as NetBox import', async ({ page }) => {
+		await page.goto('/');
+		const downloads = page.getByRole('group', { name: 'Downloads' });
+		let download = page.waitForEvent('download');
+		await downloads.getByRole('link', { name: 'Ansible inventory' }).click();
+		let file = await download;
+		expect(file.suggestedFilename()).toBe('labdex-ansible.yaml');
+		expect((await readFile(await file.path())).toString()).toContain('compose_immich:');
+
+		download = page.waitForEvent('download');
+		await downloads.getByRole('link', { name: 'NetBox import' }).click();
+		file = await download;
+		expect(file.suggestedFilename()).toBe('labdex-netbox.zip');
+		expect((await readFile(await file.path())).includes('09-virtual-machines.csv')).toBe(true);
+	});
 });
 
 test.describe('topology downloads', () => {
