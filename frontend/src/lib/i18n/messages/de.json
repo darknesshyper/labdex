@@ -451,7 +451,8 @@
       "lxc_template": "Notieren, aus welchem Template dieser LXC erstellt wurde (z. B. debian-12-standard); Proxmox merkt sich das nicht.",
       "passthrough": "Prüfen, ob das als {device} durchgereichte Gerät ({value}) auf dem Node vorhanden ist, auf dem du neu aufbaust.",
       "proxmox_backup": "Kein aktiver Proxmox-Backup-Job sichert diesen Gast nachweislich. Lege einen an oder notiere, wie er gesichert wird.",
-      "backup_key": "Die Backups dieses Gasts sind verschlüsselt: Bewahre eine Kopie des Schlüssels außerhalb von Proxmox auf. Ohne ihn lassen sie sich nicht wiederherstellen."
+      "backup_key": "Die Backups dieses Gasts sind verschlüsselt: Bewahre eine Kopie des Schlüssels außerhalb von Proxmox auf. Ohne ihn lassen sie sich nicht wiederherstellen.",
+      "unit_file": "Bewahre eine Kopie von {unit} auf; Labdex konnte die Unit-Datei nicht lesen."
     },
     "incomplete": "Der letzte Scan konnte nicht alle Quellen lesen, daher können Teile dieses Hosts fehlen. Behebe die Quelle und scanne erneut, bevor du dich auf dieses Runbook verlässt.",
     "impact": "Ausfall während des Neuaufbaus",
@@ -505,7 +506,13 @@
     "databases": "Datenbanken",
     "databases_intro": "Eine Kopie der Dateien einer laufenden Datenbank kann ein kaputtes Backup ergeben. Erstelle regelmäßig einen Dump und bewahre die Datei bei deinen Backups auf. Zum Wiederherstellen startest du den Dienst mit leerem Datenordner und spielst dann den Dump ein.",
     "dump": "Dump erstellen",
-    "load_dump": "Wiederherstellen"
+    "load_dump": "Wiederherstellen",
+    "overview": "Für {complete} von {count} Hosts ist alles da, was du zum Neuaufbau brauchst. Die mit den meisten Lücken stehen vorne.",
+    "complete": "Nichts fehlt",
+    "gap_files": "{count} Compose- oder Unit-Dateien nicht lesbar",
+    "gap_backup": "Kein bekanntes Backup",
+    "gap_secrets": "{count} Secrets woanders aufbewahren",
+    "incomplete_short": "Letzter Scan unvollständig, es kann mehr fehlen"
   },
   "security": {
     "title": "Sicherheitshinweise",
@@ -608,7 +615,7 @@
           "0": "Inventar: alles, was Labdex gefunden hat, nach Typ gruppiert. Ein Klick zeigt Details, Beziehungen, Verlauf und eigene Notizen.",
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
-          "3": "Runbooks: eine Wiederaufbau-Anleitung pro Host, mit deinen Notizen, dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Das Notfallhandbuch fasst alle in einer HTML-Datei für offline zusammen, nach deinen Notfallinformationen.",
+          "3": "Runbooks: eine Wiederaufbau-Anleitung pro Host, mit deinen Notizen, dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Die Übersicht zeigt, was pro Host noch fehlt. Das Notfallhandbuch fasst alle in einer HTML-Datei für offline zusammen, nach deinen Notfallinformationen.",
           "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",

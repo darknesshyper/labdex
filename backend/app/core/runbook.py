@@ -228,6 +228,16 @@ def _service_steps(
         }
         step["command"] = service_command(step)
         steps.append(step)
+        if not any((f.get("content") or "").strip() for f in step["files"]):
+            tasks.append(
+                _task(
+                    f"unit_file:{s.id}",
+                    "unit_file",
+                    f"Keep a copy of {step['unit'] or s.name}; Labdex could not read the unit "
+                    "file.",
+                    unit=step["unit"] or s.name,
+                )
+            )
         for f in step["files"]:
             masked = sorted(set(_MASKED_VAR.findall(f.get("content") or "")))
             tasks += [_secret_task(s, var) for var in masked]
@@ -476,6 +486,31 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             *_custom_tasks(stored),
         ],
         "impact": _affected(inv, host.id),
+    }
+
+
+# Which gap of the overview an open task counts as (#229); the rest is "other".
+GAPS = {
+    "compose_file": "files",
+    "unit_file": "files",
+    "proxmox_backup": "backup",
+    "secret": "secrets",
+}
+
+
+def summary(book: dict[str, Any]) -> dict[str, Any]:
+    """The host in the list of runbooks: what is still missing to rebuild it."""
+    gaps = {"files": 0, "backup": 0, "secrets": 0, "other": 0}
+    for task in book["tasks"]:
+        if not task["done"]:
+            gaps[GAPS.get(task["kind"], "other")] += 1
+    return {
+        **book["host"],
+        "open_tasks": sum(gaps.values()),
+        "gaps": gaps,
+        "steps": len(book["steps"]),
+        "incomplete": book["incomplete"],
+        "kept": bool(book.get("kept_from")),
     }
 
 

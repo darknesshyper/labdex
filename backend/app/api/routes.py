@@ -35,7 +35,7 @@ from app.core.notify import describe, test_targets
 from app.core.pipeline import ScanRunning, run_pipeline
 from app.core.rackula import build_layout, physical_hosts, rackula_zip
 from app.core.retention import storage_info
-from app.core.runbook import build_runbook, kept_runbooks, stored_tasks
+from app.core.runbook import build_runbook, kept_runbooks, stored_tasks, summary
 from app.core.search import search
 from app.core.security import security_findings
 from app.core.sources import source_status, test_source
@@ -545,15 +545,10 @@ def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
         if host.id not in covered
     ]
     books += kept
-    return [
-        {
-            **book["host"],
-            "open_tasks": sum(not t["done"] for t in book["tasks"]),
-            "steps": len(book["steps"]),
-            "kept": bool(book.get("kept_from")),
-        }
-        for book in books
-    ]
+    # The hosts that need the most work first.
+    return sorted(
+        (summary(book) for book in books), key=lambda s: (-s["open_tasks"], s["name"].lower())
+    )
 
 
 @router.get("/runbooks/{host_id}", response_model=schemas.Runbook)

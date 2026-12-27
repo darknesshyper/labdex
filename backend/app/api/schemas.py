@@ -124,9 +124,20 @@ class DeviceOut(BaseModel):
 
 
 # -- runbook ----------------------------------------------------------------------------
+class Gaps(BaseModel):
+    """Open tasks of a runbook by what is missing to rebuild the host."""
+
+    files: int  # Compose or unit files Labdex could not read
+    backup: int  # a VM or LXC without a known backup
+    secrets: int  # to store in a password manager
+    other: int
+
+
 class RunbookSummary(Ref):
     open_tasks: int
+    gaps: Gaps
     steps: int
+    incomplete: bool  # the scan could not read every source, so more can be missing
     kept: bool  # from an earlier scan, because the latest could not read the host's source
 
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api } from '#lib/api.js';
+	import { api, type RunbookSummary } from '#lib/api.js';
 	import LoadError from '#lib/components/LoadError.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
@@ -7,6 +7,8 @@
 
 	const list = load(api.runbooks);
 	const books = $derived(list.data ?? []);
+	// Ticked off and read completely: a missing source can hide gaps.
+	const isComplete = (b: RunbookSummary) => b.open_tasks === 0 && !b.incomplete && !b.kept;
 
 	const emergency = load(api.emergency);
 	let text = $state('');
@@ -75,6 +77,12 @@
 	<p class="text-muted">{t('runbook.empty')}</p>
 {/if}
 
+{#if books.length}
+	<p class="mb-3 max-w-3xl text-sm text-muted">
+		{t('runbook.overview', { complete: books.filter(isComplete).length, count: books.length })}
+	</p>
+{/if}
+
 <ul class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
 	{#each books as b (b.id)}
 		<li>
@@ -86,10 +94,24 @@
 				<p class="text-lg font-medium">{b.name}</p>
 				<p class="mt-1 text-sm text-muted">
 					{t('runbook.steps', { count: b.steps })} ·
-					<span class="{b.open_tasks > 0 ? 'text-amber-700 dark:text-amber-400' : ''}"
-						>{t('runbook.open_tasks', { count: b.open_tasks })}</span
-					>
+					{#if isComplete(b)}
+						<span class="text-green-700 dark:text-green-400">{t('runbook.complete')}</span>
+					{:else}
+						<span class={b.open_tasks > 0 ? 'text-amber-700 dark:text-amber-400' : ''}
+							>{t('runbook.open_tasks', { count: b.open_tasks })}</span
+						>
+					{/if}
 				</p>
+				{#if b.gaps.files || b.gaps.backup || b.gaps.secrets}
+					<ul class="mt-1 list-disc pl-5 text-sm text-muted">
+						{#if b.gaps.files}<li>{t('runbook.gap_files', { count: b.gaps.files })}</li>{/if}
+						{#if b.gaps.backup}<li>{t('runbook.gap_backup')}</li>{/if}
+						{#if b.gaps.secrets}<li>{t('runbook.gap_secrets', { count: b.gaps.secrets })}</li>{/if}
+					</ul>
+				{/if}
+				{#if b.incomplete}
+					<p class="mt-1 text-sm text-amber-700 dark:text-amber-400">{t('runbook.incomplete_short')}</p>
+				{/if}
 				{#if b.kept}
 					<p class="mt-1 text-sm text-amber-700 dark:text-amber-400">{t('runbook.kept_short')}</p>
 				{/if}
