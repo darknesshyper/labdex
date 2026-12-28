@@ -10,12 +10,47 @@ test("the query is split on whitespace, lower-cased and de-duplicated", () => {
   expect(searchTerms("   ")).toEqual([]);
 });
 
+test("the query is split where Python's str.split() splits it", () => {
+  expect(searchTerms("immich\u0085postgres")).toEqual(["immich", "postgres"]);
+  expect(searchTerms("immich\u0085postgres")).toEqual(searchTerms("immich postgres"));
+  expect(searchTerms("immich\u001c\u001d\u001e\u001fpostgres")).toEqual(["immich", "postgres"]);
+  // U+FEFF is not whitespace to Python, so it stays part of the word.
+  expect(searchTerms("immich\ufeffpostgres")).toEqual(["immich\ufeffpostgres"]);
+});
+
 test("terms follow the server limits: at most 100 characters each and 20 words", () => {
   expect(searchTerms("a".repeat(100))).toEqual(["a".repeat(100)]);
   expect(searchTerms("a".repeat(101))).toEqual([]);
   expect(searchTerms(`${"a".repeat(101)} keep`)).toEqual(["keep"]);
   const many = Array.from({ length: 25 }, (_, i) => `w${i}`).join(" ");
   expect(searchTerms(many)).toEqual(Array.from({ length: 20 }, (_, i) => `w${i}`));
+});
+
+test("the 100-character limit counts code points like Python, not UTF-16 units", () => {
+  const emoji = "😀".repeat(51); // 51 code points, but 102 UTF-16 units
+  expect(searchTerms(emoji)).toEqual([emoji]);
+  expect(searchTerms("😀".repeat(100))).toEqual(["😀".repeat(100)]);
+  expect(searchTerms("😀".repeat(101))).toEqual([]);
+  const many = ["😀".repeat(101), ...Array.from({ length: 20 }, (_, i) => `w${i}`)].join(" ");
+  expect(searchTerms(many)).toEqual(Array.from({ length: 20 }, (_, i) => `w${i}`));
+});
+
+test("case is folded as the server does, mapping the match back to the original text", () => {
+  // "İ" lower-cases to "i̇" (two code points); the server matches this query, so it is marked.
+  expect(highlight("İstanbul", searchTerms("İstanbul"))).toEqual([
+    { text: "İstanbul", match: true },
+  ]);
+  expect(highlight("…İstanbul, Turkey…", searchTerms("İstanbul"))).toEqual([
+    { text: "…", match: false },
+    { text: "İstanbul", match: true },
+    { text: ", Turkey…", match: false },
+  ]);
+  // Final sigma is context-sensitive: "ΟΣ" lower-cases to "ος", not "οσ".
+  expect(highlight("ΟΣ", searchTerms("ΟΣ"))).toEqual([{ text: "ΟΣ", match: true }]);
+  expect(highlight("ΟΣ home", searchTerms("ΟΣ"))).toEqual([
+    { text: "ΟΣ", match: true },
+    { text: " home", match: false },
+  ]);
 });
 
 test("a single word is marked regardless of case and the original text stays intact", () => {

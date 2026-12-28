@@ -68,6 +68,12 @@ test.describe('search', () => {
 		await page.goto('/search/?q=*');
 		await expect(page.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible();
 		await expect(marks.first()).toBeVisible();
+		const masked = page
+			.getByRole('main')
+			.getByRole('listitem')
+			.filter({ has: page.getByRole('link', { name: /immich-server/ }) })
+			.locator('mark', { hasText: '********' });
+		await expect(masked).toHaveText('********');
 	});
 
 	test('says so when nothing is found and never matches a masked secret', async ({ page }) => {
