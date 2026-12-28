@@ -4,9 +4,11 @@
 	import { api, type SearchHit } from '#lib/api.js';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import { kindLabel } from '#lib/format.js';
+	import { highlight, searchTerms } from '#lib/highlight.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 
 	const q = $derived(page.url.searchParams.get('q')?.trim() ?? '');
+	const terms = $derived(searchTerms(q));
 	let input = $state('');
 	let hits = $state<SearchHit[] | null>(null);
 	let error = $state('');
@@ -66,7 +68,7 @@
 			<li class="card min-w-0 py-3">
 				<a href="/entity/?id={hit.entity.id}" class="flex items-center gap-2 font-medium text-link">
 					<KindIcon kind={hit.entity.kind} size={14} />
-					<span class="break-all">{hit.entity.name}</span>
+					<span class="break-all">{@render marked(hit.entity.name)}</span>
 					<span class="text-xs font-normal text-muted">{kindLabel(hit.entity.kind)}</span>
 				</a>
 				{#if hit.matches.length}
@@ -76,7 +78,7 @@
 								<dt class="shrink-0 font-mono text-xs break-all text-muted sm:w-56 sm:truncate sm:break-normal" title={m.field}>
 									{fieldLabel(m.field)}
 								</dt>
-								<dd class="min-w-0 font-mono text-xs break-words">{m.text}</dd>
+								<dd class="min-w-0 font-mono text-xs break-words">{@render marked(m.text)}</dd>
 							</div>
 						{/each}
 					</dl>
@@ -88,3 +90,7 @@
 		{/each}
 	</ul>
 {/if}
+
+{#snippet marked(text: string)}
+	{#each highlight(text, terms) as part, i (i)}{#if part.match}<mark class="rounded-sm bg-accent-soft px-0.5 text-fg">{part.text}</mark>{:else}{part.text}{/if}{/each}
+{/snippet}
