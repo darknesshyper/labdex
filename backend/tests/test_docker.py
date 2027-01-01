@@ -41,11 +41,24 @@ def inspect(name="wordpress-db-1", service="db", depends=None):
             "Labels": labels,
         },
         "State": {"Status": "running", "Health": {"Status": "healthy"}},
-        "HostConfig": {"RestartPolicy": {"Name": "always"}, "Devices": [
-                {"PathOnHost": "/dev/ttyUSB0", "PathInContainer": "/dev/ttyUSB0", "CgroupPermissions": "rwm"},
-                {"PathOnHost": "/dev/dri", "PathInContainer": "/dev/dri", "CgroupPermissions": "rwm"},
-            ], "CapAdd": ["SYS_ADMIN", "NET_ADMIN"],
-            "Memory": 0, "NanoCpus": 1500000000},
+        "HostConfig": {
+            "RestartPolicy": {"Name": "always"},
+            "Devices": [
+                {
+                    "PathOnHost": "/dev/ttyUSB0",
+                    "PathInContainer": "/dev/ttyUSB0",
+                    "CgroupPermissions": "rwm",
+                },
+                {
+                    "PathOnHost": "/dev/dri",
+                    "PathInContainer": "/dev/dri",
+                    "CgroupPermissions": "rwm",
+                },
+            ],
+            "CapAdd": ["SYS_ADMIN", "NET_ADMIN"],
+            "Memory": 0,
+            "NanoCpus": 1500000000,
+        },
         "NetworkSettings": {
             "Ports": {"3306/tcp": None, "8080/tcp": [{"HostIp": "", "HostPort": "8080"}]},
             "Networks": {"wordpress_default": {}},
@@ -62,12 +75,27 @@ def inspect(name="wordpress-db-1", service="db", depends=None):
     }
 
 
-def test_devices_and_capabilities_empty_when_unset():
+def test_devices_and_capabilities_only_when_set():
+    """Without them the keys are missing, so existing containers don't all show up as changed."""
+    for host_config in ({}, {"Devices": None, "CapAdd": None}, {"Devices": [], "CapAdd": []}):
+        attrs = inspect()
+        attrs["HostConfig"] = host_config
+        runtime = container_entity(attrs).attributes["runtime"]
+        assert "devices" not in runtime
+        assert "cap_add" not in runtime
+
+
+def test_device_with_another_path_and_fewer_permissions():
     attrs = inspect()
-    attrs["HostConfig"] = {}
+    attrs["HostConfig"]["Devices"] = [
+        {
+            "PathOnHost": "/dev/ttyACM0",
+            "PathInContainer": "/dev/zigbee",
+            "CgroupPermissions": "r",
+        }
+    ]
     runtime = container_entity(attrs).attributes["runtime"]
-    assert runtime["devices"] == []
-    assert runtime["cap_add"] == []
+    assert runtime["devices"] == ["/dev/ttyACM0:/dev/zigbee:r"]
 
 
 def test_only_user_set_env_vars_remain():
