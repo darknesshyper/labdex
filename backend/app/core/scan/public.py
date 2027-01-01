@@ -50,6 +50,11 @@ def resolve_public(
     domains = [((s, e.kind, e.external_id), e) for s, e in entities if e.kind == Kind.DOMAIN]
     routes = {(f, t) for f, t, rel in relations if rel == Rel.ROUTES_TO}
     routed = {t for _, t in routes}
+    upstreams = {
+        (backends.find(u.get("host"), u.get("port")), u.get("port"))
+        for _, e in domains
+        for u in (e.attributes.get("proxy") or {}).get("upstreams") or []
+    }
     # With several tunnels it is not known which one the cloudflared in the homelab serves.
     tunnels = {(s, e.attributes.get("tunnel")) for s, e in hosts}
     connector = _connector(entities, relations) if len(tunnels) == 1 else None
@@ -73,14 +78,15 @@ def resolve_public(
             return True
         return name.startswith("*.") and domain not in exact and fnmatchcase(domain, name)
 
-    def behind_proxy(target: GlobalKey | None, domain: GlobalKey) -> bool:
+    def behind_proxy(target: GlobalKey, port: int | None, domain: GlobalKey) -> bool:
         """False if the tunnel goes straight to another service, past the proxy."""
-        if target is None or target not in routed or (domain, target) in routes:
+        if target not in routed or (domain, target) in routes:
             return True
         e = backends.by_key[target]
-        return (
-            e.kind not in (Kind.CONTAINER, Kind.SERVICE) or program(e.kind, e.attributes) in PROXIES
-        )
+        if e.kind in (Kind.CONTAINER, Kind.SERVICE):
+            return program(e.kind, e.attributes) in PROXIES
+        # A machine can run the proxy next to what the proxy leads to: the port tells them apart.
+        return (target, port) not in upstreams
 
     links: dict[tuple[GlobalKey, GlobalKey, str], None] = {}
     for source, e in hosts:
@@ -93,6 +99,13 @@ def resolve_public(
                 links[key, target, Rel.EXPOSES.value] = None
             name = str(rule.get("host_header") or e.name).lower()
             for domain_key, domain in domains:
-                if serves(name, domain.name) and behind_proxy(target, domain_key):
+                if target:
+                    reached = serves(name, domain.name) and behind_proxy(
+                        target, rule.get("port"), domain_key
+                    )
+                else:
+                    # Nothing known at this address: most likely still the domain of that name.
+                    reached = bool(rule.get("host")) and name == domain.name
+                if reached:
                     links[key, domain_key, Rel.EXPOSES.value] = None
     return list(links)
