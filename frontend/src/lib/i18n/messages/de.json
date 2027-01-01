@@ -675,7 +675,7 @@
         "items": {
           "0": "Labdex braucht nur Lesezugriff. Nutze eigene Tokens und Benutzer, die nur lesen dürfen, wo die Quelle das erlaubt.",
           "1": "Werte, deren Namen nach einem Secret aussehen (Passwort, Token, Key, Secret, …), werden maskiert, bevor sie gespeichert, angezeigt oder exportiert werden. Andere Umgebungsvariablen bleiben, wie sie sind.",
-          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein oder schaltest die Suche nach Image-Updates ein, die Image-Namen an deren Registries sendet. Benachrichtigungen nennen, was sich geändert hat, aber nicht die alten oder neuen Werte."
+          "2": "Alles bleibt auf deinem Server. Labdex sendet keine Daten nach außen, außer du richtest den Git-Export oder Benachrichtigungen ein oder schaltest die Suche nach Image-Updates ein, die Image-Namen an deren Registries sendet. Benachrichtigungen nennen, was sich geändert hat, aber nicht die alten oder neuen Werte. Ein KI-Assistent, den du über MCP verbindest, schickt das Gelesene an sein Modell."
         }
       },
       "tips": {
@@ -685,7 +685,7 @@
           "1": "Fällt eine Quelle aus, behält Labdex ihre zuletzt bekannten Daten und markiert den Scan als teilweise.",
           "2": "Sprache und helles oder dunkles Design stellst du oben in der Kopfzeile um. Dein Browser merkt sich die Wahl.",
           "3": "Benachrichtigungen: Labdex kann nach einem Scan Änderungen und neue Sicherheitshinweise melden, über ntfy, Gotify, Discord, Slack oder einen Webhook. Eingerichtet wird das unter notify in config.yaml.",
-          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen.",
+          "4": "API-Tokens: Mit Login können Skripte und Programme wie Home Assistant Labdex mit einem Token lesen. Tokens erstellst und widerrufst du unten auf der Seite Quellen. Mit LABDEX_MCP=1 können auch KI-Assistenten über MCP in Labdex nachschlagen.",
           "5": "Sicherung: Unten auf der Seite Quellen lädst du alles, was Labdex speichert, als eine Datei herunter und stellst es später wieder her, auch auf einem neuen Server.",
           "6": "Tags: Gruppiere Einträge, zum Beispiel als „produktion“, „medien“ oder „familie“. Tags vergibst du auf der Seite eines Eintrags oder mit dem Container-Label labdex.tags (durch Kommas getrennt). Danach filterst du Inventar, Topologie und Netzwerk danach. Tags bleiben bei jedem Scan erhalten."
         }

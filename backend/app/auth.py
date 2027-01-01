@@ -334,7 +334,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
     Write requests need the X-Labdex-CSRF header in every login mode: a foreign web page
     cannot set it without a CORS preflight, which Labdex never allows. The UI files stay
-    public; the UI asks /api/auth/me and shows the login."""
+    public; the UI asks /api/auth/me and shows the login. /mcp checks its own token."""
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]

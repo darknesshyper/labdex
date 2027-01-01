@@ -202,7 +202,7 @@ def test_secret_edge_cases_are_masked():
 def test_runbook_api_and_markdown_mask_command_line_secrets(session):
     from app.core.analysis.inventory import Inventory
     from app.core.analysis.runbook import build_runbook
-    from app.core.output.export.render import _runbook_md
+    from app.core.output.export.render import runbook_md
     from app.models import Entity, EntitySnapshot, Relation, Scan
 
     scan = Scan(status="ok")
@@ -241,7 +241,7 @@ def test_runbook_api_and_markdown_mask_command_line_secrets(session):
 
     book = build_runbook(Inventory(session), ents["vm"], [])
     api_text = str(book)
-    markdown = _runbook_md(book, None)
+    markdown = runbook_md(book, None)
     for text in (api_text, markdown):
         assert "CANARY1" not in text and "CANARY2" not in text
         assert "--port 80" in text

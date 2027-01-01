@@ -675,7 +675,7 @@
         "items": {
           "0": "Labdex only needs read access. Use dedicated read-only tokens and users where the source allows it.",
           "1": "Values whose names look like secrets (password, token, key, secret, …) are masked before they are stored, shown or exported. Other environment variables are kept as they are.",
-          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications, or turn on the search for image updates, which sends image names to their registries. Notifications name what changed, but not the old or new values."
+          "2": "Everything stays on your server. Labdex sends no data anywhere unless you set up the Git export or notifications, or turn on the search for image updates, which sends image names to their registries. Notifications name what changed, but not the old or new values. An AI assistant you connect through MCP sends what it reads to its model."
         }
       },
       "tips": {
@@ -685,7 +685,7 @@
           "1": "If a source fails, Labdex keeps its last known data and marks the scan as partial.",
           "2": "Language and light or dark mode are switched in the header and remembered in your browser.",
           "3": "Notifications: Labdex can tell you about changes and new security hints after a scan, through ntfy, Gotify, Discord, Slack or a webhook. Set them under notify in config.yaml.",
-          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page.",
+          "4": "API tokens: with a login, scripts and tools such as Home Assistant can read Labdex with a token. Create and revoke tokens at the bottom of the Sources page. With LABDEX_MCP=1, AI assistants can look things up the same way through MCP.",
           "5": "Backup: at the bottom of the Sources page you download everything Labdex stores as one file and restore it later, also on a new server.",
           "6": "Tags: group entries, for example as “production”, “media” or “family”. Add tags on an entry's page or with the container label labdex.tags (comma-separated), then filter the inventory, topology and network by them. Tags are kept across scans."
         }

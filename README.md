@@ -119,6 +119,7 @@ Everything about the sources lives in `config.yaml`. Labdex itself is configured
 | `LABDEX_API_TOKEN` | none | A read-only API token for scripts, see [API tokens](#api-tokens) |
 | `LABDEX_SCAN_HOOK_TOKEN` | none | Lets other tools start a scan, see [Start a scan from outside](#start-a-scan-from-outside) |
 | `LABDEX_METRICS` | off | `1` turns on `/metrics` for Prometheus, see [Metrics](#metrics) |
+| `LABDEX_MCP` | off | `1` lets AI assistants read Labdex at `/mcp`, see [AI assistants (MCP)](#ai-assistants-mcp) |
 | `LABDEX_CONFIG_EDIT` | off | `true` allows editing `config.yaml` on the sources page without a login (with a login it is always on) |
 | `LABDEX_ALLOWED_HOSTS` | any | Host names Labdex answers to, comma-separated (`labdex.home.lan,*.example.org`). Set it to stop web pages from reaching Labdex through DNS rebinding; `localhost` always works |
 
@@ -612,6 +613,43 @@ environment:
   WATCHTOWER_NOTIFICATIONS: shoutrrr
   WATCHTOWER_NOTIFICATION_URL: "generic://labdex.home.lan/api/hooks/scan?@authorization=Bearer%20YOUR_TOKEN"
 ```
+
+## AI assistants (MCP)
+
+With `LABDEX_MCP=1`, an AI assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io) can look things up in Labdex at `/mcp`, for example "Which VM runs Immich?" or "What stops working if docker-01 is down?". It needs an [API token](#api-tokens), also if Labdex has no login: set one with `LABDEX_API_TOKEN` then.
+
+Claude Code:
+
+```sh
+claude mcp add --transport http labdex https://labdex.home.lan/mcp --header "Authorization: Bearer $TOKEN"
+```
+
+Most other clients take the address and the header in a JSON file:
+
+```json
+{
+  "mcpServers": {
+    "labdex": {
+      "type": "http",
+      "url": "https://labdex.home.lan/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+| Tool | Answer |
+| --- | --- |
+| `search` | Entries by name, port, image, IP address, path and more, with their ids |
+| `get_entry` | Everything about one entry, as on its page |
+| `get_dependencies` | What an entry needs, and what stops working without it |
+| `list_runbooks`, `get_runbook` | The hosts with what is missing to rebuild them, and the runbook of a host or of what runs on it |
+| `list_changes` | What changed in the last days |
+
+- **Read-only:** no tool starts a scan, changes anything or reads `config.yaml`. The answers hold what the API returns to a token, with secrets masked.
+- **Privacy:** the assistant sends what it reads to its model. With a hosted model, names, IP addresses, Compose files and your notes leave your network. Use a local model if they should not.
+- The assistant has to reach Labdex itself. Clients that only accept a public address or an OAuth login, such as the connectors of web chats, do not work.
+- With forward auth, let `/mcp` through your proxy without a login; the token protects it.
 
 ## Metrics
 

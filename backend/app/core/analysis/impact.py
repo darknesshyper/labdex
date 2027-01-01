@@ -43,6 +43,15 @@ def impact_edges(relations: Iterable[tuple[int, int, str]]) -> Edges:
     return edges
 
 
+def need_edges(relations: Iterable[tuple[int, int, str]]) -> Edges:
+    """The same the other way round: entity id -> what it needs directly."""
+    edges: Edges = defaultdict(list)
+    for source, affected in impact_edges(relations).items():
+        for target, rel in affected:
+            edges[target].append((source, rel))
+    return edges
+
+
 def dependents(relations: Iterable[tuple[int, int, str]], entity_id: int) -> list[dict[str, Any]]:
     """`dependents_in` for a single entity."""
     return dependents_in(impact_edges(relations), entity_id)

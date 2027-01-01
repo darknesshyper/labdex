@@ -49,7 +49,7 @@ def check_env_token() -> None:
             f"LABDEX_API_TOKEN needs at least {MIN_ENV_LENGTH} characters, "
             "for example from: openssl rand -hex 32"
         )
-    if settings.auth == "none":
+    if settings.auth == "none" and not settings.mcp:
         log.warning("LABDEX_API_TOKEN has no effect with LABDEX_AUTH=none: everyone can read")
 
 
