@@ -94,7 +94,7 @@
 						href={s.runbook ? `/runbook/?id=${s.id}` : `/entity/?id=${s.id}`}
 						class="font-medium hover:underline">{s.name}</a
 					>
-					<span class="text-sm text-muted">{reasons(s)}</span>
+					{#if reasons(s)}<span class="text-sm text-muted">{reasons(s)}</span>{/if}
 				</li>
 			{/each}
 		</ol>
