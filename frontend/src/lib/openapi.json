@@ -1423,6 +1423,44 @@
         "title": "HookResult",
         "type": "object"
       },
+      "HostPlace": {
+        "description": "What puts the host at its place in the rebuild order.",
+        "properties": {
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/Ref"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "node",
+                "dns",
+                "proxy"
+              ],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "uses": {
+            "items": {
+              "$ref": "#/components/schemas/Ref"
+            },
+            "title": "Uses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "needs",
+          "uses"
+        ],
+        "title": "HostPlace",
+        "type": "object"
+      },
       "ImageUpdate": {
         "properties": {
           "checked_at": {
@@ -2062,6 +2100,56 @@
         "title": "PortOwner",
         "type": "object"
       },
+      "RebuildStep": {
+        "description": "A host or Proxmox node in the order to rebuild all of them.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/Ref"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "node",
+                "dns",
+                "proxy"
+              ],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "runbook": {
+            "title": "Runbook",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "roles",
+          "needs",
+          "runbook"
+        ],
+        "title": "RebuildStep",
+        "type": "object"
+      },
       "Ref": {
         "properties": {
           "id": {
@@ -2309,6 +2397,16 @@
             },
             "title": "Packages",
             "type": "array"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostPlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "routes": {
             "items": {
@@ -4480,6 +4578,29 @@
           }
         },
         "summary": "Test Notifications"
+      }
+    },
+    "/api/rebuild-order": {
+      "get": {
+        "description": "In which order to rebuild everything, as in the export: with the kept runbooks of hosts\nthe latest scan could not read.",
+        "operationId": "get_rebuild_order_api_rebuild_order_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RebuildStep"
+                  },
+                  "title": "Response Get Rebuild Order Api Rebuild Order Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Rebuild Order"
       }
     },
     "/api/runbooks": {

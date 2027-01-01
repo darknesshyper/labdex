@@ -26,7 +26,14 @@ from app.core.analysis.inventory import (
 from app.core.analysis.machines import machines
 from app.core.analysis.network import _ip, network_overview
 from app.core.analysis.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
-from app.core.analysis.runbook import build_runbook, kept_runbooks, stored_tasks, summary
+from app.core.analysis.rebuild_order import rebuild_order
+from app.core.analysis.runbook import (
+    build_runbook,
+    export_runbooks,
+    kept_runbooks,
+    stored_tasks,
+    summary,
+)
 from app.core.analysis.search import search
 from app.core.analysis.security import security_findings
 from app.core.analysis.tags import label_tags, own_tags, save_tags, tags_by_entity
@@ -549,6 +556,13 @@ def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
     return sorted(
         (summary(book) for book in books), key=lambda s: (-s["open_tasks"], s["name"].lower())
     )
+
+
+@router.get("/rebuild-order", response_model=list[schemas.RebuildStep])
+def get_rebuild_order(session: SessionDep) -> list[dict[str, Any]]:
+    """In which order to rebuild everything, as in the export: with the kept runbooks of hosts
+    the latest scan could not read."""
+    return rebuild_order(export_runbooks(session, settings.runbook_max_age_days))
 
 
 @router.get("/runbooks/{host_id}", response_model=schemas.Runbook)

@@ -149,6 +149,13 @@ class Inventory:
         return guest_backups(self)
 
     @cached_property
+    def places(self) -> dict[int, dict[str, Any]]:
+        """Per host, its place in the order to rebuild several machines (#230)."""
+        from app.core.analysis.rebuild_order import host_places  # it needs this module
+
+        return host_places(self)
+
+    @cached_property
     def _impact_edges(self) -> Edges:
         return impact_edges(self.shown_relations())
 

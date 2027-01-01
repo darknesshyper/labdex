@@ -21,7 +21,7 @@ test.describe('password login', () => {
 		await page.getByLabel('Password').fill(PASSWORD);
 		await page.getByRole('button', { name: 'Sign in' }).click();
 		await expect(page).toHaveURL(/\/runbooks\/$/);
-		await expect(page.getByRole('link', { name: /docker-01/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: /docker-01.*services/ })).toBeVisible();
 	});
 
 	test('a wrong password shows an error and stays on the login page', async ({ page }) => {

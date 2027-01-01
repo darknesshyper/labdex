@@ -141,6 +141,14 @@ class RunbookSummary(Ref):
     kept: bool  # from an earlier scan, because the latest could not read the host's source
 
 
+class RebuildStep(Ref):
+    """A host or Proxmox node in the order to rebuild all of them."""
+
+    roles: list[Literal["node", "dns", "proxy"]]
+    needs: list[Ref]  # what comes earlier in the order and has to be there
+    runbook: bool  # a node has none, unless it is also read over SSH
+
+
 class GuestDisk(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -357,11 +365,20 @@ class EmergencyNotes(BaseModel):
     markdown: str
 
 
+class HostPlace(BaseModel):
+    """What puts the host at its place in the rebuild order."""
+
+    roles: list[Literal["node", "dns", "proxy"]]
+    needs: list[Ref]
+    uses: list[Ref]  # its DNS server and reverse proxy
+
+
 class Runbook(BaseModel):
     host: Ref
     scan_id: int | None
     incomplete: bool
     scan_errors: list[str]
+    place: HostPlace | None = None  # None: kept by a version without the rebuild order
     kept_from: KeptFrom | None = None  # None: built from the latest scan
     machine: dict[str, Any]
     guest: Guest | None

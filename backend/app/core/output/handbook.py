@@ -12,7 +12,9 @@ from datetime import datetime
 from html import escape
 from typing import Any, assert_never
 
+from app.core.analysis.rebuild_order import rebuild_order
 from app.core.output.runbook_blocks import (
+    ORDER_INTRO,
     Block,
     Code,
     Entries,
@@ -26,6 +28,7 @@ from app.core.output.runbook_blocks import (
     Tasks,
     Text,
     UserNote,
+    order_note,
     runbook_blocks,
 )
 
@@ -100,8 +103,7 @@ def _pre(text: str) -> str:
     return f"<pre><code>{_e(text)}</code></pre>"
 
 
-def _anchor(book: dict[str, Any]) -> str:
-    host = book["host"]
+def _anchor(host: dict[str, Any]) -> str:
     return f"host-{host['id']}"
 
 
@@ -152,7 +154,7 @@ def _host(book: dict[str, Any]) -> str:
     host = book["host"]
     return "\n".join(
         [
-            f'<section class="host" id="{_anchor(book)}">',
+            f'<section class="host" id="{_anchor(host)}">',
             f"<h2>Rebuild {_e(host['name'])}</h2>",
             f'<p class="muted">{_e(host["kind"])}</p>',
             *(_block(b) for b in runbook_blocks(book)),
@@ -161,17 +163,26 @@ def _host(book: dict[str, Any]) -> str:
     )
 
 
+def _step(step: dict[str, Any]) -> str:
+    name = _e(step["name"])
+    if step["runbook"]:
+        name = f'<a href="#{_anchor(step)}">{name}</a>'
+    note = "; ".join(filter(None, [step["kind"] if step["runbook"] else "", order_note(step)]))
+    return f'{name} <span class="muted">{_e(note)}</span>'
+
+
 def build_handbook(
     books: list[dict[str, Any]], scan_id: int, stamp: datetime, emergency: str = ""
 ) -> str:
-    """One HTML file with every runbook and a table of contents."""
+    """One HTML file with every runbook and a table of contents, in the order to rebuild them."""
     when = stamp.replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    toc = "".join(
-        f'<li><a href="#{_anchor(b)}">{_e(b["host"]["name"])}</a> '
-        f'<span class="muted">{_e(b["host"]["kind"])}</span></li>'
-        for b in books
+    order = rebuild_order(books)
+    toc = "".join(f"<li>{_step(step)}</li>" for step in order)
+    by_id = {b["host"]["id"]: b for b in books}
+    hosts = (
+        "\n".join(_host(by_id[s["id"]]) for s in order if s["runbook"])
+        or "<p>No runbooks in this scan.</p>"
     )
-    hosts = "\n".join(_host(b) for b in books) or "<p>No runbooks in this scan.</p>"
     first = ""
     if emergency.strip():
         first = (
@@ -193,7 +204,7 @@ def build_handbook(
 Keep a copy outside the homelab: on your phone, in the cloud or printed.</p>
 </header>
 <main>
-{first}<nav aria-label="Hosts"><h2>Hosts</h2><ol>{toc}</ol></nav>
+{first}<nav aria-label="Hosts"><h2>Hosts</h2><p>{_e(ORDER_INTRO)}</p><ol>{toc}</ol></nav>
 {hosts}
 </main>
 </body>
