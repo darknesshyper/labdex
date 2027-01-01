@@ -147,6 +147,20 @@ def _env(items: list[str] | None) -> dict[str, str]:
     return dict(e.split("=", 1) if "=" in e else (e, "") for e in items or [])
 
 
+def _devices(host_config: dict[str, Any]) -> list[str]:
+    devices = []
+    for device in host_config.get("Devices") or []:
+        if isinstance(device, str):
+            devices.append(device)
+        elif isinstance(device, dict) and device.get("PathOnHost"):
+            host = device["PathOnHost"]
+            container = device.get("PathInContainer") or host
+            permissions = device.get("CgroupPermissions")
+            suffix = f":{permissions}" if permissions and permissions != "rwm" else ""
+            devices.append(f"{host}:{container}{suffix}")
+    return sorted(devices)
+
+
 def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None) -> CollectedEntity:
     """Turns `docker inspect` output into an entity. Pure function, easy to test.
 
@@ -186,6 +200,8 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
     cmd = config.get("Cmd")
     entrypoint = config.get("Entrypoint")
     nano_cpus = host_config.get("NanoCpus") or 0
+    devices = _devices(host_config)
+    cap_add = sorted(host_config.get("CapAdd") or [])
 
     return CollectedEntity(
         kind="container",
@@ -214,6 +230,9 @@ def container_entity(attrs: dict[str, Any], image: dict[str, Any] | None = None)
                     mask_argv(entrypoint) if entrypoint != image_config.get("Entrypoint") else None
                 ),
                 "privileged": host_config.get("Privileged", False),
+                # Only present when set, for the same reason as `docs`.
+                **({"devices": devices} if devices else {}),
+                **({"cap_add": cap_add} if cap_add else {}),
                 "memory_limit_bytes": host_config.get("Memory") or None,
                 "cpu_limit": nano_cpus / 1e9 if nano_cpus else None,
             },
