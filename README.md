@@ -646,7 +646,7 @@ Most other clients take the address and the header in a JSON file:
 | `list_runbooks`, `get_runbook` | The hosts with what is missing to rebuild them, and the runbook of a host or of what runs on it |
 | `list_changes` | What changed in the last days |
 
-- **Read-only:** no tool starts a scan, changes anything or reads `config.yaml`. The answers hold what the API returns to a token, with secrets masked.
+- **Read-only:** no tool starts a scan, changes anything or returns settings from `config.yaml`. The answers hold what the API returns to a token, with secrets masked.
 - **Privacy:** the assistant sends what it reads to its model. With a hosted model, names, IP addresses, Compose files and your notes leave your network. Use a local model if they should not.
 - The assistant has to reach Labdex itself. Clients that only accept a public address or an OAuth login, such as the connectors of web chats, do not work.
 - With forward auth, let `/mcp` through your proxy without a login; the token protects it.
