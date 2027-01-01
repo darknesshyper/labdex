@@ -35,5 +35,22 @@ test('a hint that cannot be accepted stays and says why', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('alert')).toContainText('Could not save');
 	await page.getByRole('button', { name: 'Cancel' }).click();
+	await expect(page.getByRole('alert')).toHaveCount(0);
 	await expect(hint).toBeVisible();
+});
+
+test('undoing one hint keeps the reason that is being written for another', async ({ page }) => {
+	await page.goto('/security/');
+	const port = page.getByRole('listitem').filter({ hasText: 'Port 2283 is published on all interfaces' });
+	await port.getByRole('button', { name: /^Accept the hint/ }).click();
+	await page.getByRole('button', { name: 'Accept', exact: true }).click();
+	await expect(port).toBeHidden();
+
+	const backup = page.getByRole('listitem').filter({ hasText: 'No backup of this guest' });
+	await backup.getByRole('button', { name: /^Accept the hint/ }).click();
+	await page.getByLabel('Reason (optional)').fill('Rebuilt by a script');
+	await page.getByText('1 accepted', { exact: true }).click();
+	await port.getByRole('button', { name: /^No longer accept the hint/ }).click();
+	await expect(page.getByText('1 accepted', { exact: true })).toHaveCount(0);
+	await expect(page.getByLabel('Reason (optional)')).toHaveValue('Rebuilt by a script');
 });

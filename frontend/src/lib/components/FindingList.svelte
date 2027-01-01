@@ -27,12 +27,19 @@
 		error = '';
 	}
 
+	function cancel() {
+		editing = '';
+		error = '';
+	}
+
 	async function change(request: Promise<Finding>) {
 		saving = true;
 		error = '';
 		try {
-			onupdate(await request);
-			editing = '';
+			const changed = await request;
+			onupdate(changed);
+			// Undoing another hint leaves a reason that is being written alone.
+			if (editing === idOf(changed)) editing = '';
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -94,7 +101,7 @@
 							{@attach focus}
 						/>
 						<button class="btn btn-primary" disabled={saving}>{t('security.accept')}</button>
-						<button type="button" class="btn" disabled={saving} onclick={() => (editing = '')}
+						<button type="button" class="btn" disabled={saving} onclick={cancel}
 							>{t('security.cancel')}</button
 						>
 					</form>
