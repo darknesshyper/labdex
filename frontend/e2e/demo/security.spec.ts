@@ -12,6 +12,7 @@ test('accept a security hint with a reason, and undo it', async ({ page }) => {
 	await page.getByLabel('Reason (optional)').fill('The phone app needs it');
 	await page.getByRole('button', { name: 'Accept', exact: true }).click();
 	await expect(hint).toBeHidden(); // in the closed list now
+	await expect(page.locator(':focus')).toHaveAccessibleName(/^Accept the hint for/); // the next one
 	await accepted.click();
 	await expect(hint).toContainText('Reason: The phone app needs it');
 
@@ -23,6 +24,7 @@ test('accept a security hint with a reason, and undo it', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'immich-server', level: 1 })).toBeVisible();
 	await page.getByText('1 accepted', { exact: true }).click();
 	await hint.getByRole('button', { name: /^No longer accept the hint/ }).click();
+	await expect(hint.getByRole('button', { name: /^Accept the hint/ })).toBeFocused();
 	await expect(page.getByText('1 accepted', { exact: true })).toHaveCount(0);
 	await expect(hint).toBeVisible();
 });
@@ -34,8 +36,10 @@ test('a hint that cannot be accepted stays and says why', async ({ page }) => {
 	await hint.getByRole('button', { name: /^Accept the hint/ }).click();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('alert')).toContainText('Could not save');
+	await expect(page.getByLabel('Reason (optional)')).toHaveAccessibleDescription(/Could not save/);
 	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('alert')).toHaveCount(0);
+	await expect(hint.getByRole('button', { name: /^Accept the hint/ })).toBeFocused();
 	await expect(hint).toBeVisible();
 });
 
