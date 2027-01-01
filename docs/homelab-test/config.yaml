@@ -76,6 +76,12 @@ sources:
       url: http://CHANGE_ME:3001
       api_key: CHANGE_ME           # Settings > API Keys
 
+  - name: cloudflare
+    type: cloudflare_tunnel
+    options:
+      account_id: CHANGE_ME        # dash.cloudflare.com/<account ID>
+      api_token: CHANGE_ME         # permission: Account > Cloudflare Tunnel > Read
+
 # Optional: write Markdown docs after every scan into data/docs.
 # export:
 #   dir: /data/docs

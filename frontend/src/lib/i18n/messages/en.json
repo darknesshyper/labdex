@@ -319,6 +319,13 @@
     "monitor_type": "Type of monitor",
     "monitored_address": "Monitored address",
     "monitor_status": "Status",
+    "public_via": "Public via",
+    "tunnel": "Tunnel",
+    "tunnel_status": "Status of the tunnel",
+    "login_required": "Login required by the tunnel",
+    "rules_unknown": "Rules unknown to Cloudflare",
+    "targets": "Leads to",
+    "host_header": "Sent as host",
     "restore_on": "Restore from",
     "backup_count": "Backups kept",
     "backup_bytes": "Size",
@@ -341,6 +348,7 @@
     "dns_server": "DNS servers",
     "backup_store": "Backup datastores",
     "monitor": "Monitors",
+    "public_host": "Public addresses",
     "device": "Devices"
   },
   "relation": {
@@ -375,6 +383,10 @@
     "monitors": {
       "out": "Monitors",
       "in": "Monitored by"
+    },
+    "exposes": {
+      "out": "Opens",
+      "in": "Public as"
     },
     "connected_to": {
       "out": "Connected to",
@@ -634,7 +646,7 @@
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom. Use Tab to focus a box and Enter to open its entry.",
           "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
           "3": "Runbooks: one rebuild guide per host, with your notes, what to back up and a checklist you can tick off. The overview shows what is still missing for each host. The emergency handbook puts all of them in one HTML file for offline use, after your emergency information. If more than one machine is gone, the rebuild order says which one comes first.",
-          "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup. Accept a hint that is on purpose to hide it.",
+          "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup. Accept a hint that is on purpose to hide it. The page also lists what your Cloudflare tunnels make reachable from the internet.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",
@@ -654,7 +666,8 @@
           "3": "Reverse proxies: Traefik, Nginx Proxy Manager and Caddy, through their APIs. For HTTPS domains Labdex also reads who issued the certificate and when it expires, and warns 14 days before.",
           "4": "DNS and DHCP: AdGuard Home and Pi-hole, for local DNS records and leases, blocklists, own rules and upstream servers.",
           "5": "Proxmox Backup Server: an API token with the DatastoreAudit role. Labdex shows the last backup, verification and retention per VM and LXC, and adds the restore command to the runbook. Datastores are not drawn in the topology.",
-          "6": "Uptime Kuma: an API key. Entries show which monitor watches them and its status, and the security hints list domains without a monitor. Monitors are not drawn in the topology."
+          "6": "Uptime Kuma: an API key. Entries show which monitor watches them and its status, and the security hints list domains without a monitor. Monitors are not drawn in the topology.",
+          "7": "Cloudflare Tunnel: an API token that may only read tunnels. The Security page lists the public hostnames with everything behind them, and entries say when they can be reached from the internet. Public addresses are not drawn in the topology."
         }
       },
       "secrets": {
@@ -809,7 +822,8 @@
       "adguard_home": "AdGuard Home",
       "pihole": "Pi-hole",
       "proxmox_backup": "Proxmox Backup Server",
-      "uptime_kuma": "Uptime Kuma"
+      "uptime_kuma": "Uptime Kuma",
+      "cloudflare_tunnel": "Cloudflare Tunnel"
     },
     "field": {
       "host": "Host or IP",
@@ -831,6 +845,8 @@
       "username": "User name",
       "password": "Password",
       "api_key": "API key",
+      "account_id": "Account ID",
+      "api_token": "API token",
       "email": "E-mail",
       "check_certificates": "Read the certificates of the domains"
     },
@@ -854,7 +870,8 @@
       "adguard_home": "Use the URL of the web UI and a login. With two synced instances, add only the one that runs DHCP.",
       "pihole": "Pi-hole v6: create an app password under Settings → Web interface / API and enter it as password.",
       "proxmox_backup": "On the backup server, create a read-only user and API token. User and token both need the role. Use the secret from the generate-token command as token secret.",
-      "uptime_kuma": "In Uptime Kuma open Settings → API Keys, add a key and enter it here. URL is the web UI, port 3001 by default. The key can only read the metrics."
+      "uptime_kuma": "In Uptime Kuma open Settings → API Keys, add a key and enter it here. URL is the web UI, port 3001 by default. The key can only read the metrics.",
+      "cloudflare_tunnel": "In the Cloudflare dashboard create a custom API token with the single permission Account → Cloudflare Tunnel → Read. The account ID is in the address of the dashboard: dash.cloudflare.com/<account ID>."
     },
     "copy_failed": "Copy failed, select the text"
   },
@@ -929,5 +946,25 @@
     "down": "down",
     "pending": "pending",
     "maintenance": "maintenance"
+  },
+  "public": {
+    "title": "Reachable from the internet",
+    "intro": "What your tunnels open to the outside, with everything behind it. Labdex only knows the tunnels it reads: port forwards on your router are not listed.",
+    "login": "Login required",
+    "rules_unknown": "The rules of this tunnel are in a file on the machine that runs cloudflared. Cloudflare does not know them, so look there for what it opens.",
+    "tunnel": "Tunnel: {status}",
+    "leads_to": "Leads to",
+    "unmatched": "Leads to {addresses}, which Labdex could not match to an entry.",
+    "load_failed": "Could not load what is reachable from the internet: {error}",
+    "here": "This can be reached from the internet as:",
+    "via": {
+      "cloudflare_tunnel": "Cloudflare Tunnel"
+    },
+    "status": {
+      "healthy": "connected",
+      "degraded": "partly connected",
+      "down": "not connected",
+      "inactive": "never connected"
+    }
   }
 }

@@ -69,6 +69,11 @@ sources:
   #   options:
   #     url: http://10.0.10.21:3001
   #     api_key: "..."              # Settings > API Keys
+  # - name: cloudflare
+  #   type: cloudflare_tunnel
+  #   options:
+  #     account_id: "..."           # dash.cloudflare.com/<account ID>
+  #     api_token: "..."            # permission: Account > Cloudflare Tunnel > Read
 
 # Optional: write the documentation as Markdown after every scan.
 # export:

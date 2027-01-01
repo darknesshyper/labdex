@@ -301,6 +301,13 @@ entities:
   - {kind: monitor, id: Passwords, attributes: {monitor_type: keyword, monitored_address: "https://vault.home.example/alive", monitor_status: up}}
   - {kind: monitor, id: Proxmox, attributes: {monitor_type: http, monitored_address: "https://10.0.10.5:8006", monitor_status: up}}
   - {kind: monitor, id: Internet, attributes: {monitor_type: ping, monitored_address: 1.1.1.1, monitor_status: up}}
+  # Cloudflare Tunnel
+  - kind: public_host
+    id: photos.home.example
+    attributes: {public_via: cloudflare_tunnel, tunnel: homelab, tunnel_status: healthy, login_required: false, targets: [{url: "http://traefik:80", host: traefik, port: 80}]}
+  - kind: public_host
+    id: nas.home.example
+    attributes: {public_via: cloudflare_tunnel, tunnel: homelab, tunnel_status: healthy, login_required: true, targets: [{url: "http://traefik:80", host: traefik, port: 80}]}
 relations:
   - {from: adguard-dns, to: "102", type: runs_on}
   - {from: adguard, from_kind: linux_host, to: "102", type: runs_on}

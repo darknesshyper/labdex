@@ -89,6 +89,18 @@ class Finding(BaseModel):
     accepted: Accepted | None
 
 
+class PublicHost(Ref):
+    """A hostname that is reachable from the internet."""
+
+    via: str | None  # cloudflare_tunnel
+    tunnel: str | None
+    status: str | None  # healthy, degraded, down or inactive
+    login_required: bool  # the tunnel refuses requests without a login at Cloudflare Access
+    rules_unknown: bool  # the tunnel's rules are in a file Cloudflare cannot tell Labdex about
+    addresses: list[str]  # where the tunnel sends requests
+    reaches: list[Ref]
+
+
 class ImageUpdate(BaseModel):
     image: str
     newer: str | None  # tag with the same major version
@@ -109,6 +121,7 @@ class EntityDetail(BaseModel):
     label_tags: list[str]  # from the container label `labdex.tags`
     changes: list[EntityChange]
     findings: list[Finding]
+    public: list[PublicHost]  # the public hostnames that lead here
     update: ImageUpdate | None  # None: not a container, or its image is not looked up
     has_runbook: bool  # it is a host of its own, see GET /api/runbooks/{id}
 

@@ -11,7 +11,15 @@ from collections.abc import Iterable
 from typing import Any
 
 # Relation types where the *source* stops working when the *target* goes down.
-AFFECTS_SOURCE = {"runs_on", "depends_on", "routes_to", "resolves_to", "mounts", "connected_to"}
+AFFECTS_SOURCE = {
+    "runs_on",
+    "depends_on",
+    "routes_to",
+    "resolves_to",
+    "mounts",
+    "connected_to",
+    "exposes",
+}
 # Relation types where the *target* is affected when the *source* goes down.
 AFFECTS_TARGET = {"member_of"}
 

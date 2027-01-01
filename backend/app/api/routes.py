@@ -26,6 +26,7 @@ from app.core.analysis.inventory import (
 from app.core.analysis.machines import machines
 from app.core.analysis.network import _ip, network_overview
 from app.core.analysis.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
+from app.core.analysis.public import public_hosts
 from app.core.analysis.rebuild_order import rebuild_order
 from app.core.analysis.runbook import (
     build_runbook,
@@ -141,6 +142,11 @@ def get_entity(entity_id: EntityId, session: SessionDep) -> dict[str, Any]:
         "label_tags": label_tags(attributes),
         "changes": changes,
         "findings": security_findings(session, entity_id),
+        "public": [
+            host
+            for host in public_hosts(session)
+            if any(target["id"] == entity_id for target in host["reaches"])
+        ],
         "update": _update(session, entity, attributes) if entity.last_seen_scan == latest else None,
         "has_runbook": entity.kind in HOST_KINDS and Inventory(session).host(entity_id) is not None,
     }
@@ -627,6 +633,12 @@ def network(session: SessionDep) -> dict[str, Any]:
         **network_overview(session),
         "tags": tags_by_entity(session, latest_scan_id(session)),
     }
+
+
+@router.get("/public", response_model=list[schemas.PublicHost])
+def list_public(session: SessionDep) -> list[dict[str, Any]]:
+    """What is reachable from the internet, as far as the sources say (issue #232)."""
+    return public_hosts(session)
 
 
 @router.get("/security", response_model=list[schemas.Finding])

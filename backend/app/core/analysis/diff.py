@@ -24,6 +24,7 @@ VOLATILE_KEYS = frozenset(
         "backup_count",
         "backup_bytes",
         "monitor_status",
+        "tunnel_status",
     }
 )
 

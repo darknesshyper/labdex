@@ -23,6 +23,7 @@ const ICONS = {
   router: "M3 14h18v6H3zM7 17h.01M11 17h.01M12 14v-4M8.5 7.5a5 5 0 0 1 7 0M5.5 4.5a9.2 9.2 0 0 1 13 0",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   pulse: "M3 12h4l3-8 4 16 3-8h4",
+  cloud: "M7 19h10.5a4.5 4.5 0 0 0 .6-8.96A6.5 6.5 0 0 0 5.6 11.2 4 4 0 0 0 7 19z",
   dot: "M12 12h.01",
 };
 
@@ -41,6 +42,7 @@ export const KINDS: Record<string, KindStyle> = {
   dns_server: { color: "var(--kind-dns-server)", icon: ICONS.shield },
   dhcp_lease: { color: "var(--kind-dhcp-lease)", icon: ICONS.plug },
   monitor: { color: "var(--kind-monitor)", icon: ICONS.pulse },
+  public_host: { color: "var(--kind-public-host)", icon: ICONS.cloud },
   backup_store: { color: "var(--kind-backup-store)", icon: ICONS.archive },
 };
 

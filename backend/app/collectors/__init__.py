@@ -7,12 +7,14 @@ from app.collectors.monitoring import UptimeKumaCollector
 from app.collectors.pbs import PbsCollector
 from app.collectors.proxmox import ProxmoxCollector
 from app.collectors.proxy import CaddyCollector, NpmCollector, TraefikCollector
+from app.collectors.tunnels import CloudflareTunnelCollector
 
 REGISTRY: dict[str, type[Collector]] = {
     c.type: c
     for c in (
         AdGuardCollector,
         CaddyCollector,
+        CloudflareTunnelCollector,
         DemoCollector,
         DockerCollector,
         LinuxCollector,
