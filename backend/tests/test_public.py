@@ -217,6 +217,8 @@ HOMELAB = [
     _container("grafana", "grafana/grafana:11", ["127.0.0.1:3000->3000/tcp"]),
     _domain("photos.home.example", "immich:2283"),
     _domain("grafana.home.example", "grafana:3000"),
+    _entity("vm", "103", ips=["10.0.10.60"]),
+    _domain("nas.home.example", "10.0.10.60:5000"),
     _entity("dns_record", "apps.lan", dns={"answers": ["10.0.10.21"]}),
 ]
 
@@ -259,9 +261,17 @@ def _exposed(*rules, homelab=HOMELAB, tunnels=1):
         (
             "*.home.example",
             "http://traefik:80",
-            {"traefik", "photos.home.example", "grafana.home.example"},
+            {"traefik", "photos.home.example", "grafana.home.example", "nas.home.example"},
         ),
         ("a.example", "http://192.0.2.9", set()),
+        # Unknown target: what has the same name is probably meant, but a wildcard says nothing.
+        ("photos.home.example", "http://192.0.2.9", {"photos.home.example"}),
+        ("*.home.example", "http://192.0.2.9", set()),
+        # cloudflared answers itself: nothing behind it is reached.
+        ("photos.home.example", "hello_world", set()),
+        # Straight to the VM behind another domain, and to another port of it.
+        ("photos.home.example", "http://10.0.10.60:5000", {"103"}),
+        ("photos.home.example", "http://10.0.10.60:443", {"103", "photos.home.example"}),
         ("a.example", "http://localhost:3000", set()),  # no cloudflared in sight
     ],
 )

@@ -33,6 +33,7 @@
 							>
 								<KindIcon kind={e.kind} size={14} />
 								<span class="break-all">{e.name}</span>
+								<span class="sr-only">({kindLabel(e.kind)})</span>
 							</a>
 						{/each}
 					</div>
