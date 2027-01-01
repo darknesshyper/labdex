@@ -431,6 +431,12 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 
 SVG and PNG use the colors of the theme you see, light or dark; draw.io has a dark mode of its own. Your browser creates the files, nothing is sent anywhere.
 
+### Security hints
+
+The Security page lists things worth a second look from the latest scan, such as privileged containers, published ports without a proxy route or expiring certificates. Entries show their own hints as well.
+
+If something is on purpose, accept its hint, with a reason if you like. It moves to a closed list at the end, sends no notification and stays accepted after the next scans and when the container is created again. Undo it there at any time. An accepted hint covers only what it says: another port, another mounted folder or a new certificate that runs out is shown again.
+
 ### Notifications
 
 After a scan that found changes or new security hints, Labdex can send a short message. Add the targets under `notify:` in `config.yaml`:

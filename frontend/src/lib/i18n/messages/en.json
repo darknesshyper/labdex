@@ -524,7 +524,7 @@
   },
   "security": {
     "title": "Security hints",
-    "intro": "Things worth a second look, taken from the latest scan. Labdex is not a vulnerability scanner.",
+    "intro": "Things worth a second look, taken from the latest scan. Labdex is not a vulnerability scanner. If something is on purpose, accept its hint: it is hidden then and sends no notification.",
     "none": "No hints for the latest scan.",
     "severity": {
       "high": "High",
@@ -548,7 +548,17 @@
       "backup_verify_failed": "The newest backup ({date}) failed verification: it may not be restorable.",
       "not_monitored": "No monitor in Uptime Kuma: nobody is told when this domain stops working."
     },
-    "load_failed": "Could not load security hints: {error}"
+    "load_failed": "Could not load security hints: {error}",
+    "accept": "Accept",
+    "accept_label": "Accept the hint for {name}: {hint}",
+    "accept_failed": "Could not save: {error}",
+    "cancel": "Cancel",
+    "reason": "Reason (optional)",
+    "reason_is": "Reason: {reason}",
+    "accepted": "{count} accepted",
+    "undo": "Undo",
+    "undo_label": "No longer accept the hint for {name}: {hint}",
+    "none_open": "No open hints."
   },
   "updates": {
     "title": "Image updates",
@@ -624,7 +634,7 @@
           "1": "Topology: how hosts, VMs, containers, domains and proxies hang together. Drag to move, scroll to zoom. Use Tab to focus a box and Enter to open its entry.",
           "2": "Changes: what changed between two scans, any earlier scan to compare with (e.g. from before an upgrade), and the scan interval.",
           "3": "Runbooks: one rebuild guide per host, with your notes, what to back up and a checklist you can tick off. The overview shows what is still missing for each host. The emergency handbook puts all of them in one HTML file for offline use, after your emergency information. If more than one machine is gone, the rebuild order says which one comes first.",
-          "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup.",
+          "4": "Security: hints such as privileged containers, open ports on all interfaces, images without a version, or VMs and LXCs without a recent backup. Accept a hint that is on purpose to hide it.",
           "5": "Export: a ZIP with Markdown pages and Mermaid diagrams, ready for a Git repository or a wiki.",
           "6": "Sources: every source with the result of the last scan and a connection test. With a login you can also add, edit and delete sources and set the export here; Labdex writes the changes to config.yaml.",
           "7": "Network: every IP address with the machines that use it and the DNS names that point to it, the ports in use per machine, and conflicts.",

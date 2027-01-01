@@ -33,6 +33,7 @@ All notable changes to Labdex are listed here. The format follows
 - Download the machines as an Ansible inventory, grouped by kind, Proxmox node and Compose project, or as CSV files to import in NetBox (#78).
 - The Runbooks page shows for every host what is missing to rebuild it, such as files Labdex could not read, a missing backup or secrets to store, with the most gaps first (#229).
 - A rebuild order over all hosts, on the Runbooks page, in the emergency handbook and in the export: nodes, DNS servers and reverse proxies first, and every host after what it needs (#230).
+- Accept a security hint that is on purpose, with an optional reason: it is hidden and sends no notification until you undo it (#231).
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.

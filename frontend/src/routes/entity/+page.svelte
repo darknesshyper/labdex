@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { api, type EntityDetail, type FieldDiff } from '#lib/api.js';
+	import { api, withFinding, type EntityDetail, type FieldDiff, type Finding } from '#lib/api.js';
 	import CodeBlock from '#lib/components/CodeBlock.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
@@ -72,6 +72,12 @@
 		const current = visit;
 		const fresh = await api.entity(id);
 		if (current === visit) entity.data = fresh;
+	}
+
+	function updateFinding(f: Finding) {
+		// Another entry may be on the page by now.
+		if (detail && detail.entity.id === f.entity.id)
+			entity.data = { ...detail, findings: withFinding(detail.findings, f) };
 	}
 
 	const isObject = (v: unknown): v is Row =>
@@ -272,9 +278,13 @@
 
 		<div class="min-w-0 space-y-6">
 			{#if detail.findings.length}
-				<section class="card border-amber-300 dark:border-amber-900/60">
+				<section
+					class="card {detail.findings.some((f) => !f.accepted)
+						? 'border-amber-300 dark:border-amber-900/60'
+						: ''}"
+				>
 					<h2 class="card-title">{t('security.title')}</h2>
-					<FindingList findings={detail.findings} showEntity={false} />
+					<FindingList findings={detail.findings} showEntity={false} onupdate={updateFinding} />
 				</section>
 			{/if}
 			{#if detail.update}

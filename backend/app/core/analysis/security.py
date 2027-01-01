@@ -12,7 +12,7 @@ from app.core.analysis.backups import backup_findings
 from app.core.analysis.inventory import Inventory, latest_scan
 from app.core.analysis.source_results import failed_sources, last_read
 from app.kinds import GUEST_KINDS, Kind, Rel, parse_published
-from app.models import Entity, EntitySnapshot, Relation, Scan
+from app.models import AcceptedHint, Entity, EntitySnapshot, Relation, Scan
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 DOCKER_SOCKETS = ("/var/run/docker.sock", "/run/docker.sock")
@@ -29,6 +29,8 @@ ALL_INTERFACES = ("0.0.0.0", "::", "")
 PROXY_PORTS = {80, 443}
 OLD_IMAGE = timedelta(days=365)
 CERTIFICATE_WARNING = timedelta(days=14)
+# Hints whose date moves on by itself: still the same hint.
+DATED = ("old_image", "old_backup")
 
 
 def _parse_time(value: Any) -> datetime | None:
@@ -260,10 +262,28 @@ def domain_findings(
     ]
 
 
+def hint_key(kind: str, params: dict[str, Any]) -> str:
+    """What an accepted hint is recognized by on its entry (#231). Another port, folder or
+    certificate is another hint, so it is shown again."""
+    parts = [] if kind in DATED else [f"{k}={v}" for k, v in sorted(params.items())]
+    return "|".join([kind, *parts])
+
+
+def _mark_accepted(session: Session, findings: list[dict[str, Any]], entity_id: int | None) -> None:
+    query = select(AcceptedHint)
+    if entity_id is not None:
+        query = query.where(AcceptedHint.entity_id == entity_id)
+    accepted = {(a.entity_id, a.key): a for a in session.exec(query)}
+    for f in findings:
+        f["key"] = hint_key(f["kind"], f["params"])
+        row = accepted.get((f["entity"]["id"], f["key"]))
+        f["accepted"] = {"reason": row.reason, "accepted_at": row.accepted_at} if row else None
+
+
 def security_findings(
     session: Session, entity_id: int | None = None, scan: Scan | None = None
 ) -> list[dict[str, Any]]:
-    """Hints from a scan, the latest one unless given."""
+    """Hints from a scan, the latest one unless given. Accepted ones are marked, not left out."""
     scan = scan or latest_scan(session)
     if scan is None:
         return []
@@ -303,5 +323,6 @@ def security_findings(
                 }
             )
     result += _guest_findings(session, scan, now, entity_id)
+    _mark_accepted(session, result, entity_id)
     result.sort(key=lambda f: (SEVERITY_ORDER[f["severity"]], f["entity"]["name"], f["kind"]))
     return result

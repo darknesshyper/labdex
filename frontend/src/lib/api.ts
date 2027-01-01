@@ -56,13 +56,7 @@ export type Change = {
   entity: Pick<Entity, "id" | "kind" | "name">;
 };
 
-export type Finding = {
-  severity: "high" | "medium" | "low";
-  kind: string;
-  text: string;
-  params: Record<string, string | number | null>;
-  entity: Pick<Entity, "id" | "kind" | "name">;
-};
+export type Finding = Schemas["Finding"];
 
 
 export type Topology = {
@@ -238,6 +232,16 @@ export const api = {
   scans: (include: number[] = []) =>
     request<Scan[]>(`/scans?limit=500${include.map((id) => `&include=${id}`).join("")}`),
   security: () => request<Finding[]>("/security"),
+  /** Marks a security hint as on purpose and returns it. */
+  acceptHint: (id: number, key: string, reason: string) =>
+    request<Finding>(`/entities/${id}/accepted-hints`, {
+      method: "PUT",
+      body: JSON.stringify({ key, reason }),
+    }),
+  undoAcceptHint: (id: number, key: string) =>
+    request<Finding>(`/entities/${id}/accepted-hints?key=${encodeURIComponent(key)}`, {
+      method: "DELETE",
+    }),
   updates: () => request<ImageUpdates>("/updates"),
   sources: () => request<SourceStatus[]>("/sources"),
   testSource: (name: string) =>
@@ -315,3 +319,7 @@ export const api = {
       body: JSON.stringify({ markdown }),
     }),
 };
+
+/** The list with one hint in its new state, after it was accepted or taken back. */
+export const withFinding = (findings: Finding[], changed: Finding) =>
+  findings.map((f) => (f.entity.id === changed.entity.id && f.key === changed.key ? changed : f));

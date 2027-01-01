@@ -1,0 +1,39 @@
+import { expect, test } from '../fixtures';
+
+test('accept a security hint with a reason, and undo it', async ({ page }) => {
+	await page.goto('/security/');
+	const hint = page.getByRole('listitem').filter({ hasText: 'Port 2283 is published on all interfaces' });
+	const accepted = page.getByText('1 accepted', { exact: true });
+	await expect(hint).toContainText('immich-server');
+	await expect(accepted).toHaveCount(0);
+
+	await hint.getByRole('button', { name: /^Accept the hint for immich-server/ }).click();
+	await expect(page.getByLabel('Reason (optional)')).toBeFocused();
+	await page.getByLabel('Reason (optional)').fill('The phone app needs it');
+	await page.getByRole('button', { name: 'Accept', exact: true }).click();
+	await expect(hint).toBeHidden(); // in the closed list now
+	await accepted.click();
+	await expect(hint).toContainText('Reason: The phone app needs it');
+
+	// Kept, and the same on the page of the entry.
+	await page.reload();
+	await expect(hint).toBeHidden();
+	await page.getByText('1 accepted', { exact: true }).click();
+	await hint.getByRole('link', { name: 'immich-server' }).click();
+	await expect(page.getByRole('heading', { name: 'immich-server', level: 1 })).toBeVisible();
+	await page.getByText('1 accepted', { exact: true }).click();
+	await hint.getByRole('button', { name: /^No longer accept the hint/ }).click();
+	await expect(page.getByText('1 accepted', { exact: true })).toHaveCount(0);
+	await expect(hint).toBeVisible();
+});
+
+test('a hint that cannot be accepted stays and says why', async ({ page }) => {
+	await page.route('**/accepted-hints', (route) => route.abort());
+	await page.goto('/security/');
+	const hint = page.getByRole('listitem').filter({ hasText: 'Port 2283 is published on all interfaces' });
+	await hint.getByRole('button', { name: /^Accept the hint/ }).click();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('alert')).toContainText('Could not save');
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await expect(hint).toBeVisible();
+});

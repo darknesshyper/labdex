@@ -400,6 +400,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entities/{entity_id}/accepted-hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Accept Hint
+         * @description Mark a security hint as on purpose, or change the reason.
+         */
+        put: operations["accept_hint_api_entities__entity_id__accepted_hints_put"];
+        post?: never;
+        /** Undo Accept */
+        delete: operations["undo_accept_api_entities__entity_id__accepted_hints_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entities/{entity_id}/note": {
         parameters: {
             query?: never;
@@ -934,6 +955,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** Accepted */
+        Accepted: {
+            /** Accepted At */
+            accepted_at: string;
+            /** Reason */
+            reason: string;
+        };
         /** AddressItem */
         AddressItem: {
             /** Conflict */
@@ -1263,7 +1301,10 @@ export interface components {
         };
         /** Finding */
         Finding: {
+            accepted: components["schemas"]["Accepted"] | null;
             entity: components["schemas"]["Ref"];
+            /** Key */
+            key: string;
             /** Kind */
             kind: string;
             /** Params */
@@ -2874,6 +2915,74 @@ export interface operations {
             };
         };
     };
+    accept_hint_api_entities__entity_id__accepted_hints_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Finding"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_accept_api_entities__entity_id__accepted_hints_delete: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Finding"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_note_api_entities__entity_id__note_put: {
         parameters: {
             query?: never;
@@ -3489,9 +3598,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["Finding"][];
                 };
             };
         };
