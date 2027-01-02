@@ -1,5 +1,6 @@
 {
   "nav": {
+    "skip_to_content": "Vai al contenuto",
     "inventory": "Inventario",
     "topology": "Topologia",
     "changes": "Modifiche",
@@ -9,6 +10,7 @@
     "main": "Navigazione principale",
     "runbooks": "Runbook",
     "security": "Sicurezza",
+    "updates": "Aggiornamenti",
     "help": "Aiuto",
     "sources": "Fonti",
     "network": "Rete",
@@ -23,7 +25,28 @@
     "no_match": "Nessun risultato per \"{query}\".",
     "count": "{count} elementi",
     "rackula": "Layout del rack per Rackula",
-    "rackula_hint": "Scarica gli host fisici come layout di partenza per Rackula (.Rackula.zip)"
+    "rackula_hint": "Scarica gli host fisici come layout di partenza per Rackula (.Rackula.zip)",
+    "csv": "Inventario in CSV",
+    "csv_hint": "Scarica l'inventario come file CSV per un foglio di calcolo (.csv)",
+    "downloads": "Download",
+    "ansible": "Inventario Ansible",
+    "ansible_hint": "Scarica nodi, VM, LXC e host come inventario Ansible (.yaml)",
+    "netbox": "Importazione in NetBox",
+    "netbox_hint": "Scarica dispositivi, VM, indirizzi IP e servizi come file CSV da importare in NetBox (.zip)"
+  },
+  "tags": {
+    "title": "Tag",
+    "filter": "Filtra per tag",
+    "no_match": "Nessuna voce ha tutti i tag selezionati.",
+    "new": "Nuovo tag",
+    "placeholder": "ad es. produzione",
+    "add": "Aggiungi",
+    "remove": "Rimuovi il tag {tag}",
+    "from_label": "Dalla label del container labdex.tags",
+    "label_hint": "I tag tratteggiati provengono dalla label del container labdex.tags e si modificano lì.",
+    "save_failed": "Impossibile salvare i tag: {error}",
+    "topology_hint": "Mostra le voci con questi tag e ciò su cui sono in esecuzione.",
+    "network_hint": "I conflitti vengono sempre mostrati per intero."
   },
   "changes": {
     "title": "Modifiche",
@@ -66,10 +89,57 @@
     "not_found_text": "Non esiste una voce con questo ID. Il link potrebbe essere errato o provenire da un altro database Labdex.",
     "to_inventory": "Vai all'inventario"
   },
+  "device": {
+    "add": "Aggiungi dispositivo",
+    "edit": "Modifica dispositivo",
+    "by_hand": "inserito a mano",
+    "title_new": "Aggiungi un dispositivo",
+    "intro": "Per ciò che Labdex non può leggere da solo, come un router, uno switch o un UPS. Una scansione non li modifica né li rimuove mai.",
+    "name": "Nome",
+    "type_label": "Tipo",
+    "ips": "Indirizzi IP",
+    "ips_hint": "Uno per riga.",
+    "links": "Link",
+    "links_hint": "Uno per riga, ad esempio la pagina web del dispositivo o il suo manuale. Non inserire password o token.",
+    "create": "Aggiungi e collega",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "delete": "Elimina dispositivo",
+    "delete_text": "Vengono eliminati anche la sua nota e i suoi collegamenti.",
+    "delete_confirm": "Conferma eliminazione",
+    "not_found": "Dispositivo non trovato",
+    "not_found_text": "Non esiste un dispositivo con questo ID. Potrebbe essere stato eliminato.",
+    "connections": "Collegamenti",
+    "connections_none": "Non ancora collegato a nulla. Indica cosa alimenta o serve questo dispositivo, oppure di cosa ha bisogno: comparirà nella topologia e in \"Se questo elemento si ferma\".",
+    "connections_hint": "\"Alimenta o serve\" vale per corrente e rete: un UPS alimenta un server, un router serve uno switch. Se il dispositivo si ferma, si ferma anche ciò che ne dipende.",
+    "relation": "Relazione",
+    "entry": "Voce",
+    "choose": "Scegli…",
+    "connect": "Collega",
+    "refresh_failed": "Il collegamento è stato modificato, ma non è stato possibile aggiornare questa pagina. Ricaricala.",
+    "remove": "Rimuovi il collegamento con {name}",
+    "type": {
+      "router": "Router",
+      "switch": "Switch",
+      "access_point": "Access point",
+      "ups": "UPS",
+      "nas": "NAS",
+      "smart_plug": "Presa smart",
+      "other": "Altro"
+    }
+  },
   "topology": {
     "title": "Topologia",
+    "keyboard": "Premi Invio per aprire questa voce. Premi Spazio per selezionarla, poi usa i tasti freccia per spostarla.",
     "route": "Route",
-    "legend": "Legenda"
+    "legend": "Legenda",
+    "download": "Scarica come",
+    "download_failed": "Impossibile creare l'immagine. Prova con il file SVG.",
+    "format": {
+      "svg": "SVG",
+      "png": "PNG",
+      "drawio": "draw.io"
+    }
   },
   "value": {
     "yes": "sì",
@@ -106,6 +176,7 @@
   "field": {
     "reference": "Immagine",
     "digest": "Digest",
+    "digests": "Tutti i digest",
     "created": "Data di build",
     "state": "Stato",
     "health": "Healthcheck",
@@ -184,6 +255,10 @@
     "expires": "Scadenza",
     "owner": "Proprietario",
     "docs": "Documentazione",
+    "issuer": "Emittente",
+    "names": "Valido per",
+    "covers_domain": "Copre questo dominio",
+    "check": "Controllo del certificato",
     "locations": "Posizioni di archiviazione",
     "bridges": "Bridge",
     "storages": "Storage",
@@ -229,7 +304,27 @@
     "tags": "Tag",
     "dns_settings": "Impostazioni DNS",
     "key": "Impostazione",
-    "value": "Valore"
+    "value": "Valore",
+    "path": "Percorso",
+    "gc_schedule": "Garbage collection",
+    "prune_jobs": "Processi di prune",
+    "verify_jobs": "Processi di verifica",
+    "backups": "Backup",
+    "namespace": "Namespace",
+    "max_depth": "Livelli inferiori",
+    "schedule": "Pianificazione",
+    "keeps": "Conserva",
+    "last_backup_on": "Ultimo backup",
+    "verify_state": "Verifica",
+    "monitor_type": "Tipo di monitor",
+    "monitored_address": "Indirizzo monitorato",
+    "monitor_status": "Stato",
+    "restore_on": "Ripristina dal",
+    "backup_count": "Backup conservati",
+    "backup_bytes": "Dimensione",
+    "encrypted": "Crittografato",
+    "device_type": "Tipo",
+    "links": "Link"
   },
   "kind": {
     "node": "Nodi Proxmox",
@@ -243,7 +338,10 @@
     "linux_host": "Host Linux",
     "dns_record": "Record DNS",
     "dhcp_lease": "Lease DHCP",
-    "dns_server": "Server DNS"
+    "dns_server": "Server DNS",
+    "backup_store": "Datastore di backup",
+    "monitor": "Monitor",
+    "device": "Dispositivi"
   },
   "relation": {
     "runs_on": {
@@ -269,6 +367,18 @@
     "resolves_to": {
       "out": "Si risolve in",
       "in": "Nome assegnato da"
+    },
+    "backs_up": {
+      "out": "Esegue il backup di",
+      "in": "Backup salvato in"
+    },
+    "monitors": {
+      "out": "Monitora",
+      "in": "Monitorato da"
+    },
+    "connected_to": {
+      "out": "Collegato a",
+      "in": "Alimenta o serve"
     }
   },
   "compose_error": {
@@ -280,7 +390,9 @@
     "too_large": "Il file supera i 256 KB.",
     "invalid_yaml": "Il file non è YAML valido. Non viene salvato perché non sarebbe possibile mascherare i segreti che contiene.",
     "outside_mount": "Il percorso punta fuori dalla cartella montata, quindi Labdex non lo legge.",
-    "not_utf8": "Il file non è testo UTF-8."
+    "not_utf8": "Il file non è testo UTF-8.",
+    "agent_not_mounted": "L'agent Labdex su questo host Docker non vede questa cartella. Montala in sola lettura in /hostfs nel file Compose dell'agent, ad esempio /srv:/hostfs/srv:ro.",
+    "not_compose": "Questo non è un file Compose, quindi l'agent Labdex non lo invia."
   },
   "proxy": {
     "unmatched": "non trovato",
@@ -338,7 +450,8 @@
       "backup": "Verifica che ogni percorso nell'elenco dei backup sia incluso in un backup funzionante.",
       "lxc_template": "Annota da quale template è stato creato questo LXC (ad esempio debian-12-standard); Proxmox non conserva questa informazione.",
       "passthrough": "Verifica che il dispositivo in passthrough come {device} ({value}) esista sul nodo su cui esegui la ricostruzione.",
-      "proxmox_backup": "Non risulta alcun processo di backup Proxmox attivo che includa questo guest. Aggiungine uno o annota come ne viene eseguito il backup."
+      "proxmox_backup": "Non risulta alcun processo di backup Proxmox attivo che includa questo guest. Aggiungine uno o annota come ne viene eseguito il backup.",
+      "backup_key": "I backup di questo guest sono crittografati: conserva una copia della chiave di crittografia fuori da Proxmox. Senza la chiave non è possibile ripristinarli."
     },
     "incomplete": "L'ultima scansione non è riuscita a leggere tutte le fonti, quindi alcune parti di questo host potrebbero mancare. Correggi la fonte ed esegui una nuova scansione prima di fare affidamento su questo runbook.",
     "impact": "Non disponibile durante la ricostruzione",
@@ -372,6 +485,19 @@
     "dns_title": "Ripristina il server DNS {name}",
     "dns_intro": "Inserisci di nuovo questi dati in {product}:",
     "dns_unreadable": "Labdex non è riuscito a leggere: {parts}",
+    "restore": "Ripristina dal backup",
+    "restore_intro": "Il backup utilizzabile più recente è del {date}, nel datastore {datastore}. Sostituisci <pbs-storage> con il nome del server di backup in Datacenter → Storage in Proxmox.",
+    "restore_intro_ns": "Il backup utilizzabile più recente è del {date}, nel datastore {datastore}, namespace {namespace}. Sostituisci <pbs-storage> con il nome del server di backup in Datacenter → Storage in Proxmox; quello storage deve usare lo stesso namespace.",
+    "restore_encrypted": "È crittografato: quello storage ha bisogno della chiave di crittografia.",
+    "pbs": "Backup sul server di backup",
+    "pbs_none": "Sul server di backup non c'è alcun backup di questo guest.",
+    "pbs_incomplete": "Labdex non è riuscito a leggere tutti i backup o a stabilire a quale guest appartengono, quindi questo elenco potrebbe essere incompleto.",
+    "pbs_count": "{count} conservati",
+    "pbs_keeps": "conservazione: {rule}",
+    "pbs_encrypted": "crittografato",
+    "devices": "Dispositivi da cui dipende",
+    "devices_intro": "Inseriti a mano. Questo host ne ha bisogno per corrente, rete o dati, quindi controllali per primi.",
+    "devices_needed_by": "necessario per {name}",
     "emergency": "Informazioni di emergenza",
     "emergency_hint": "Ciò che nessuna scansione sa: dove si trova il gestore di password, chi chiamare, come raggiungere il router. Compare per primo nel manuale di emergenza e fa parte dell'esportazione Markdown. Non scrivere password qui.",
     "emergency_error": "Impossibile salvare il testo. Riprova.",
@@ -398,9 +524,52 @@
       "proxy_bypass": "La porta {ports} è pubblicata su tutte le interfacce anche se esiste una route del proxy: è raggiungibile senza passare dal proxy.",
       "unpinned_image": "L'immagine {image} non ha un tag di versione: una ricostruzione potrebbe scaricare qualcosa di diverso.",
       "old_image": "Immagine creata il {date}, più di un anno fa.",
-      "sensitive_mount": "Cartella dell'host {source} montata in lettura e scrittura in {target}: il container può modificarla sull'host."
+      "sensitive_mount": "Cartella dell'host {source} montata in lettura e scrittura in {target}: il container può modificarla sull'host.",
+      "certificate_expired": "Il certificato è scaduto il {date}: i browser rifiutano la pagina.",
+      "certificate_expires": "Il certificato scade il {date}: controlla che il rinnovo funzioni.",
+      "no_backup": "Nessun backup di questo guest sul server di backup.",
+      "backup_not_on_server": "Un processo di backup salva questo guest in {storage}, ma sul server di backup non ce n'è alcun backup.",
+      "old_backup": "Il backup più recente è del {date}, più di una settimana fa.",
+      "backup_verify_failed": "Il backup più recente ({date}) non ha superato la verifica: potrebbe non essere ripristinabile.",
+      "not_monitored": "Nessun monitor in Uptime Kuma: nessuno viene avvisato quando questo dominio smette di funzionare."
     },
     "load_failed": "Impossibile caricare gli avvisi di sicurezza: {error}"
+  },
+  "updates": {
+    "title": "Aggiornamenti delle immagini",
+    "intro": "Container la cui immagine ha una versione più recente nel registry. Labdex si limita a mostrarli, non scarica né aggiorna mai un'immagine.",
+    "load_failed": "Impossibile caricare gli aggiornamenti delle immagini: {error}",
+    "off": "Disattivato. Per attivarlo, modifica una fonte Docker e seleziona \"Cerca immagini più recenti\", oppure imposta check_updates: true in config.yaml, poi avvia una scansione.",
+    "off_privacy": "Labdex chiede quindi i tag ai registry delle tue immagini, come Docker Hub. Questi vedono i nomi delle immagini e il tuo indirizzo IP pubblico.",
+    "to_sources": "Vai alle fonti",
+    "checking": "Richiesta ai registry in corso. Le nuove risposte compaiono qui da sole.",
+    "checked_at": "Ultimo controllo: {date}",
+    "empty": "Nessun container nell'ultima scansione.",
+    "card": "Aggiornamento dell'immagine",
+    "col_container": "Container",
+    "col_image": "Immagine in uso",
+    "col_result": "Nel registry",
+    "newer": "Versione più recente:",
+    "newer_major": "Nuova versione principale:",
+    "rebuilt": "Lo stesso tag ora ha una build diversa.",
+    "up_to_date": "Non è stato trovato nulla di più recente.",
+    "last_answer": "Viene mostrata l'ultima risposta ricevuta.",
+    "group": {
+      "outdated": "Versione più recente disponibile",
+      "unknown": "Non confrontate",
+      "current": "Nessuna versione più recente trovata"
+    },
+    "reason": {
+      "no_tag": "L'immagine è fissata a un digest o non ha un nome, quindi non c'è un tag da confrontare.",
+      "local": "Creata localmente o proveniente da un registry sull'host Docker stesso.",
+      "pending": "Non ancora controllata.",
+      "no_access": "Il registry non ha questa immagine o richiede un accesso. Labdex legge solo immagini pubbliche.",
+      "rate_limited": "Per ora il registry rifiuta altre richieste. Labdex riprova dopo una delle prossime scansioni.",
+      "unreachable": "Impossibile raggiungere il registry.",
+      "failed": "Il registry ha dato una risposta che Labdex non comprende.",
+      "tag_gone": "Il registry non ha più questo tag e non è stata trovata una versione più recente.",
+      "no_digest": "Il tag non indica una versione e Labdex non può leggere quale build è in esecuzione. Imposta IMAGES=1 sul socket proxy."
+    }
   },
   "schedule": {
     "title": "Scansioni pianificate",
@@ -444,7 +613,11 @@
           "5": "Esporta: uno ZIP con pagine Markdown e diagrammi Mermaid, pronto per un repository Git o una wiki.",
           "6": "Fonti: ogni fonte con il risultato dell'ultima scansione e un test di connessione. Se è configurato un accesso, qui puoi anche aggiungere, modificare ed eliminare le fonti e impostare l'esportazione; Labdex scrive le modifiche in config.yaml.",
           "7": "Rete: ogni indirizzo IP con le macchine che lo usano e i nomi DNS che vi puntano, le porte in uso per macchina e i conflitti.",
-          "8": "Cerca: un'unica casella per tutto ciò che è presente nell'ultima scansione: nomi, porte, immagini, indirizzi IP, nomi delle variabili d'ambiente, percorsi, file Compose e unit e le tue note. Premi / in qualsiasi punto per raggiungerla."
+          "8": "Cerca: un'unica casella per tutto ciò che è presente nell'ultima scansione: nomi, porte, immagini, indirizzi IP, nomi delle variabili d'ambiente, percorsi, file Compose e unit e le tue note. Premi / in qualsiasi punto per raggiungerla.",
+          "9": "Topologia come file: “Scarica come” nella topologia salva il diagramma in SVG o PNG per una wiki o una presentazione, oppure come file draw.io da modificare. I riquadri che hai spostato restano dove li hai messi.",
+          "10": "Aggiornamenti: container la cui immagine ha una versione più recente nel registry. Disattivato finché non selezioni \"Cerca immagini più recenti\" per una fonte Docker. Labdex non aggiorna mai nulla da solo.",
+          "11": "Dispositivi: aggiungi ciò che non ha un'API, come un router, uno switch o un UPS, con “Aggiungi dispositivo” nella pagina dell'inventario. Indica cosa alimenta o serve: comparirà nella topologia, nella panoramica della rete, nei runbook e in “Se questo elemento si ferma”.",
+          "12": "Download nella pagina dell'inventario: un inventario Ansible con gruppi per tipo, nodo Proxmox e progetto Compose, file CSV da importare in NetBox, un layout del rack per Rackula e l'intero inventario in CSV."
         }
       },
       "sources": {
@@ -454,7 +627,9 @@
           "1": "Docker: l'API Docker tramite un socket proxy in sola lettura. I file Compose vengono letti se li monti.",
           "2": "Host Linux: SSH con una chiave. Labdex legge i servizi systemd in esecuzione e i relativi file unit, le porte in ascolto e i pacchetti installati manualmente.",
           "3": "Reverse proxy: Traefik, Nginx Proxy Manager e Caddy, tramite le rispettive API.",
-          "4": "DNS e DHCP: AdGuard Home e Pi-hole, per record DNS locali e lease, liste di blocco, regole proprie e server upstream."
+          "4": "DNS e DHCP: AdGuard Home e Pi-hole, per record DNS locali e lease, liste di blocco, regole proprie e server upstream.",
+          "5": "Proxmox Backup Server: un token API con il ruolo DatastoreAudit. Labdex mostra ultimo backup, verifica e conservazione per ogni VM e LXC e aggiunge al runbook il comando di ripristino. I datastore non sono disegnati nella topologia.",
+          "6": "Uptime Kuma: una chiave API. Le voci mostrano quale monitor le controlla e il suo stato, e gli avvisi di sicurezza elencano i domini senza monitor. I monitor non sono disegnati nella topologia."
         }
       },
       "secrets": {
@@ -472,7 +647,9 @@
           "1": "Se una fonte non risponde correttamente, Labdex conserva gli ultimi dati noti e contrassegna la scansione come parziale.",
           "2": "La lingua e la modalità chiara o scura si cambiano nell'intestazione e vengono ricordate dal browser.",
           "3": "Notifiche: dopo una scansione Labdex può segnalarti le modifiche e i nuovi avvisi di sicurezza tramite ntfy, Gotify, Discord, Slack o un webhook. Impostale in notify in config.yaml.",
-          "4": "Token API: se è configurato un accesso, script e strumenti come Home Assistant possono leggere Labdex con un token. Crea e revoca i token in fondo alla pagina Fonti."
+          "4": "Token API: se è configurato un accesso, script e strumenti come Home Assistant possono leggere Labdex con un token. Crea e revoca i token in fondo alla pagina Fonti.",
+          "5": "Backup: in fondo alla pagina Fonti puoi scaricare tutto ciò che Labdex conserva in un unico file e ripristinarlo in seguito, anche su un nuovo server.",
+          "6": "Tag: raggruppa le voci, ad esempio come “produzione”, “media” o “famiglia”. Aggiungi i tag nella pagina di una voce o con la label del container labdex.tags (separati da virgole), poi usali per filtrare inventario, topologia e rete. I tag vengono conservati tra una scansione e l'altra."
         }
       }
     },
@@ -605,7 +782,9 @@
       "nginx_proxy_manager": "Nginx Proxy Manager",
       "caddy": "Caddy",
       "adguard_home": "AdGuard Home",
-      "pihole": "Pi-hole"
+      "pihole": "Pi-hole",
+      "proxmox_backup": "Proxmox Backup Server",
+      "uptime_kuma": "Uptime Kuma"
     },
     "field": {
       "host": "Host o IP",
@@ -616,6 +795,9 @@
       "url": "URL",
       "address": "Indirizzo IP di questo host",
       "path_map": "Cartelle Compose",
+      "agent_url": "Agent per i file Compose",
+      "agent_token": "Token dell'agent",
+      "check_updates": "Cerca immagini più recenti",
       "key_file": "File della chiave SSH",
       "port": "Porta SSH",
       "trust_on_first_use": "Considera attendibile la chiave dell'host alla prima connessione",
@@ -623,14 +805,19 @@
       "sudo_ss": "Associa le porte ai servizi di root (richiede la regola sudoers)",
       "username": "Nome utente",
       "password": "Password",
-      "email": "E-mail"
+      "api_key": "Chiave API",
+      "email": "E-mail",
+      "check_certificates": "Leggi i certificati dei domini"
     },
     "help": {
       "address": "Consente a Labdex di collegare questo host alla relativa VM o al relativo LXC in Proxmox.",
       "path_map": "Cartella dell'host con i file Compose e punto in cui è montata in sola lettura nel container Labdex. Solo per l'host su cui è in esecuzione Labdex. Se impostata da qui, la cartella nel container deve trovarsi in /hostfs.",
+      "agent_url": "Solo per un host Docker su cui Labdex non è in esecuzione: l'indirizzo dell'agent Labdex su quell'host, che invia i file Compose con i segreti mascherati. Usalo al posto delle cartelle Compose.",
+      "check_updates": "Interroga i registry delle immagini, come Docker Hub, al massimo circa una volta al giorno per immagine. Questi vedono i nomi delle immagini e il tuo indirizzo IP pubblico. Nulla viene scaricato o aggiornato.",
       "key_file": "Chiave privata all'interno del container. Creane una in “Come configurarla”.",
       "verify_ssl": "Disattiva per i certificati autofirmati nella tua LAN.",
-      "trust_on_first_use": "Se disattivato, gli host la cui chiave non è ancora in data/ssh/known_hosts vengono rifiutati."
+      "trust_on_first_use": "Se disattivato, gli host la cui chiave non è ancora in data/ssh/known_hosts vengono rifiutati.",
+      "check_certificates": "Labdex apre una connessione TLS sulla porta 443 verso ogni dominio HTTPS attivo per vedere chi ha emesso il certificato e quando scade. I domini wildcard non vengono controllati."
     },
     "setup": {
       "proxmox": "Su un nodo Proxmox, crea un utente in sola lettura e un token API. Usa il segreto restituito dall'ultimo comando come segreto del token.",
@@ -640,7 +827,9 @@
       "nginx_proxy_manager": "In NPM crea un utente che non sia amministratore: visibilità degli elementi All Items, Proxy Hosts e Certificates su View Only, senza 2FA. L'URL è quello dell'interfaccia di amministrazione, porta 81.",
       "caddy": "Labdex legge l'API di amministrazione di Caddy (porta predefinita 2019). Mettila in ascolto su un indirizzo privato, mai su Internet.",
       "adguard_home": "Usa l'URL dell'interfaccia web e delle credenziali di accesso. Con due istanze sincronizzate, aggiungi solo quella che gestisce il DHCP.",
-      "pihole": "Pi-hole v6: crea una password per app in Settings → Web interface / API e inseriscila come password."
+      "pihole": "Pi-hole v6: crea una password per app in Settings → Web interface / API e inseriscila come password.",
+      "proxmox_backup": "Sul server di backup, crea un utente in sola lettura e un token API. Sia l'utente sia il token devono avere il ruolo. Usa il segreto restituito dal comando generate-token come segreto del token.",
+      "uptime_kuma": "In Uptime Kuma apri Settings → API Keys, aggiungi una chiave e inseriscila qui. L'URL è quello dell'interfaccia web, porta predefinita 3001. La chiave può leggere solo le metriche."
     },
     "copy_failed": "Copia non riuscita, seleziona il testo"
   },
@@ -672,6 +861,11 @@
   "load": {
     "failed": "Impossibile caricare i dati: {error}"
   },
+  "tls_check": {
+    "unreachable": "Non raggiungibile da Labdex sulla porta 443",
+    "handshake_failed": "Handshake TLS non riuscito",
+    "unreadable": "Certificato non leggibile"
+  },
   "tokens": {
     "title": "Token API",
     "intro": "Consenti a script e strumenti come Home Assistant di leggere Labdex senza effettuare l'accesso. Un token può solo leggere, non può mai modificare nulla e non vede le impostazioni in config.yaml.",
@@ -688,5 +882,27 @@
     "revoke_name": "Revoca {name}",
     "revoke_confirm": "Confermi la revoca?",
     "env": "Un altro token è impostato con LABDEX_API_TOKEN."
+  },
+  "backup": {
+    "title": "Backup",
+    "intro": "Un file ZIP con tutto ciò che Labdex conserva: note, attività dei runbook e cronologia delle scansioni. Non contiene token API né chiavi SSH. Se puoi modificare config.yaml, ne è inclusa una copia con password e token mascherati.",
+    "download": "Scarica backup",
+    "choose": "Ripristina un backup",
+    "warning": "Tutte le note, le attività e le scansioni in Labdex vengono sostituite con quelle del backup. config.yaml e i token API restano invariati.",
+    "confirm": "Sostituisci tutto",
+    "restoring": "Ripristino in corso…",
+    "done": "Backup ripristinato. Scansioni: {scans}, note: {notes}. Il database precedente è conservato in {path}.",
+    "no_restore": "Per ripristinare un backup da qui, configura un accesso o imposta LABDEX_CONFIG_EDIT=true."
+  },
+  "verify_state": {
+    "ok": "verificato",
+    "failed": "verifica non riuscita",
+    "unverified": "non verificato"
+  },
+  "monitor_status": {
+    "up": "attivo",
+    "down": "non raggiungibile",
+    "pending": "in attesa",
+    "maintenance": "in manutenzione"
   }
 }
