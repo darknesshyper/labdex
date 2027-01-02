@@ -1776,6 +1776,8 @@ export interface components {
             status: string | null;
             /** Tunnel */
             tunnel: string | null;
+            /** Unmatched */
+            unmatched: string[];
             /** Via */
             via: string | null;
         };

@@ -42,6 +42,7 @@ def public_hosts(session: Session) -> list[dict[str, Any]]:
 
     result = []
     for host, attributes in hosts:
+        targets = attributes.get("targets") or []
         reached = list(dict.fromkeys(links[host.id]))
         for target in reached:  # grows while it is walked
             reached += [t for t in links[target] if t not in reached]
@@ -53,7 +54,8 @@ def public_hosts(session: Session) -> list[dict[str, Any]]:
                 "status": attributes.get("tunnel_status"),
                 "login_required": bool(attributes.get("login_required")),
                 "rules_unknown": bool(attributes.get("rules_unknown")),
-                "addresses": [t["url"] for t in attributes.get("targets") or []],
+                "addresses": [t["url"] for t in targets],
+                "unmatched": [t["url"] for t in targets if not t.get("matched")],
                 "reaches": [_ref(entities[i]) for i in reached],
             }
         )

@@ -98,6 +98,7 @@ class PublicHost(Ref):
     login_required: bool  # the tunnel refuses requests without a login at Cloudflare Access
     rules_unknown: bool  # the tunnel's rules are in a file Cloudflare cannot tell Labdex about
     addresses: list[str]  # where the tunnel sends requests
+    unmatched: list[str]  # those of them that Labdex has no entry for
     reaches: list[Ref]
 
 

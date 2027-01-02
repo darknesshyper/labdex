@@ -2221,6 +2221,13 @@
             ],
             "title": "Tunnel"
           },
+          "unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          },
           "via": {
             "anyOf": [
               {
@@ -2243,6 +2250,7 @@
           "login_required",
           "rules_unknown",
           "addresses",
+          "unmatched",
           "reaches"
         ],
         "title": "PublicHost",

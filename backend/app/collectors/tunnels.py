@@ -24,7 +24,7 @@ PAGE_SIZE = 100
 DEFAULT_PORTS = {"ssh": 22, "rdp": 3389, "smb": 445}
 
 
-def _target(rule: dict[str, Any]) -> dict[str, Any] | None:
+def _target(rule: dict[str, Any], config: dict[str, Any]) -> dict[str, Any] | None:
     """Where a rule of the tunnel leads; None if cloudflared answers it with a status itself."""
     service = str(rule.get("service") or "")
     if not service or service.startswith("http_status:"):
@@ -37,8 +37,11 @@ def _target(rule: dict[str, Any]) -> dict[str, Any] | None:
         target["port"] = DEFAULT_PORTS.get(scheme)
     if rule.get("path"):
         target["path"] = str(rule["path"])
-    if host_header := (rule.get("originRequest") or {}).get("httpHostHeader"):
-        target["host_header"] = str(host_header)
+    # Set for the whole tunnel, it counts for every rule without its own.
+    for request in (rule.get("originRequest"), config.get("originRequest")):
+        if host_header := (request or {}).get("httpHostHeader"):
+            target["host_header"] = str(host_header)
+            break
     return target
 
 
@@ -74,13 +77,19 @@ def public_hosts(tunnel: dict[str, Any], config: dict[str, Any]) -> list[Collect
     if not rules and tunnel.get("config_src") == "local":
         # Its rules are in a file next to cloudflared. Say so: it may well open something.
         add("*", rules_unknown=True)
+    taken: list[str] = []  # names that no later rule gets to see: the first match counts
     for rule in rules:
         # The last rule has no hostname: it takes every name whose DNS record leads to the tunnel.
         hostname = str(rule.get("hostname") or "*").lower()
-        target = _target(rule)
+        if hostname in taken:
+            continue
+        target = _target(rule, config)
+        excluded = [n for n in taken if hostname.startswith("*.") and n.endswith(hostname[1:])]
+        if not rule.get("path"):
+            taken.append(hostname)
         if target is None:
             continue
-        host = add(hostname, login_required=True)
+        host = add(hostname, login_required=True, **({"excluded": excluded} if excluded else {}))
         host.attributes["targets"].append(target)
         # One path without a login is enough to get in.
         host.attributes["login_required"] &= _needs_login(rule, config)

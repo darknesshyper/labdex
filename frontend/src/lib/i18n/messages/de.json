@@ -326,6 +326,7 @@
     "rules_unknown": "Regeln bei Cloudflare unbekannt",
     "targets": "Führt zu",
     "host_header": "Gesendet als Host",
+    "excluded": "Nicht für diese Namen",
     "restore_on": "Wiederherstellen aus",
     "backup_count": "Vorhandene Backups",
     "backup_bytes": "Größe",

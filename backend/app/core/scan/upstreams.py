@@ -78,14 +78,15 @@ def dns_answers(entities: Iterable[tuple[str, CollectedEntity]]) -> dict[str, se
 
 
 ANY = "*"
-LOOPBACK = "<loopback>"  # only reachable from the machine itself
+LOOPBACK = "loopback "  # before an address only the machine itself can reach
 
 
 def _bind(address: str) -> str:
     """Bind address in canonical form; all wildcard spellings become ANY."""
-    if is_loopback(address):
-        return LOOPBACK
+    loopback = is_loopback(address)
     address = address.strip().strip("[]").split("%", 1)[0]
+    if loopback:
+        return LOOPBACK + norm(address)
     return ANY if address in ("", "*", "0.0.0.0", "::") else norm(address)
 
 
@@ -161,15 +162,19 @@ class Backends:
             elif e.kind in ("vm", "lxc"):
                 self._guests.add([*(a.get("ips") or []), e.name], key)
 
-    def find(self, host: str | None, port: int | None, *, local: bool = False) -> GlobalKey | None:
-        """`local`: asked from that machine itself, which also reaches its loopback ports."""
+    def find(
+        self, host: str | None, port: int | None, *, loopback: str | None = None
+    ) -> GlobalKey | None:
+        """`loopback`: the machine `host` itself asks, at this address (such as localhost)."""
         docker_host, linux_host = self._docker_hosts.get(host), self._linux_hosts.get(host)
         addresses = {norm(host)} if host else set()
-        if local:
-            addresses.add(LOOPBACK)
         for h in (docker_host, linux_host):
             if h and self.by_key[h].attributes.get("address"):
                 addresses.add(norm(self.by_key[h].attributes["address"]))
+        if loopback:  # what only listens in the LAN does not answer there
+            localhost = loopback.lower() == "localhost"
+            names = ("127.0.0.1", "::1") if localhost else (loopback,)
+            addresses = {_bind(n) for n in names}
         return (
             self._containers.get(host)
             or _port_backend(
