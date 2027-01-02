@@ -89,13 +89,15 @@ def public_hosts(tunnel: dict[str, Any], config: dict[str, Any]) -> list[Collect
             taken.append(hostname)
         if target is None:
             continue
-        host = add(hostname, login_required=True, **({"excluded": excluded} if excluded else {}))
+        if excluded:
+            target["excluded"] = excluded
+        host = add(hostname, login_required=True)
         host.attributes["targets"].append(target)
         # One path without a login is enough to get in.
         host.attributes["login_required"] &= _needs_login(rule, config)
     for host in hosts.values():
         targets = host.attributes["targets"]
-        columns = [c for c in ("path", "host_header") if any(c in t for t in targets)]
+        columns = [c for c in ("path", "host_header", "excluded") if any(c in t for t in targets)]
         host.attributes["targets"] = [
             {key: t.get(key) for key in ("url", "host", "port", *columns)} for t in targets
         ]

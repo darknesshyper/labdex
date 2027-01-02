@@ -130,8 +130,8 @@ def test_a_wildcard_knows_the_names_that_earlier_rules_take():
         _rule("old.home.example", "http://old:80"),
     )
     assert list(hosts) == ["health.home.example", "*.home.example", "late.home.example"]
-    assert hosts["*.home.example"]["excluded"] == ["old.home.example"]
-    assert "excluded" not in hosts["late.home.example"]
+    assert hosts["*.home.example"]["targets"][0]["excluded"] == ["old.home.example"]
+    assert "excluded" not in hosts["late.home.example"]["targets"][0]
 
 
 def test_credentials_in_a_service_address_are_masked():
@@ -341,6 +341,15 @@ def test_a_blocked_name_is_not_reached_through_the_wildcard():
     )
     assert ("*.home.example", "photos.home.example") not in exposed
     assert ("*.home.example", "grafana.home.example") in exposed
+
+
+def test_each_rule_of_a_wildcard_only_knows_the_names_taken_before_it():
+    blocked = _rule("photos.home.example", "http_status:404")
+    everything = _rule("*.home.example", "http://traefik:80")
+    some = {**everything, "path": "^/share"}
+    assert ("*.home.example", "photos.home.example") in _exposed(some, blocked, everything)
+    health = _rule("*.home.example", "http://grafana:3000", path="^/health$")
+    assert ("*.home.example", "photos.home.example") not in _exposed(health, blocked, everything)
 
 
 def test_a_name_in_another_tunnel_does_not_belong_to_the_wildcard():
