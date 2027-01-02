@@ -242,6 +242,26 @@ def test_compose_mapping_under_secret_key_is_masked_but_service_names_are_not():
         ("curl --user 'bob:s3cret' x", f"curl --user '{MASK}' x"),
         ("sshpass -p s3cret ssh -p 22 x", f"sshpass -p {MASK} ssh -p 22 x"),
         ("mosquitto_sub -t x -P s3cret", f"mosquitto_sub -t x -P {MASK}"),
+        # Short words for a secret.
+        ("MYSQL_PW=s3cret", f"MYSQL_PW={MASK}"),
+        ("bindpw: s3cret two", f"bindpw: {MASK}"),
+        ("PIN=1234 PSK=s3cret", f"PIN={MASK} PSK={MASK}"),
+        # Addresses and tokens that are a secret under any name.
+        (
+            "curl -d x https://discord.com/api/webhooks/123/made-up",
+            f"curl -d x https://discord.com/api/webhooks/{MASK}",
+        ),
+        (
+            "HOOK=https://hooks.slack.com/services/T0/B0/made-up",
+            f"HOOK=https://hooks.slack.com/services/{MASK}",
+        ),
+        ("- tgram://123:made-up/42", f"- tgram://{MASK}"),
+        (
+            "NOTIFY=https://api.telegram.org/bot1:x/send",
+            f"NOTIFY=https://api.telegram.org/bot{MASK}",
+        ),
+        ("git clone https://ghp_madeup0madeup0madeup0@x/y", f"git clone https://{MASK}@x/y"),
+        ("X=eyJtYWRlIjoxfQ.eyJ1cCI6InllcyJ9.c2lnbmF0dXJl", f"X={MASK}"),
     ],
 )
 def test_text_masks_the_whole_secret(text, masked):
@@ -260,6 +280,9 @@ def test_text_masks_the_whole_secret(text, masked):
         "PrivateTmp=yes",
         "PrivateDevices=true",
         "password_file: /run/secrets/db",
+        "UPWARD=1 PINNED=yes CREDITS=3",
+        "see https://discord.com/channels/1/2 and https://core.telegram.org/bots",
+        "image: ghcr.io/home/sk-builder-with-a-long-name:1",
     ],
 )
 def test_text_without_a_secret_stays(text):
@@ -292,4 +315,6 @@ def test_argv_masks_short_options_and_values_with_spaces(args, masked):
 def test_masking_a_very_long_word_is_quick():
     started = time.perf_counter()
     mask_text("key" * 50_000)
+    mask_text("eyJmadeup-" * 20_000)
+    mask_text("ghp_-sk-" * 20_000)
     assert time.perf_counter() - started < 5  # took minutes when every part was tried

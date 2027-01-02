@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-_SECRET_WORDS = "PASS|PWD|SECRET|TOKEN|KEY|CREDENTIAL|PRIVATE|AUTH|SALT|DSN"
+# The short ones only count at the end of a word: DB_PW and SMTP_CREDS, but not UPWARD.
+_SHORT_WORDS = r"(?:PW|CREDS?|PSK|PRESHARED|(?<![A-Za-z])PIN)(?![A-Za-z])"
+_SECRET_WORDS = rf"PASS|PWD|SECRET|TOKEN|KEY|CREDENTIAL|PRIVATE|AUTH|SALT|DSN|{_SHORT_WORDS}"
 SECRET_PATTERN = re.compile(rf"({_SECRET_WORDS})", re.IGNORECASE)
 MASK = "********"
 # Shell variables that match the pattern but only hold a folder.
@@ -43,6 +45,25 @@ def mask_url_credentials(text: str) -> str:
     return _URL_USERINFO.sub(rf"\1{MASK}@", text)
 
 
+# Addresses that are a secret themselves: whoever has one can post to the channel or use the bot.
+_SECRET_URL = re.compile(
+    r"(https?://(?:(?:[a-z]+\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/"
+    r"|hooks\.slack(?:-gov)?\.com/(?:services|workflows|triggers)/"
+    r"|api\.telegram\.org/(?:file/)?bot"
+    r"|[a-z0-9-]+\.webhook\.office\.com/"
+    r"|hc-ping\.com/)"
+    # The same in the notation of Apprise and shoutrrr.
+    r"|\b(?:tgram|telegram|discord|slack|pover|pushover|pbul|pushbullet|gotifys?|msteams|teams)://)"
+    r"[^\s\"'`,;<>]+",
+    re.IGNORECASE,
+)
+# Tokens that can be told by their form, whatever the variable is called.
+_TOKEN_FORM = re.compile(
+    r"(?<![\w-])eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*"  # a JSON Web Token
+    r"|(?<![\w-])(?:gh[pousr]_|github_pat_|glpat-|xox[abeprs]-|xapp-|tskey-|sk-|hf_|dop_v1_)"
+    r"(?=[\w-]*\d)[\w-]{16,}"
+)
+
 # Quoted text, also with escaped quotes as in JSON inside a shell string, or a single word.
 _VALUE = r"""\\"[^"\\]*\\"|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"']+"""
 # A whole word that contains a secret word. It is matched once from its start and never
@@ -66,14 +87,15 @@ _QUOTED_ASSIGNMENT = re.compile(
 )
 # `password: two words` on a line of its own, as in a config file or a note.
 _PASSWORD_LINE = re.compile(
-    r"^[ \t]*(?:-[ \t]+)?(?=[A-Za-z0-9_.-]*(?:PASS|PWD|SECRET|TOKEN|CREDENTIAL|API_?KEY|[_.-]KEY))"
+    r"^[ \t]*(?:-[ \t]+)?(?=[A-Za-z0-9_.-]*(?:PASS|PWD|SECRET|TOKEN|CREDENTIAL|API_?KEY|[_.-]KEY"
+    rf"|{_SHORT_WORDS}))"
     r"(?P<name>[A-Za-z0-9_.-]++)"
     r"(?P<sep>[ \t]*:[ \t]+|[ \t]+=[ \t]+)(?P<value>[^\s\"'].*)$",
     re.IGNORECASE | re.MULTILINE,
 )
 # A bearer token under a name that does not look secret. Tokens have digits, prose does not.
 _BEARER = re.compile(r"\b(Bearer[ \t]+)(?=[^\s\"']*\d)[^\s\"']{8,}", re.IGNORECASE)
-_PASSWORD_NAME = re.compile(r"PASS|SECRET|TOKEN|CREDENTIAL", re.IGNORECASE)
+_PASSWORD_NAME = re.compile(rf"PASS|SECRET|TOKEN|CREDENTIAL|{_SHORT_WORDS}", re.IGNORECASE)
 _SWITCH = re.compile(r"true|false|yes|no|on|off", re.IGNORECASE)
 
 # Tools whose option for a password has no telling name: (tool, option, value in the same word).
@@ -149,6 +171,8 @@ def mask_text(text: str) -> str:
     for pattern in _TOOL_TEXT:
         text = pattern.sub(lambda m: m.group("head") + _hide(m.group("value")), text)
     text = _BEARER.sub(rf"\1{MASK}", text)
+    text = _SECRET_URL.sub(rf"\1{MASK}", text)
+    text = _TOKEN_FORM.sub(MASK, text)
     return mask_url_credentials(text)
 
 
