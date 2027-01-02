@@ -635,9 +635,9 @@ Most other clients take the address and the header in a JSON file:
 | Tool | Answer |
 | --- | --- |
 | `search` | Entries by name, port, image, IP address, path and more, with their ids |
-| `get_entry` | Everything about one entry, as on its page |
+| `get_entry` | What the page of an entry shows, except what depends on it |
 | `get_dependencies` | What an entry needs, and what stops working without it |
-| `list_runbooks`, `get_runbook` | The hosts with what is missing to rebuild them, and the runbook of a host or of what runs on it |
+| `list_runbooks`, `get_runbook` | The hosts with what is missing to rebuild them, and the runbook of a host. For a container, that of the host it runs on |
 | `list_changes` | What changed in the last days |
 
 - **Read-only:** no tool starts a scan, changes anything or returns settings from `config.yaml`. The answers hold what the API returns to a token, with secrets masked.
