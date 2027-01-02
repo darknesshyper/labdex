@@ -193,7 +193,7 @@ def test_a_broken_agent_is_an_error_of_the_source(monkeypatch, answer, message, 
 
 def test_docker_source_gets_the_files_from_the_agent(monkeypatch, agent):
     class Containers:
-        def list(self, all):
+        def list(self, all, ignore_removed=False):
             labels = {
                 "com.docker.compose.project": "wiki",
                 "com.docker.compose.service": "db",

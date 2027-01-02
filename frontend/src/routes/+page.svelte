@@ -122,7 +122,7 @@
 				<div>
 					<p class="text-sm text-muted">{t('setup.demo_hint')}</p>
 					<pre class="mt-1 break-all whitespace-pre-wrap rounded bg-surface-2 p-2 text-xs"><code
-							>docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:main</code
+							>docker run --rm -p 8000:8000 -e LABDEX_DEMO=1 ghcr.io/darknesshyper/labdex:latest</code
 						></pre>
 				</div>
 			{:else if setup.state === 'invalid'}

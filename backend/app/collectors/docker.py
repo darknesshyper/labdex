@@ -111,7 +111,8 @@ class DockerCollector:
 
         images: dict[str, dict[str, Any] | None] = {}
         containers = []
-        for c in client.containers.list(all=True):
+        # A short-lived container can be gone before its details are read: leave it out.
+        for c in client.containers.list(all=True, ignore_removed=True):
             if is_ignored(c.attrs):
                 continue
             image_id = c.attrs.get("Image", "")

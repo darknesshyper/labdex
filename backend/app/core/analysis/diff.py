@@ -29,8 +29,14 @@ VOLATILE_KEYS = frozenset(
 )
 
 # The same inside one block of an entity's attributes. A dynamic DHCP lease gets a new expiry
-# time with every renewal.
-VOLATILE_BLOCK_KEYS = {"dhcp": frozenset({"expires"})}
+# time with every renewal. After a reboot every container and service has a new start time, and
+# Docker hands out the addresses on its networks in the order the containers start.
+VOLATILE_BLOCK_KEYS = {
+    "dhcp": frozenset({"expires"}),
+    "runtime": frozenset({"started_at", "restart_count", "health"}),
+    "unit": frozenset({"started_at"}),
+    "network": frozenset({"ips"}),
+}
 
 
 def _stable(value: Any, reading: bool = False) -> Any:

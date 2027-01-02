@@ -1,8 +1,10 @@
 import socket
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 
 import paramiko
+import pytest
 
 from app.collectors.base import CollectedEntity
 from app.collectors.linux import (
@@ -188,6 +190,49 @@ def test_collect_end_to_end():
     assert paperless.attributes["runtime"]["ports"] == ["127.0.0.1:8000"]
     assert cron.attributes["runtime"]["user"] == "root"
     assert len(result.relations) == 2
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_connection_is_closed_after_reading(fails):
+    closed = []
+
+    def factory(source):
+        answer = fake_runner(source)
+
+        def run(cmd):
+            if fails:
+                raise TimeoutError("no answer")
+            return answer(cmd)
+
+        run.close = lambda: closed.append(source.name)
+        return run
+
+    source = SourceConfig(
+        name="nas", type="linux", options={"host": "10.0.10.30", "user": "labdex"}
+    )
+    with pytest.raises(TimeoutError) if fails else nullcontext():
+        LinuxCollector(runner_factory=factory).collect(source)
+    assert closed == ["nas"]
+
+
+def test_ssh_connection_can_be_closed(tmp_path, monkeypatch):
+    closed = []
+    monkeypatch.setattr("app.collectors.linux.settings.data_dir", tmp_path)
+    monkeypatch.setattr("paramiko.SSHClient.close", lambda self: closed.append(True))
+    source = SourceConfig(
+        name="nas", type="linux", options={"host": "10.0.10.30", "user": "labdex"}
+    )
+    monkeypatch.setattr("paramiko.SSHClient.connect", lambda self, *a, **kw: None)
+    ssh_runner(source).close()
+    assert closed == [True]
+
+    def refuse(self, *args, **kwargs):
+        raise PermissionError("login refused")
+
+    monkeypatch.setattr("paramiko.SSHClient.connect", refuse)
+    with pytest.raises(PermissionError):
+        ssh_runner(source)
+    assert closed == [True, True]
 
 
 def test_matcher_chains_docker_host_to_linux_host_to_vm():

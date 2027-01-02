@@ -211,3 +211,37 @@ def test_unreadable_backup_jobs_stay_unknown_and_snapshot_notes_are_masked():
     )
     assert a["backup_jobs"] is None  # unknown, not "no backup"
     assert "hunter2" not in a["snapshots"][0]["description"]
+
+
+def test_offline_node_does_not_fail_the_cluster():
+    routes = {
+        "nodes": [
+            {"node": "pve-01", "status": "online"},
+            {"node": "pve-02", "status": "offline"},
+        ],
+        "nodes/pve-01/qemu": [{"vmid": 101, "name": "docker-01", "status": "running"}],
+        "nodes/pve-01/qemu/101/config": {"cores": 4},
+        "nodes/pve-01/lxc": [],
+        # Nothing under nodes/pve-02: asking for it would raise, as a real cluster does.
+        "cluster/resources": [
+            {"type": "qemu", "vmid": 101, "node": "pve-01", "status": "running"},
+            {"type": "qemu", "vmid": 201, "node": "pve-02", "status": "unknown", "name": "media"},
+            {"type": "lxc", "vmid": 202, "node": "pve-02"},
+        ],
+    }
+    collector = ProxmoxCollector()
+    collector._api = lambda source: _Endpoint(routes)
+    result = collector.collect(SourceConfig(name="pve", type="proxmox", options={}))
+
+    assert [(e.kind, e.external_id, e.name, e.unread) for e in result.entities] == [
+        ("node", "pve-01", "pve-01", False),
+        ("vm", "101", "docker-01", False),
+        ("node", "pve-02", "pve-02", True),
+        ("vm", "201", "media", True),
+        ("lxc", "202", "", True),
+    ]
+    assert result.entities[2].attributes == {"status": "offline"}
+    assert result.entities[3].attributes == {"vmid": 201, "status": "unknown"}
+    assert result.entities[4].attributes == {"vmid": 202}  # no status: the last one stays
+    off = [(r.from_key, r.to_key) for r in result.relations][1:]
+    assert off == [(("vm", "201"), ("node", "pve-02")), (("lxc", "202"), ("node", "pve-02"))]

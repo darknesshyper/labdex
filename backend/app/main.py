@@ -41,6 +41,9 @@ def scheduled_scan() -> None:
     with Session(get_engine()) as session:
         try:
             scan = run_pipeline(session, sources)
+        except ConfigError as exc:
+            log.error("Scan skipped: %s", exc)
+            return
         except ScanRunning:
             log.info("Scheduled scan skipped: another scan is still running")
             return

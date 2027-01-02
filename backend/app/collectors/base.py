@@ -18,6 +18,9 @@ class CollectedEntity:
     external_id: str
     name: str
     attributes: dict[str, Any] = field(default_factory=dict)
+    # It exists, but only these attributes could be read, for example because its Proxmox node is
+    # off. The scan takes the other ones from when it was last seen.
+    unread: bool = False
 
     @property
     def key(self) -> Key:
