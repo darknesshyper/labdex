@@ -451,12 +451,6 @@ Labdex can write its documentation as plain Markdown: an overview `README.md` wi
 
 SVG and PNG use the colors of the theme you see, light or dark; draw.io has a dark mode of its own. Your browser creates the files, nothing is sent anywhere.
 
-### Security hints
-
-The Security page lists things worth a second look from the latest scan, such as privileged containers, published ports without a proxy route or expiring certificates. Entries show their own hints as well.
-
-If something is on purpose, accept its hint, with a reason if you like. It moves to a closed list at the end, sends no notification and stays accepted after the next scans and when the container is created again. Undo it there at any time. An accepted hint covers only what it says: another port, another mounted folder or a new certificate that runs out is shown again.
-
 ### Notifications
 
 After a scan that found changes or new security hints, Labdex can send a short message. Add the targets under `notify:` in `config.yaml`:
@@ -677,15 +671,17 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ### Security hints
 
-The "Security" page (and a box on each container's page, `GET /api/security`) lists things from the latest scan that are worth a second look. Labdex is not a vulnerability scanner: it only uses what it already knows from the inside.
+The Security page (and a box on the page of each entry, `GET /api/security`) lists things from the latest scan that are worth a second look. Labdex is not a vulnerability scanner: it only uses what it already knows from the inside.
 
 | Severity | Hint |
 | --- | --- |
-| High | Privileged container; Docker socket mounted read-write; host root folder (`/`) mounted read-write |
-| Medium | Host network; sensitive host folder (`/etc`, `/root`, `/boot`, `/var/lib/docker`) mounted read-write; port published on all interfaces without a reverse-proxy route |
-| Low | Port published on all interfaces although a proxy route exists (bypass); image without version tag or digest (`latest`); image built more than a year before the scan |
+| High | Privileged container; Docker socket mounted read-write; host root folder (`/`) mounted read-write; certificate expired; newest backup failed verification |
+| Medium | Host network; sensitive host folder (`/etc`, `/root`, `/boot`, `/var/lib/docker`) mounted read-write; port published on all interfaces without a reverse-proxy route; certificate expires within 14 days; guest without a backup, or its newest one is older than eight days |
+| Low | Port published on all interfaces although a proxy route exists (bypass); image without version tag or digest (`latest`); image built more than a year before the scan; domain without a monitor in Uptime Kuma |
 
 Ports 80 and 443 are not reported, since that is usually the proxy itself. Ports bound to a single address (e.g. `127.0.0.1`) are not reported either.
+
+If something is on purpose, accept its hint, with a reason if you like. It moves to a closed list at the end, sends no notification and stays accepted after the next scans and when the container is created again. Undo it there at any time. An accepted hint covers only what it says: another port, another mounted folder or a new certificate that runs out is shown again.
 
 ## Roadmap
 
