@@ -173,6 +173,9 @@ class Settings(BaseSettings):
     # Serve /metrics for Prometheus (issue #92). With a login it needs an API token.
     metrics: bool = False
 
+    # Serve /mcp for AI assistants (issue #233). Always needs an API token.
+    mcp: bool = False
+
     # Login (see app/auth.py): none, password or proxy (forward-auth header).
     auth: Literal["none", "password", "proxy"] = "none"
     password_hash: str | None = None

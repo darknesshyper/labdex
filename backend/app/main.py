@@ -15,6 +15,7 @@ from app.api.config_routes import router as config_router
 from app.api.device_routes import router as device_router
 from app.api.hook_routes import check_hook_token
 from app.api.hook_routes import router as hook_router
+from app.api.mcp_routes import router as mcp_router
 from app.api.metrics_routes import router as metrics_router
 from app.api.routes import router
 from app.auth import AuthMiddleware, startup_warnings
@@ -106,7 +107,8 @@ app.include_router(hook_router)
 app.include_router(backup_router)
 app.include_router(device_router)
 app.include_router(router)
-app.include_router(metrics_router)  # before the UI, which answers every other path
+app.include_router(metrics_router)  # these two before the UI, which answers every other path
+app.include_router(mcp_router)
 
 static_dir = settings.static_dir or Path(__file__).resolve().parents[2] / "frontend" / "build"
 if static_dir.is_dir():

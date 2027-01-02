@@ -81,7 +81,7 @@ def _dump(value: Any) -> str:
     return json.dumps(value, sort_keys=True, default=str)
 
 
-def _entry(a: Any, b: Any) -> dict[str, Any]:
+def value_diff(a: Any, b: Any) -> dict[str, Any]:
     entry: dict[str, Any] = {"old": a, "new": b}
     if isinstance(a, str) and isinstance(b, str) and ("\n" in a or "\n" in b):
         # File contents: a unified diff reads better than two walls of text.
@@ -124,5 +124,5 @@ def diff_attributes(
                 elif x != y:
                     changed |= diff_attributes(x, y, prefix=f"{item_path}.")
         else:
-            changed[path] = _entry(a, b)
+            changed[path] = value_diff(a, b)
     return changed

@@ -252,7 +252,7 @@ def build_export(session: Session) -> dict[str, str]:
     for book in books:
         path = book_paths[book["host"]["id"]]
         host_page = paths.get(book["host"]["id"])
-        pages[path] = [_runbook_md(book, host_page)]
+        pages[path] = [runbook_md(book, host_page)]
         if host_page:
             pages[host_page].append(f"\n\n[Rebuild runbook](../{path})")
 
@@ -335,7 +335,7 @@ def _block(block: Block) -> str:
             assert_never(block)
 
 
-def _runbook_md(book: dict[str, Any], host_page: str | None) -> str:
+def runbook_md(book: dict[str, Any], host_page: str | None) -> str:
     """A host's rebuild runbook as a Markdown checklist."""
     name = book["host"]["name"]
     title = f"[{name}](../{host_page})" if host_page else name

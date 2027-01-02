@@ -35,6 +35,7 @@ All notable changes to Labdex are listed here. The format follows
 - A rebuild order over all hosts, on the Runbooks page, in the emergency handbook and in the export: nodes, DNS servers and reverse proxies first, and every host after what it needs (#230).
 - Accept a security hint that is on purpose, with an optional reason: it is hidden and sends no notification until you undo it (#231).
 - Cloudflare Tunnel as a source: the Security page lists what is reachable from the internet, with the public hostname and the services behind it, and entries say when they are public (#232).
+- AI assistants can look things up in Labdex through a read-only MCP server at `/mcp`: search, details, dependencies, runbooks and recent changes. Off by default, turned on with `LABDEX_MCP=1`, and only with an API token (#233).
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.
