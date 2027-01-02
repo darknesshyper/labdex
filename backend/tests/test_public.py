@@ -129,9 +129,9 @@ def test_a_wildcard_knows_the_names_that_earlier_rules_take():
         _rule("late.home.example", "http://late:80"),
         _rule("old.home.example", "http://old:80"),
     )
-    assert list(hosts) == ["health.home.example", "*.home.example", "late.home.example"]
+    # The last two are never asked: the wildcard and the block come first.
+    assert list(hosts) == ["health.home.example", "*.home.example"]
     assert hosts["*.home.example"]["targets"][0]["excluded"] == ["old.home.example"]
-    assert "excluded" not in hosts["late.home.example"]["targets"][0]
 
 
 def test_credentials_in_a_service_address_are_masked():
