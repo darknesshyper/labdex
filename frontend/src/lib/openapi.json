@@ -1,6 +1,44 @@
 {
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "properties": {
+          "key": {
+            "maxLength": 10000,
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "AcceptIn",
+        "type": "object"
+      },
+      "Accepted": {
+        "properties": {
+          "accepted_at": {
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "accepted_at"
+        ],
+        "title": "Accepted",
+        "type": "object"
+      },
       "AddressItem": {
         "properties": {
           "conflict": {
@@ -1000,8 +1038,22 @@
       },
       "Finding": {
         "properties": {
+          "accepted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Accepted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "entity": {
             "$ref": "#/components/schemas/Ref"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
           },
           "kind": {
             "title": "Kind",
@@ -1043,7 +1095,9 @@
           "kind",
           "text",
           "params",
-          "entity"
+          "entity",
+          "key",
+          "accepted"
         ],
         "title": "Finding",
         "type": "object"
@@ -4238,6 +4292,107 @@
         "summary": "Get Entity"
       }
     },
+    "/api/entities/{entity_id}/accepted-hints": {
+      "delete": {
+        "operationId": "undo_accept_api_entities__entity_id__accepted_hints_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Entity Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 10000,
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Finding"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Accept"
+      },
+      "put": {
+        "description": "Mark a security hint as on purpose, or change the reason.",
+        "operationId": "accept_hint_api_entities__entity_id__accepted_hints_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Entity Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Finding"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Hint"
+      }
+    },
     "/api/entities/{entity_id}/note": {
       "put": {
         "operationId": "save_note_api_entities__entity_id__note_put",
@@ -4977,8 +5132,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/Finding"
                   },
                   "title": "Response List Security Api Security Get",
                   "type": "array"

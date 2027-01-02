@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api } from '#lib/api.js';
+	import { api, withFinding } from '#lib/api.js';
 	import FindingList from '#lib/components/FindingList.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { load } from '#lib/load.svelte.js';
@@ -18,7 +18,7 @@
 {:else if findings}
 	<section class="card">
 		{#if findings.length}
-			<FindingList {findings} />
+			<FindingList {findings} onupdate={(f) => (hints.data = withFinding(findings, f))} />
 		{:else}
 			<p class="text-sm text-muted">{t('security.none')}</p>
 		{/if}

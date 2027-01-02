@@ -74,12 +74,19 @@ class ComposeService(BaseModel):
     reason: str | None
 
 
+class Accepted(BaseModel):
+    reason: str
+    accepted_at: Timestamp
+
+
 class Finding(BaseModel):
     severity: Literal["high", "medium", "low"]
     kind: str
     text: str
     params: dict[str, str | int | None]
     entity: Ref
+    key: str  # names the hint on its entry, to accept it
+    accepted: Accepted | None
 
 
 class ImageUpdate(BaseModel):

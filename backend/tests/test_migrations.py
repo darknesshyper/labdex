@@ -33,6 +33,7 @@ def _drop_later_tables(conn):
     conn.execute(text("DROP TABLE entitytag"))
     conn.execute(text("DROP TABLE device"))
     conn.execute(text("DROP TABLE manualrelation"))
+    conn.execute(text("DROP TABLE acceptedhint"))
 
 
 def _version(engine):

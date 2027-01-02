@@ -102,8 +102,9 @@ def _field_names(diff: dict[str, Any]) -> list[str]:
 
 
 def new_findings(session: Session, scan: Scan) -> list[dict[str, Any]]:
-    """Security hints of this scan that an entity did not have when it was last seen before."""
-    current = security_findings(session, scan=scan)
+    """Security hints of this scan that an entity did not have when it was last seen before,
+    without accepted ones."""
+    current = [f for f in security_findings(session, scan=scan) if not f["accepted"]]
     ids = {f["entity"]["id"] for f in current}
     last_seen = dict(
         session.exec(

@@ -524,7 +524,7 @@
   },
   "security": {
     "title": "Sicherheitshinweise",
-    "intro": "Dinge, die einen zweiten Blick wert sind, aus dem letzten Scan. Labdex ist kein Schwachstellenscanner.",
+    "intro": "Dinge, die einen zweiten Blick wert sind, aus dem letzten Scan. Labdex ist kein Schwachstellenscanner. Ist etwas Absicht, akzeptiere den Hinweis: Er wird dann ausgeblendet und löst keine Benachrichtigung aus.",
     "none": "Keine Hinweise im letzten Scan.",
     "severity": {
       "high": "Hoch",
@@ -548,7 +548,17 @@
       "backup_verify_failed": "Das neueste Backup ({date}) hat die Prüfung nicht bestanden: Es lässt sich womöglich nicht wiederherstellen.",
       "not_monitored": "Kein Monitor in Uptime Kuma: Niemand erfährt, wenn diese Domain ausfällt."
     },
-    "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}"
+    "load_failed": "Sicherheitshinweise konnten nicht geladen werden: {error}",
+    "accept": "Akzeptieren",
+    "accept_label": "Hinweis für {name} akzeptieren: {hint}",
+    "accept_failed": "Konnte nicht speichern: {error}",
+    "cancel": "Abbrechen",
+    "reason": "Grund (optional)",
+    "reason_is": "Grund: {reason}",
+    "accepted": "{count} akzeptiert",
+    "undo": "Zurücknehmen",
+    "undo_label": "Hinweis für {name} nicht mehr akzeptieren: {hint}",
+    "none_open": "Keine offenen Hinweise."
   },
   "updates": {
     "title": "Image-Updates",
@@ -624,7 +634,7 @@
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Wiederaufbau-Anleitung pro Host, mit deinen Notizen, dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Die Übersicht zeigt, was pro Host noch fehlt. Das Notfallhandbuch fasst alle in einer HTML-Datei für offline zusammen, nach deinen Notfallinformationen. Sind mehrere Maschinen ausgefallen, zeigt die Reihenfolge, womit du anfängst.",
-          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup.",
+          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup. Was Absicht ist, blendest du mit „Akzeptieren“ aus.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",

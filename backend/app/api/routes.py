@@ -49,7 +49,7 @@ from app.core.scan.sources import source_status, test_source
 from app.core.scan.updates import container_update, image_updates
 from app.db import get_session
 from app.kinds import Rel
-from app.models import Change, Entity, Note, RunbookTask, Scan, Setting, now
+from app.models import AcceptedHint, Change, Entity, Note, RunbookTask, Scan, Setting, now
 from app.version import VERSION
 
 router = APIRouter(prefix="/api")
@@ -631,9 +631,45 @@ def network(session: SessionDep) -> dict[str, Any]:
     }
 
 
-@router.get("/security")
+@router.get("/security", response_model=list[schemas.Finding])
 def list_security(session: SessionDep) -> list[dict[str, Any]]:
     return security_findings(session)
+
+
+def _finding(session: Session, entity_id: int, key: str) -> dict[str, Any]:
+    for finding in security_findings(session, entity_id):
+        if finding["key"] == key:
+            return finding
+    raise HTTPException(404, "The latest scan has no such hint")
+
+
+class AcceptIn(BaseModel):
+    key: str = Field(max_length=10_000)
+    reason: str = Field("", max_length=1000)
+
+
+@router.put("/entities/{entity_id}/accepted-hints", response_model=schemas.Finding)
+def accept_hint(entity_id: EntityId, body: AcceptIn, session: SessionDep) -> dict[str, Any]:
+    """Mark a security hint as on purpose, or change the reason."""
+    _finding(session, entity_id, body.key)
+    row = session.get(AcceptedHint, (entity_id, body.key)) or AcceptedHint(
+        entity_id=entity_id, key=body.key
+    )
+    row.reason = body.reason.strip()
+    session.add(row)
+    session.commit()
+    return _finding(session, entity_id, body.key)
+
+
+@router.delete("/entities/{entity_id}/accepted-hints", response_model=schemas.Finding)
+def undo_accept(
+    entity_id: EntityId, key: Annotated[str, Query(max_length=10_000)], session: SessionDep
+) -> dict[str, Any]:
+    _finding(session, entity_id, key)
+    if row := session.get(AcceptedHint, (entity_id, key)):
+        session.delete(row)
+        session.commit()
+    return _finding(session, entity_id, key)
 
 
 @router.get("/updates", response_model=schemas.ImageUpdates)

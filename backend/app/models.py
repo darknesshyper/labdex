@@ -75,6 +75,15 @@ class EntityTag(SQLModel, table=True):
     tag: str = Field(primary_key=True)
 
 
+class AcceptedHint(SQLModel, table=True):
+    """A security hint somebody marked as on purpose (issue #231). Survives every scan."""
+
+    entity_id: int = Field(foreign_key="entity.id", primary_key=True)
+    key: str = Field(primary_key=True)  # see `hint_key` in app/core/analysis/security.py
+    reason: str = ""
+    accepted_at: datetime = Field(default_factory=now)
+
+
 class Device(SQLModel, table=True):
     """A device without an API, entered by hand (issue #98): router, switch, UPS, ...
 
