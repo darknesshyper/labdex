@@ -45,10 +45,15 @@ All notable changes to Labdex are listed here. The format follows
 - In the topology, Tab highlights each box, screen readers announce its name and kind, and Enter opens the entry (#188).
 - The note editor keeps the draft and shows an error when a save fails (#176).
 - Traefik routers with `tls: true` and no further TLS settings are shown as HTTPS (#76).
-- Masking covers more ways to write a secret in commands, headers and config files. The next scan may list the affected entries as changed; scans stored earlier keep their values. Switches in unit files such as `PrivateTmp=yes` are no longer masked.
+- Masking covers more ways to write a secret in commands, headers, addresses and config files, and more names of variables. The next scan may list the affected entries as changed; scans stored earlier keep their values. Switches in unit files such as `PrivateTmp=yes` are no longer masked.
 - Changes: an item that disappears while its source cannot be read is recorded as removed once the source answers again, and one that comes back unchanged is recorded as added. A scan that was cut off by a restart no longer looks like it is still running.
 - A restart no longer postpones the scheduled scan: the interval counts from the last scan, and an overdue scan runs two minutes after the start.
 - The page of a container no longer fails when its Compose file has `services` as a list.
+- A restart of a container, service or host is no longer listed as a change or sent as a notification. A container that stopped still is.
+- A Proxmox node that is switched off no longer fails the whole cluster: its guests keep what was last known about them.
+- A container that is removed while it is being read no longer fails its Docker source.
+- SSH connections to Linux hosts are closed after each scan.
+- A missing `config.yaml`, for example because a folder is not mounted, stops the scan with a message instead of recording everything as removed.
 
 ## [0.3.0] - 2026-12-21
 
