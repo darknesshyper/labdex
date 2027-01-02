@@ -26,7 +26,7 @@ from app.core.analysis.inventory import (
 from app.core.analysis.machines import machines
 from app.core.analysis.network import _ip, network_overview
 from app.core.analysis.notes import EMERGENCY_KEY, RunbookNotes, emergency_notes
-from app.core.analysis.runbook import build_runbook, kept_runbooks, stored_tasks
+from app.core.analysis.runbook import build_runbook, kept_runbooks, stored_tasks, summary
 from app.core.analysis.search import search
 from app.core.analysis.security import security_findings
 from app.core.analysis.tags import label_tags, own_tags, save_tags, tags_by_entity
@@ -545,15 +545,10 @@ def list_runbooks(session: SessionDep) -> list[dict[str, Any]]:
         if host.id not in covered
     ]
     books += kept
-    return [
-        {
-            **book["host"],
-            "open_tasks": sum(not t["done"] for t in book["tasks"]),
-            "steps": len(book["steps"]),
-            "kept": bool(book.get("kept_from")),
-        }
-        for book in books
-    ]
+    # The hosts that need the most work first.
+    return sorted(
+        (summary(book) for book in books), key=lambda s: (-s["open_tasks"], s["name"].lower())
+    )
 
 
 @router.get("/runbooks/{host_id}", response_model=schemas.Runbook)

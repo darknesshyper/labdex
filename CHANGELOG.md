@@ -31,6 +31,7 @@ All notable changes to Labdex are listed here. The format follows
 - Linux hosts show their CPU cores and memory, read over SSH from `nproc` and `/proc/meminfo` (#185).
 - Keyboard users can skip the header and jump straight to the main content (#156).
 - Download the machines as an Ansible inventory, grouped by kind, Proxmox node and Compose project, or as CSV files to import in NetBox (#78).
+- The Runbooks page shows for every host what is missing to rebuild it, such as files Labdex could not read, a missing backup or secrets to store, with the most gaps first (#229).
 
 ### Changed
 - Large homelabs and long scan histories are much faster: a scan no longer reads every kept scan and reads up to 8 sources at the same time, and entry pages, runbooks, the export and the search take less time.

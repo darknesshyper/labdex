@@ -1258,6 +1258,20 @@ export interface components {
             text: string;
         };
         /**
+         * Gaps
+         * @description Open tasks of a runbook by what is missing to rebuild the host.
+         */
+        Gaps: {
+            /** Backup */
+            backup: number;
+            /** Files */
+            files: number;
+            /** Other */
+            other: number;
+            /** Secrets */
+            secrets: number;
+        };
+        /**
          * Guest
          * @description How to recreate a Proxmox VM or LXC; stored attributes of older scans may lack parts.
          */
@@ -1770,8 +1784,11 @@ export interface components {
         };
         /** RunbookSummary */
         RunbookSummary: {
+            gaps: components["schemas"]["Gaps"];
             /** Id */
             id: number;
+            /** Incomplete */
+            incomplete: boolean;
             /** Kept */
             kept: boolean;
             /** Kind */

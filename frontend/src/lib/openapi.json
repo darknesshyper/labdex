@@ -1048,6 +1048,35 @@
         "title": "Finding",
         "type": "object"
       },
+      "Gaps": {
+        "description": "Open tasks of a runbook by what is missing to rebuild the host.",
+        "properties": {
+          "backup": {
+            "title": "Backup",
+            "type": "integer"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "other": {
+            "title": "Other",
+            "type": "integer"
+          },
+          "secrets": {
+            "title": "Secrets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "backup",
+          "secrets",
+          "other"
+        ],
+        "title": "Gaps",
+        "type": "object"
+      },
       "Guest": {
         "additionalProperties": true,
         "description": "How to recreate a Proxmox VM or LXC; stored attributes of older scans may lack parts.",
@@ -2403,9 +2432,16 @@
       },
       "RunbookSummary": {
         "properties": {
+          "gaps": {
+            "$ref": "#/components/schemas/Gaps"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "incomplete": {
+            "title": "Incomplete",
+            "type": "boolean"
           },
           "kept": {
             "title": "Kept",
@@ -2433,7 +2469,9 @@
           "kind",
           "name",
           "open_tasks",
+          "gaps",
           "steps",
+          "incomplete",
           "kept"
         ],
         "title": "RunbookSummary",

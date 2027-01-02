@@ -9,6 +9,37 @@ test.describe('rebuild runbooks', () => {
 		}
 	});
 
+	test('shows what is missing to rebuild each host, most gaps first', async ({ page }) => {
+		await page.goto('/runbooks/');
+		const cards = page.getByRole('main').getByRole('link', { name: /services/ });
+		await expect(cards).toHaveCount(3);
+		await expect(cards.first()).toContainText('docker-01');
+		await expect(cards.first()).toContainText('Compose or unit files not readable');
+		await expect(cards.first()).toContainText('secrets to store elsewhere');
+		await expect(page.getByText('0 of 3 hosts have everything')).toBeVisible();
+	});
+
+	test('a host without gaps is complete, unless a source is missing', async ({ page }) => {
+		let incomplete = false;
+		await page.route('**/api/runbooks', async (route) => {
+			const response = await route.fetch();
+			const gaps = { files: 0, backup: 0, secrets: 0, other: 0 };
+			const books = (await response.json()).map((b: { name: string }) =>
+				b.name === 'nas-backup' ? { ...b, open_tasks: 0, gaps, incomplete } : b
+			);
+			await route.fulfill({ response, json: books });
+		});
+		await page.goto('/runbooks/');
+		const card = page.getByRole('link', { name: /nas-backup/ });
+		await expect(card).toContainText('Nothing missing');
+		await expect(page.getByText('1 of 3 hosts have everything')).toBeVisible();
+
+		incomplete = true;
+		await page.reload();
+		await expect(card).toContainText('Last scan incomplete');
+		await expect(card).not.toContainText('Nothing missing');
+	});
+
 	test('shows machine, guest command and services in start order', async ({ page }) => {
 		await page.goto('/runbooks/');
 		await page.getByRole('link', { name: /docker-01/ }).click();
