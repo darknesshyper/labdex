@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type RunbookSummary } from '#lib/api.js';
+	import { api, type RebuildStep, type RunbookSummary } from '#lib/api.js';
 	import LoadError from '#lib/components/LoadError.svelte';
 	import { kindLabel } from '#lib/format.js';
 	import { t } from '#lib/i18n/index.svelte.js';
@@ -9,6 +9,16 @@
 	const books = $derived(list.data ?? []);
 	// Ticked off and read completely: a missing source can hide gaps.
 	const isComplete = (b: RunbookSummary) => b.open_tasks === 0 && !b.incomplete && !b.kept;
+
+	const order = load(api.rebuildOrder);
+	const steps = $derived(order.data ?? []);
+	const reasons = (s: RebuildStep) =>
+		[
+			...s.roles.map((r) => t(`runbook.role.${r}`)),
+			...(s.needs.length
+				? [t('runbook.order_needs', { names: s.needs.map((n) => n.name).join(', ') })]
+				: [])
+		].join(' · ');
 
 	const emergency = load(api.emergency);
 	let text = $state('');
@@ -72,6 +82,25 @@
 	{/if}
 </section>
 
+{#if order.error}<LoadError error={order.error} />{/if}
+{#if steps.length > 1}
+	<section class="card mb-6 max-w-3xl">
+		<h2 class="card-title" id="order-title">{t('runbook.order')}</h2>
+		<p class="mb-2 text-sm text-muted">{t('runbook.order_intro')}</p>
+		<ol class="list-decimal space-y-1 pl-6" aria-labelledby="order-title">
+			{#each steps as s (s.id)}
+				<li>
+					<a
+						href={s.runbook ? `/runbook/?id=${s.id}` : `/entity/?id=${s.id}`}
+						class="font-medium hover:underline">{s.name}</a
+					>
+					{#if reasons(s)}<span class="text-sm text-muted">{reasons(s)}</span>{/if}
+				</li>
+			{/each}
+		</ol>
+	</section>
+{/if}
+
 {#if list.error}<LoadError error={list.error} />{/if}
 {#if list.data?.length === 0}
 	<p class="text-muted">{t('runbook.empty')}</p>
@@ -95,7 +124,7 @@
 				<p class="mt-1 text-sm text-muted">
 					{t('runbook.steps', { count: b.steps })} ·
 					{#if isComplete(b)}
-						<span class="text-green-700 dark:text-green-400">{t('runbook.complete')}</span>
+						<span class="text-emerald-700 dark:text-emerald-400">{t('runbook.complete')}</span>
 					{:else}
 						<span class={b.open_tasks > 0 ? 'text-amber-700 dark:text-amber-400' : ''}
 							>{t('runbook.open_tasks', { count: b.open_tasks })}</span

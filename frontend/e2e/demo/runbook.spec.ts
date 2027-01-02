@@ -5,7 +5,7 @@ test.describe('rebuild runbooks', () => {
 		await page.goto('/runbooks/');
 		await expect(page.getByRole('heading', { name: 'Rebuild runbooks', level: 1 })).toBeVisible();
 		for (const host of ['adguard', 'docker-01', 'nas-backup']) {
-			await expect(page.getByRole('link', { name: new RegExp(host) })).toBeVisible();
+			await expect(page.getByRole('link', { name: new RegExp(`${host}.*services`) })).toBeVisible();
 		}
 	});
 
@@ -30,7 +30,7 @@ test.describe('rebuild runbooks', () => {
 			await route.fulfill({ response, json: books });
 		});
 		await page.goto('/runbooks/');
-		const card = page.getByRole('link', { name: /nas-backup/ });
+		const card = page.getByRole('link', { name: /nas-backup.*services/ });
 		await expect(card).toContainText('Nothing missing');
 		await expect(page.getByText('1 of 3 hosts have everything')).toBeVisible();
 
@@ -40,9 +40,22 @@ test.describe('rebuild runbooks', () => {
 		await expect(card).not.toContainText('Nothing missing');
 	});
 
+	test('says in which order to rebuild several hosts', async ({ page }) => {
+		await page.goto('/runbooks/');
+		const steps = page.getByRole('list', { name: 'Rebuild order' }).getByRole('listitem');
+		await expect(steps).toHaveText([
+			/^pve1\s+Proxmox node$/,
+			/^adguard\s+DNS server · needs pve1$/,
+			/^docker-01\s+Reverse proxy · needs pve1, adguard$/,
+			/^nas-backup\s+needs pve1$/
+		]);
+		await steps.getByRole('link', { name: 'adguard' }).click();
+		await expect(page.getByRole('heading', { name: 'Rebuild adguard', level: 1 })).toBeVisible();
+	});
+
 	test('shows machine, guest command and services in start order', async ({ page }) => {
 		await page.goto('/runbooks/');
-		await page.getByRole('link', { name: /docker-01/ }).click();
+		await page.getByRole('link', { name: /docker-01.*services/ }).click();
 		await expect(page.getByRole('heading', { name: 'Rebuild docker-01', level: 1 })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Machine' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Recreate the VM in Proxmox' })).toBeVisible();
@@ -59,7 +72,7 @@ test.describe('rebuild runbooks', () => {
 
 	test('starts with the restore command when the backup server has a backup', async ({ page }) => {
 		await page.goto('/runbooks/');
-		await page.getByRole('link', { name: /docker-01/ }).click();
+		await page.getByRole('link', { name: /docker-01.*services/ }).click();
 		await expect(page.getByRole('heading', { name: 'Restore from backup' })).toBeVisible();
 		await expect(page.getByText(/^qmrestore <pbs-storage>:backup\/vm\/101\/\S+Z 101$/)).toBeVisible();
 		await expect(page.getByText(/homelab: vm\/101/)).toBeVisible();
@@ -68,7 +81,7 @@ test.describe('rebuild runbooks', () => {
 
 	test('names the storage and bridges a guest needs on its node', async ({ page }) => {
 		await page.goto('/runbooks/');
-		await page.getByRole('link', { name: /docker-01/ }).click();
+		await page.getByRole('link', { name: /docker-01.*services/ }).click();
 		await expect(page.getByRole('heading', { name: 'Storage it needs on the node' })).toBeVisible();
 		await expect(page.getByRole('cell', { name: 'pve/data' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Bridges it needs on the node' })).toBeVisible();
@@ -76,7 +89,7 @@ test.describe('rebuild runbooks', () => {
 
 	test('lists what to enter again on a DNS server', async ({ page }) => {
 		await page.goto('/runbooks/');
-		await page.getByRole('link', { name: /adguard/ }).click();
+		await page.getByRole('link', { name: /adguard.*services/ }).click();
 		await expect(page.getByRole('heading', { name: 'Restore DNS server adguard-dns' })).toBeVisible();
 		await expect(page.getByRole('cell', { name: 'AdGuard DNS filter' })).toBeVisible();
 		await expect(page.getByText('||telemetry.example.net^')).toBeVisible();
@@ -102,7 +115,7 @@ test.describe('rebuild runbooks', () => {
 		await expect(tasks.getByRole('checkbox').first()).toBeChecked();
 
 		await page.goto('/runbooks/');
-		await expect(page.getByRole('link', { name: /adguard/ })).toContainText('3 open tasks');
+		await expect(page.getByRole('link', { name: /adguard.*services/ })).toContainText('3 open tasks');
 	});
 
 	test('a custom task can be added and deleted again', async ({ page }) => {
@@ -141,20 +154,20 @@ test.describe('rebuild runbooks', () => {
 		await page.reload();
 		await expect(info).toHaveValue('The router is in the cellar.');
 
-		await page.getByRole('link', { name: /nas-backup/ }).click();
+		await page.getByRole('link', { name: /nas-backup.*services/ }).click();
 		await page.getByRole('link', { name: 'nas-backup', exact: true }).click();
 		await page.getByRole('textbox', { name: 'Notes' }).fill('Swap the fan first.');
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();
 		await page.goto('/runbooks/');
-		await page.getByRole('link', { name: /nas-backup/ }).click();
+		await page.getByRole('link', { name: /nas-backup.*services/ }).click();
 		await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 		await expect(page.getByText('Swap the fan first.')).toBeVisible();
 	});
 
 	test('says how to dump and restore a database', async ({ page }) => {
 		await page.goto('/runbooks/');
-		await page.getByRole('link', { name: /docker-01/ }).click();
+		await page.getByRole('link', { name: /docker-01.*services/ }).click();
 		await expect(page.getByRole('heading', { name: 'Databases' })).toBeVisible();
 		await expect(page.getByText(/pg_dumpall/)).toBeVisible();
 	});

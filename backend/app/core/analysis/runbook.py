@@ -485,6 +485,7 @@ def build_runbook(inv: Inventory, host: Entity, stored: list[RunbookTask]) -> di
             *_custom_tasks(stored),
         ],
         "impact": _affected(inv, host.id),
+        "place": inv.places[host.id],  # for the order over all hosts, see rebuild_order.py
     }
 
 

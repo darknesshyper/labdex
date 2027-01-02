@@ -29,11 +29,13 @@ IMAGES = {
 }
 
 
+def image_name(reference: str) -> str:
+    """The last part of an image name: "ghcr.io/acme/app:1.2" -> "app"."""
+    return reference.split("@", 1)[0].rsplit("/", 1)[-1].split(":", 1)[0]
+
+
 def engine(reference: str) -> str | None:
-    if "bitnami" in reference:
-        return None
-    name = reference.split("@", 1)[0].rsplit("/", 1)[-1].split(":", 1)[0]
-    return IMAGES.get(name)
+    return None if "bitnami" in reference else IMAGES.get(image_name(reference))
 
 
 def _secret(env: dict[str, Any], *names: str) -> str:

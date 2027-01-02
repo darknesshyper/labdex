@@ -15,6 +15,21 @@ from app.core.analysis.devices import DEVICES_NOTE
 from app.core.analysis.dns_server import TABLE_TITLES, unreadable_note
 from app.core.analysis.guest import RECREATE_NOTE, guest_tables, restore_text
 
+ROLE_TEXT = {"node": "Proxmox node", "dns": "DNS server", "proxy": "reverse proxy"}
+
+ORDER_INTRO = (
+    "If more than one machine is gone, rebuild them in this order: each one comes after what it "
+    "needs."
+)
+
+
+def order_note(step: dict[str, Any]) -> str:
+    """Why a host has its place in the rebuild order: "DNS server; needs pve1"."""
+    parts = [ROLE_TEXT[role] for role in step["roles"]]
+    if step["needs"]:
+        parts.append("needs " + ", ".join(n["name"] for n in step["needs"]))
+    return "; ".join(parts)
+
 
 @dataclass(frozen=True)
 class Literal:

@@ -20,10 +20,12 @@ from app.config import settings
 from app.core.analysis.inventory import Inventory, Link, latest_scan
 from app.core.analysis.network import network_overview
 from app.core.analysis.notes import emergency_notes
+from app.core.analysis.rebuild_order import rebuild_order
 from app.core.analysis.runbook import export_runbooks
 from app.core.analysis.tags import tags_by_entity
 from app.core.output.handbook import build_handbook
 from app.core.output.runbook_blocks import (
+    ORDER_INTRO,
     Block,
     Code,
     Entries,
@@ -37,6 +39,7 @@ from app.core.output.runbook_blocks import (
     Tasks,
     Text,
     UserNote,
+    order_note,
     runbook_blocks,
 )
 from app.models import Entity
@@ -251,6 +254,13 @@ def build_export(session: Session) -> dict[str, str]:
         if host_page:
             pages[host_page].append(f"\n\n[Rebuild runbook](../{path})")
 
+    def order_line(step: dict[str, Any]) -> str:
+        # A node has no runbook, but a page of its own if the scan saw it.
+        path = book_paths.get(step["id"]) or paths.get(step["id"])
+        name = f"[{step['name']}]({path})" if path else step["name"]
+        note = order_note(step)
+        return f"{name} ({note})" if note else name
+
     pages["README.md"] = [
         _overview(scan, entities, relations, paths, stamp),
         "\n\nIP addresses, ports and conflicts: [network.md](network.md)",
@@ -264,8 +274,10 @@ def build_export(session: Session) -> dict[str, str]:
         )
     if books:
         pages["README.md"].append(
-            "\n\n## Rebuild runbooks\n\n"
-            + "\n".join(f"- [{b['host']['name']}]({book_paths[b['host']['id']]})" for b in books)
+            f"\n\n## Rebuild runbooks\n\n{ORDER_INTRO}\n\n"
+            + "\n".join(
+                f"{n}. {order_line(step)}" for n, step in enumerate(rebuild_order(books), start=1)
+            )
             + "\n\nAll runbooks in one file for offline use: [handbook.html](handbook.html)"
         )
     files = {path: "".join(parts) + footer for path, parts in pages.items()}

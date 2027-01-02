@@ -6,6 +6,7 @@ type Schemas = components["schemas"];
 export type EntityDetail = Schemas["EntityDetail"];
 export type RunbookTask = Schemas["RunbookTask"];
 export type RunbookSummary = Schemas["RunbookSummary"];
+export type RebuildStep = Schemas["RebuildStep"];
 export type RunbookGuest = Schemas["Guest"];
 export type Runbook = Schemas["Runbook"];
 export type NetworkInfo = Schemas["NetworkInfo"];
@@ -288,6 +289,7 @@ export const api = {
       body: JSON.stringify({ markdown }),
     }),
   runbooks: () => request<RunbookSummary[]>("/runbooks"),
+  rebuildOrder: () => request<RebuildStep[]>("/rebuild-order"),
   runbook: (id: number) => request<Runbook>(`/runbooks/${id}`),
   saveTask: (
     id: number,

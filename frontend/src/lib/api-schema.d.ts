@@ -654,6 +654,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rebuild-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rebuild Order
+         * @description In which order to rebuild everything, as in the export: with the kept runbooks of hosts
+         *     the latest scan could not read.
+         */
+        get: operations["get_rebuild_order_api_rebuild_order_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runbooks": {
         parameters: {
             query?: never;
@@ -1430,6 +1451,18 @@ export interface components {
              */
             status: "started" | "already_running";
         };
+        /**
+         * HostPlace
+         * @description What puts the host at its place in the rebuild order.
+         */
+        HostPlace: {
+            /** Needs */
+            needs: components["schemas"]["Ref"][];
+            /** Roles */
+            roles: ("node" | "dns" | "proxy")[];
+            /** Uses */
+            uses: components["schemas"]["Ref"][];
+        };
         /** ImageUpdate */
         ImageUpdate: {
             /** Checked At */
@@ -1657,6 +1690,24 @@ export interface components {
             /** Process */
             process: string | null;
         };
+        /**
+         * RebuildStep
+         * @description A host or Proxmox node in the order to rebuild all of them.
+         */
+        RebuildStep: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Needs */
+            needs: components["schemas"]["Ref"][];
+            /** Roles */
+            roles: ("node" | "dns" | "proxy")[];
+            /** Runbook */
+            runbook: boolean;
+        };
         /** Ref */
         Ref: {
             /** Id */
@@ -1749,6 +1800,7 @@ export interface components {
             notes: components["schemas"]["RunbookNote"][];
             /** Packages */
             packages: string[];
+            place?: components["schemas"]["HostPlace"] | null;
             /** Routes */
             routes: components["schemas"]["RouteItem"][];
             /** Scan Errors */
@@ -3134,6 +3186,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+        };
+    };
+    get_rebuild_order_api_rebuild_order_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebuildStep"][];
                 };
             };
         };

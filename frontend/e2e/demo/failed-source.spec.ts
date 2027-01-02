@@ -46,7 +46,7 @@ test.describe('a source that could not be read', () => {
 		});
 		await page.goto('/runbooks/');
 		await expect(page.getByText('runbook kept from an earlier one')).toHaveCount(1);
-		await page.getByRole('link', { name: /docker-01/ }).click();
+		await page.getByRole('link', { name: /docker-01.*services/ }).click();
 		const warning = page.getByRole('alert');
 		await expect(warning).toContainText('could not read this host (proxmox-e2e)');
 		await expect(warning).toContainText('check it before you rely on it');
