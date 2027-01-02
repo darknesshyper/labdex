@@ -7,11 +7,9 @@ has exactly one. Addresses outside the homelab stay without a link.
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 from app.collectors.base import CollectedEntity
 from app.collectors.monitoring import host_and_port
-from app.core.scan.upstreams import Backends, Index
+from app.core.scan.upstreams import Backends, Index, dns_answers
 from app.kinds import Kind, Rel
 
 GlobalKey = tuple[str, str, str]
@@ -24,7 +22,7 @@ def resolve_monitors(
     if not monitors:
         return []
     domains, nodes = Index(), Index()
-    answers: dict[str, set[str]] = defaultdict(set)
+    answers = dns_answers(entities)
     for source, e in entities:
         if e.kind == Kind.DOMAIN:
             domains.add([e.name], (source, e.kind, e.external_id))
@@ -32,8 +30,6 @@ def resolve_monitors(
             interfaces = (e.attributes.get("node_network") or {}).get("interfaces") or []
             addresses = [a.split("/")[0] for i in interfaces for a in i.get("addresses") or []]
             nodes.add([e.name, *addresses], (source, e.kind, e.external_id))
-        elif e.kind == Kind.DNS_RECORD:
-            answers[e.name.lower()].update((e.attributes.get("dns") or {}).get("answers") or [])
 
     def find(host: str, port: int | None) -> GlobalKey | None:
         return backends.find(host, port) or nodes.get(host)

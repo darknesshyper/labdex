@@ -10,6 +10,7 @@ export type RebuildStep = Schemas["RebuildStep"];
 export type RunbookGuest = Schemas["Guest"];
 export type Runbook = Schemas["Runbook"];
 export type NetworkInfo = Schemas["NetworkInfo"];
+export type PublicHost = Schemas["PublicHost"];
 export type ImageUpdate = Schemas["ImageUpdate"];
 export type ImageUpdates = Schemas["ImageUpdates"];
 export type ContainerUpdate = Schemas["ContainerUpdate"];
@@ -231,6 +232,7 @@ export const api = {
     }),
   scans: (include: number[] = []) =>
     request<Scan[]>(`/scans?limit=500${include.map((id) => `&include=${id}`).join("")}`),
+  publicHosts: () => request<PublicHost[]>("/public"),
   security: () => request<Finding[]>("/security"),
   /** Marks a security hint as on purpose and returns it. */
   acceptHint: (id: number, key: string, reason: string) =>

@@ -334,6 +334,26 @@ The API key opens nothing but Uptime Kuma's metrics, and Labdex reads nothing el
 - **Status:** as of the last scan. A service that goes down is not reported as a change; that is what Uptime Kuma is for.
 - Monitors are entries of their own but not drawn in the topology. Devices you added by hand are not matched.
 
+### Cloudflare Tunnel
+
+Shows what is reachable from the internet: the Security page lists every public hostname of your tunnels with the proxy, domain and service behind it, and the page of each of them says so too.
+
+```yaml
+- name: cloudflare
+  type: cloudflare_tunnel
+  options:
+    account_id: "..."               # dash.cloudflare.com/<account ID>
+    api_token: "..."                # permission: Account > Cloudflare Tunnel > Read
+```
+
+Create the token under *My Profile > API Tokens > Create Custom Token* with that single permission, limited to your account. It is not the token `cloudflared` runs with, which Labdex never needs. Labdex asks `api.cloudflare.com` for the tunnels and their rules. It stores hostnames, target addresses, paths and the status of the tunnel, but no token, account ID or public IP address.
+
+- **Matching:** a target address is matched like the target of a reverse proxy: container name, published port, service, then the machine. Local DNS names work if Labdex reads your DNS server. If the tunnel leads to your reverse proxy, the proxy's domain of the same name and the service behind it count as public too; a wildcard covers every domain below it except names with a rule or tunnel of their own. If nothing in Labdex matches the target address, only the domain of exactly the same name counts. `localhost` is only matched if there is one tunnel and Labdex sees the one `cloudflared` that runs as a service or with the host network.
+- **Rules in a file:** Cloudflare does not know the rules of a tunnel you configure with a `config.yml` on the host. Labdex lists such a tunnel without hostnames and says where to look.
+- **Login required:** shown if the tunnel itself refuses requests without a login (*Protect with Access* in its settings). An Access application without that setting is not seen.
+- **Not covered:** port forwards on your router, other tunnels and VPNs. A service that is not listed is not proven to be private.
+- A tunnel that goes down is not reported as a change. Public addresses are entries of their own but not drawn in the topology.
+
 ### DNS and DHCP (AdGuard Home, Pi-hole)
 
 Local DNS records and DHCP leases complete the picture of names and addresses. Each record and lease is linked to the VM, LXC, Linux host or Docker host with that IP (in that order); a CNAME is linked to the record of its target. Both show up in the inventory and on entity pages, not in the topology diagram, where they would crowd everything else.

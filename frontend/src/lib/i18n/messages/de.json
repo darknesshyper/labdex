@@ -319,6 +319,14 @@
     "monitor_type": "Art des Monitors",
     "monitored_address": "Überwachte Adresse",
     "monitor_status": "Status",
+    "public_via": "Öffentlich über",
+    "tunnel": "Tunnel",
+    "tunnel_status": "Status des Tunnels",
+    "login_required": "Anmeldung vom Tunnel verlangt",
+    "rules_unknown": "Regeln bei Cloudflare unbekannt",
+    "targets": "Führt zu",
+    "host_header": "Gesendet als Host",
+    "excluded": "Nicht für diese Namen",
     "restore_on": "Wiederherstellen aus",
     "backup_count": "Vorhandene Backups",
     "backup_bytes": "Größe",
@@ -341,6 +349,7 @@
     "dns_server": "DNS-Server",
     "backup_store": "Backup-Datastores",
     "monitor": "Monitore",
+    "public_host": "Öffentliche Adressen",
     "device": "Geräte"
   },
   "relation": {
@@ -375,6 +384,10 @@
     "monitors": {
       "out": "Überwacht",
       "in": "Überwacht von"
+    },
+    "exposes": {
+      "out": "Öffnet",
+      "in": "Öffentlich als"
     },
     "connected_to": {
       "out": "Angeschlossen an",
@@ -634,7 +647,7 @@
           "1": "Topologie: wie Hosts, VMs, Container, Domains und Proxys zusammenhängen. Ziehen verschiebt, Scrollen zoomt. Mit der Tabulatortaste erreichst du die Kästen, mit der Eingabetaste öffnest du den Eintrag.",
           "2": "Änderungen: was sich zwischen zwei Scans geändert hat, auch im Vergleich mit einem beliebigen früheren Scan (z. B. von vor einem Update), dazu das Scan-Intervall.",
           "3": "Runbooks: eine Wiederaufbau-Anleitung pro Host, mit deinen Notizen, dem, was gesichert werden muss, und einer Checkliste zum Abhaken. Die Übersicht zeigt, was pro Host noch fehlt. Das Notfallhandbuch fasst alle in einer HTML-Datei für offline zusammen, nach deinen Notfallinformationen. Sind mehrere Maschinen ausgefallen, zeigt die Reihenfolge, womit du anfängst.",
-          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup. Was Absicht ist, blendest du mit „Akzeptieren“ aus.",
+          "4": "Sicherheit: Hinweise wie privilegierte Container, offene Ports auf allen Schnittstellen, Images ohne Version oder VMs und LXCs ohne aktuelles Backup. Was Absicht ist, blendest du mit „Akzeptieren“ aus. Die Seite listet auch, was deine Cloudflare-Tunnel aus dem Internet erreichbar machen.",
           "5": "Export: ein ZIP mit Markdown-Seiten und Mermaid-Diagrammen, fertig für ein Git-Repository oder ein Wiki.",
           "6": "Quellen: jede Quelle mit dem Ergebnis des letzten Scans und einem Verbindungstest. Mit Login kannst du Quellen hier auch anlegen, ändern und löschen und den Export einstellen; Labdex schreibt die Änderungen in config.yaml.",
           "7": "Netzwerk: jede IP-Adresse mit den Maschinen, die sie nutzen, und den DNS-Namen, die auf sie zeigen, dazu die belegten Ports pro Maschine und Konflikte.",
@@ -654,7 +667,8 @@
           "3": "Reverse-Proxys: Traefik, Nginx Proxy Manager und Caddy über ihre APIs. Bei HTTPS-Domains liest Labdex auch, wer das Zertifikat ausgestellt hat und wann es abläuft, und warnt 14 Tage vorher.",
           "4": "DNS und DHCP: AdGuard Home und Pi-hole, für lokale DNS-Einträge, Leases, Sperrlisten, eigene Regeln und Upstream-Server.",
           "5": "Proxmox Backup Server: ein API-Token mit der Rolle DatastoreAudit. Labdex zeigt je VM und LXC letztes Backup, Prüfung und Aufbewahrung und ergänzt das Runbook um den Befehl zum Wiederherstellen. Datastores erscheinen nicht in der Topologie.",
-          "6": "Uptime Kuma: ein API-Key. Einträge zeigen, welcher Monitor sie überwacht und wie sein Status ist, und die Sicherheitshinweise nennen Domains ohne Monitor. Monitore erscheinen nicht in der Topologie."
+          "6": "Uptime Kuma: ein API-Key. Einträge zeigen, welcher Monitor sie überwacht und wie sein Status ist, und die Sicherheitshinweise nennen Domains ohne Monitor. Monitore erscheinen nicht in der Topologie.",
+          "7": "Cloudflare Tunnel: ein API-Token, der nur Tunnel lesen darf. Die Seite Sicherheit listet die öffentlichen Hostnamen mit allem, was dahinter liegt, und Einträge zeigen, wenn sie aus dem Internet erreichbar sind. Öffentliche Adressen werden in der Topologie nicht gezeichnet."
         }
       },
       "secrets": {
@@ -809,7 +823,8 @@
       "adguard_home": "AdGuard Home",
       "pihole": "Pi-hole",
       "proxmox_backup": "Proxmox Backup Server",
-      "uptime_kuma": "Uptime Kuma"
+      "uptime_kuma": "Uptime Kuma",
+      "cloudflare_tunnel": "Cloudflare Tunnel"
     },
     "field": {
       "host": "Host oder IP",
@@ -831,6 +846,8 @@
       "username": "Benutzername",
       "password": "Passwort",
       "api_key": "API-Key",
+      "account_id": "Konto-ID",
+      "api_token": "API-Token",
       "email": "E-Mail",
       "check_certificates": "Zertifikate der Domains lesen"
     },
@@ -854,7 +871,8 @@
       "adguard_home": "URL der Weboberfläche und ein Login. Bei zwei synchronisierten Instanzen nur die eintragen, die DHCP macht.",
       "pihole": "Pi-hole v6: Unter Settings → Web interface / API ein App-Passwort anlegen und als Passwort eintragen.",
       "proxmox_backup": "Lege auf dem Backup-Server einen Benutzer mit Leserechten und einen API-Token an. Benutzer und Token brauchen beide die Rolle. Das Secret aus dem Befehl generate-token ist das Token-Secret.",
-      "uptime_kuma": "In Uptime Kuma unter Einstellungen → API-Schlüssel einen Schlüssel anlegen und hier eintragen. Die URL ist die Weboberfläche, normalerweise Port 3001. Der Schlüssel kann nur die Metriken lesen."
+      "uptime_kuma": "In Uptime Kuma unter Einstellungen → API-Schlüssel einen Schlüssel anlegen und hier eintragen. Die URL ist die Weboberfläche, normalerweise Port 3001. Der Schlüssel kann nur die Metriken lesen.",
+      "cloudflare_tunnel": "Im Cloudflare-Dashboard einen eigenen API-Token mit der einzigen Berechtigung Konto → Cloudflare Tunnel → Lesen anlegen. Die Konto-ID steht in der Adresse des Dashboards: dash.cloudflare.com/<Konto-ID>."
     },
     "copy_failed": "Kopieren ging nicht, Text markieren"
   },
@@ -929,5 +947,25 @@
     "down": "nicht erreichbar",
     "pending": "wird geprüft",
     "maintenance": "Wartung"
+  },
+  "public": {
+    "title": "Aus dem Internet erreichbar",
+    "intro": "Was deine Tunnel nach außen öffnen, mit allem, was dahinter liegt. Labdex kennt nur die Tunnel, die es liest: Portfreigaben im Router stehen hier nicht.",
+    "login": "Anmeldung nötig",
+    "rules_unknown": "Die Regeln dieses Tunnels stehen in einer Datei auf der Maschine, auf der cloudflared läuft. Cloudflare kennt sie nicht, sieh also dort nach, was er öffnet.",
+    "tunnel": "Tunnel: {status}",
+    "leads_to": "Führt zu",
+    "unmatched": "Führt zu {addresses}. Dazu hat Labdex keinen Eintrag gefunden.",
+    "load_failed": "Konnte nicht laden, was aus dem Internet erreichbar ist: {error}",
+    "here": "Aus dem Internet erreichbar als:",
+    "via": {
+      "cloudflare_tunnel": "Cloudflare Tunnel"
+    },
+    "status": {
+      "healthy": "verbunden",
+      "degraded": "teilweise verbunden",
+      "down": "nicht verbunden",
+      "inactive": "noch nie verbunden"
+    }
   }
 }

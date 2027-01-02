@@ -675,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public
+         * @description What is reachable from the internet, as far as the sources say (issue #232).
+         */
+        get: operations["list_public_api_public_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rebuild-order": {
         parameters: {
             query?: never;
@@ -1257,6 +1277,8 @@ export interface components {
             label_tags: string[];
             /** Note */
             note: string;
+            /** Public */
+            public: components["schemas"]["PublicHost"][];
             /** Related */
             related: components["schemas"]["RelatedItem"][];
             /** Tags */
@@ -1730,6 +1752,34 @@ export interface components {
             name: string;
             /** Process */
             process: string | null;
+        };
+        /**
+         * PublicHost
+         * @description A hostname that is reachable from the internet.
+         */
+        PublicHost: {
+            /** Addresses */
+            addresses: string[];
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Login Required */
+            login_required: boolean;
+            /** Name */
+            name: string;
+            /** Reaches */
+            reaches: components["schemas"]["Ref"][];
+            /** Rules Unknown */
+            rules_unknown: boolean;
+            /** Status */
+            status: string | null;
+            /** Tunnel */
+            tunnel: string | null;
+            /** Unmatched */
+            unmatched: string[];
+            /** Via */
+            via: string | null;
         };
         /**
          * RebuildStep
@@ -3295,6 +3345,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+        };
+    };
+    list_public_api_public_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHost"][];
                 };
             };
         };

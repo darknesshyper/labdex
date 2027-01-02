@@ -40,6 +40,7 @@
   --kind-dhcp-lease: #64748b;
   --kind-backup-store: #a16207;
   --kind-monitor: #dc2626;
+  --kind-public-host: #c2410c;
   --kind-dns-server: #be185d;
   --kind-device: #a21caf;
   color-scheme: light;
@@ -59,6 +60,7 @@
   --kind-dhcp-lease: #94a3b8;
   --kind-backup-store: #facc15;
   --kind-monitor: #f87171;
+  --kind-public-host: #fb923c;
   --kind-dns-server: #f472b6;
   --kind-device: #e879f9;
   --color-bg: #09090b;

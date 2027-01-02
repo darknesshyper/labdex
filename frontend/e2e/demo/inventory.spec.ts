@@ -4,7 +4,7 @@ test.describe('inventory and entity pages', () => {
 	test('lists the demo homelab grouped by kind', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'Inventory', level: 1 })).toBeVisible();
-		await expect(page.getByText('30 items')).toBeVisible();
+		await expect(page.getByText('32 items')).toBeVisible();
 		for (const name of ['pve1', 'immich-server', 'photos.home.example', 'AdGuardHome']) {
 			await expect(page.getByRole('link', { name: new RegExp(`^${name}\\b`) }).first()).toBeVisible();
 		}
@@ -37,7 +37,7 @@ test.describe('inventory and entity pages', () => {
 
 	test('a domain shows who issued its certificate and when it expires', async ({ page }) => {
 		await page.goto('/');
-		await page.getByRole('link', { name: /^nas\.home\.example/ }).click();
+		await page.getByRole('link', { name: /^nas\.home\.example/ }).first().click();
 		await expect(page.getByText('Example Home CA')).toBeVisible();
 		await expect(page.getByText('Expires', { exact: true })).toBeVisible();
 	});
@@ -53,7 +53,7 @@ test.describe('inventory and entity pages', () => {
 
 	test('a domain says when its upstream matches nothing', async ({ page }) => {
 		await page.goto('/');
-		await page.getByRole('link', { name: 'nas.home.example' }).click();
+		await page.getByRole('link', { name: 'nas.home.example' }).first().click();
 		const upstream = page.getByRole('row').filter({ hasText: '10.0.10.60' });
 		await expect(upstream.first()).toContainText('not found');
 	});

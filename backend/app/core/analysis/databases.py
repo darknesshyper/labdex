@@ -9,6 +9,8 @@ from __future__ import annotations
 import shlex
 from typing import Any
 
+from app.core.analysis.programs import image_name
+
 INTRO = (
     "Copying the files of a running database can give a broken backup. Dump it regularly and "
     "keep the file with your backups. To restore, start the service with an empty data folder, "
@@ -27,11 +29,6 @@ IMAGES = {
     "mysql": "mysql",
     "mongo": "mongodb",
 }
-
-
-def image_name(reference: str) -> str:
-    """The last part of an image name: "ghcr.io/acme/app:1.2" -> "app"."""
-    return reference.split("@", 1)[0].rsplit("/", 1)[-1].split(":", 1)[0]
 
 
 def engine(reference: str) -> str | None:

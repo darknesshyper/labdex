@@ -26,7 +26,7 @@
 	// DNS records and DHCP leases would flood the graph; they are listed in the inventory.
 	// A backup datastore links to every guest and would draw a line to each of them.
 	// So does a monitor, and it is not part of what it watches.
-	const hidden = new Set(['compose_project', 'dns_record', 'dhcp_lease', 'backup_store', 'monitor']);
+	const hidden = new Set(['compose_project', 'dns_record', 'dhcp_lease', 'backup_store', 'monitor', 'public_host']);
 	const drawable = $derived((topology.data?.nodes ?? []).filter((n) => !hidden.has(n.kind)));
 	const selected = $derived(selectedTags());
 

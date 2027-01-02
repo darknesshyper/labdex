@@ -14,6 +14,7 @@ A name or address that two candidates share is ambiguous and never matches. Each
 from __future__ import annotations
 
 import ipaddress
+from collections import defaultdict
 from collections.abc import Iterable
 
 from app.collectors.base import CollectedEntity
@@ -56,7 +57,7 @@ class Index:
         return bool(candidate) and norm(candidate) in self._ambiguous
 
 
-def _is_loopback(address: str) -> bool:
+def is_loopback(address: str) -> bool:
     """True for 127.0.0.0/8, ::1 and 'localhost': nothing outside the host can reach those."""
     address = address.strip().strip("[]").split("%", 1)[0]
     if address.lower() == "localhost":
@@ -67,32 +68,46 @@ def _is_loopback(address: str) -> bool:
         return False
 
 
+def dns_answers(entities: Iterable[tuple[str, CollectedEntity]]) -> dict[str, set[str]]:
+    """What the local DNS servers answer for a name."""
+    answers: dict[str, set[str]] = defaultdict(set)
+    for _, e in entities:
+        if e.kind == "dns_record":
+            answers[e.name.lower()].update((e.attributes.get("dns") or {}).get("answers") or [])
+    return answers
+
+
 ANY = "*"
+LOOPBACK = "loopback "  # before an address only the machine itself can reach
 
 
 def _bind(address: str) -> str:
     """Bind address in canonical form; all wildcard spellings become ANY."""
+    loopback = is_loopback(address)
     address = address.strip().strip("[]").split("%", 1)[0]
+    if loopback:
+        return LOOPBACK + norm(address)
     return ANY if address in ("", "*", "0.0.0.0", "::") else norm(address)
 
 
-def _published_ports(container: CollectedEntity) -> set[tuple[str, int]]:
+def _published_ports(container: CollectedEntity, *, local: bool = False) -> set[tuple[str, int]]:
     """'0.0.0.0:8080->80/tcp' -> {('*', 8080)}. Only TCP can carry HTTP; ports bound to
-    loopback only are left out."""
+    loopback only are left out unless `local`."""
     ports = set()
     for p in (container.attributes.get("network") or {}).get("ports") or []:
         parsed = parse_published(p)
-        if parsed and parsed.proto == "tcp" and not _is_loopback(parsed.address):
+        if parsed and parsed.proto == "tcp" and (local or not is_loopback(parsed.address)):
             ports.add((_bind(parsed.address), parsed.host_port))
     return ports
 
 
-def _service_ports(service: CollectedEntity) -> set[tuple[str, int]]:
-    """'0.0.0.0:53' / '[::]:53' / '10.0.10.2:53' -> {(bind, 53)}; loopback-only ports are left out."""
+def _service_ports(service: CollectedEntity, *, local: bool = False) -> set[tuple[str, int]]:
+    """'0.0.0.0:53' / '[::]:53' / '10.0.10.2:53' -> {(bind, 53)}; loopback-only ports are left
+    out unless `local`."""
     ports = set()
     for p in (service.attributes.get("runtime") or {}).get("ports") or []:
         address, _, tail = str(p).rpartition(":")
-        if tail.isdigit() and not _is_loopback(address):
+        if tail.isdigit() and (local or not is_loopback(address)):
             ports.add((_bind(address), int(tail)))
     return ports
 
@@ -134,7 +149,7 @@ class Backends:
                     [e.name, compose.get("service"), *(network.get("ips") or [])], key
                 )
                 host = runs_on.get(key)
-                for bind, port in _published_ports(e) if host else ():
+                for bind, port in _published_ports(e, local=True) if host else ():
                     self._published.setdefault((host, port), []).append((bind, key))
             elif e.kind == "docker_host":
                 self._docker_hosts.add([a.get("address"), e.name], key)
@@ -142,17 +157,24 @@ class Backends:
                 self._linux_hosts.add([a.get("address"), e.name], key)
             elif e.kind == "service":
                 host = runs_on.get(key)
-                for bind, port in _service_ports(e) if host else ():
+                for bind, port in _service_ports(e, local=True) if host else ():
                     self._listening.setdefault((host, port), []).append((bind, key))
             elif e.kind in ("vm", "lxc"):
                 self._guests.add([*(a.get("ips") or []), e.name], key)
 
-    def find(self, host: str | None, port: int | None) -> GlobalKey | None:
+    def find(
+        self, host: str | None, port: int | None, *, loopback: str | None = None
+    ) -> GlobalKey | None:
+        """`loopback`: the machine `host` itself asks, at this address (such as localhost)."""
         docker_host, linux_host = self._docker_hosts.get(host), self._linux_hosts.get(host)
         addresses = {norm(host)} if host else set()
         for h in (docker_host, linux_host):
             if h and self.by_key[h].attributes.get("address"):
                 addresses.add(norm(self.by_key[h].attributes["address"]))
+        if loopback:  # what only listens in the LAN does not answer there
+            localhost = loopback.lower() == "localhost"
+            names = ("127.0.0.1", "::1") if localhost else (loopback,)
+            addresses = {_bind(n) for n in names}
         return (
             self._containers.get(host)
             or _port_backend(

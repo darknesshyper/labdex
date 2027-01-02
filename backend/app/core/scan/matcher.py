@@ -8,6 +8,7 @@ from app.collectors.base import CollectedEntity
 from app.core.scan.backup_links import resolve_backups
 from app.core.scan.monitors import resolve_monitors
 from app.core.scan.names import resolve_names
+from app.core.scan.public import resolve_public
 from app.core.scan.upstreams import Backends
 from app.core.scan.upstreams import norm as _norm
 from app.core.scan.upstreams import resolve as resolve_upstreams
@@ -57,6 +58,8 @@ def match(
     # Domains -> containers/services; uses the runs_on links found so far.
     backends = Backends(entities, [*relations, *links])
     links += resolve_upstreams(entities, backends)
+    # Public hostnames -> what a tunnel opens; uses the routes of the proxies found so far.
+    links += resolve_public(entities, backends, [*relations, *links])
     # Monitors -> the domain, container, service or machine they watch.
     links += resolve_monitors(entities, backends)
     # DNS records and DHCP leases -> the machine with that address.

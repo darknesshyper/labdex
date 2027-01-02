@@ -872,6 +872,13 @@
             "title": "Note",
             "type": "string"
           },
+          "public": {
+            "items": {
+              "$ref": "#/components/schemas/PublicHost"
+            },
+            "title": "Public",
+            "type": "array"
+          },
           "related": {
             "items": {
               "$ref": "#/components/schemas/RelatedItem"
@@ -908,6 +915,7 @@
           "label_tags",
           "changes",
           "findings",
+          "public",
           "update",
           "has_runbook"
         ],
@@ -2152,6 +2160,100 @@
           "process"
         ],
         "title": "PortOwner",
+        "type": "object"
+      },
+      "PublicHost": {
+        "description": "A hostname that is reachable from the internet.",
+        "properties": {
+          "addresses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "login_required": {
+            "title": "Login Required",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reaches": {
+            "items": {
+              "$ref": "#/components/schemas/Ref"
+            },
+            "title": "Reaches",
+            "type": "array"
+          },
+          "rules_unknown": {
+            "title": "Rules Unknown",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "tunnel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel"
+          },
+          "unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "via",
+          "tunnel",
+          "status",
+          "login_required",
+          "rules_unknown",
+          "addresses",
+          "unmatched",
+          "reaches"
+        ],
+        "title": "PublicHost",
         "type": "object"
       },
       "RebuildStep": {
@@ -4733,6 +4835,29 @@
           }
         },
         "summary": "Test Notifications"
+      }
+    },
+    "/api/public": {
+      "get": {
+        "description": "What is reachable from the internet, as far as the sources say (issue #232).",
+        "operationId": "list_public_api_public_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicHost"
+                  },
+                  "title": "Response List Public Api Public Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Public"
       }
     },
     "/api/rebuild-order": {

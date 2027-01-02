@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
-from app.core.analysis.databases import image_name
 from app.core.analysis.machines import machine_ids
+from app.core.analysis.programs import DNS_SERVERS, PROXIES, program
 from app.kinds import Kind, Rel
 from app.models import Entity
 
@@ -22,23 +22,6 @@ if TYPE_CHECKING:
 
 NEEDS = (Rel.RUNS_ON, Rel.DEPENDS_ON, Rel.CONNECTED_TO)
 ROLES = ("node", "dns", "proxy")  # in the order they are rebuilt
-
-DNS_SERVERS = {"adguardhome", "pihole", "pihole-ftl"}
-# Image or unit name -> proxy type of the domains it serves.
-PROXIES = {
-    "traefik": "traefik",
-    "caddy": "caddy",
-    "nginx-proxy-manager": "nginx_proxy_manager",
-}
-
-
-def _program(inv: Inventory, entity: Entity) -> str:
-    """The name of what a container or systemd service runs, as its image or unit says."""
-    attributes = inv.attrs(entity.id)
-    if entity.kind == Kind.CONTAINER:
-        return image_name((attributes.get("image") or {}).get("reference") or "")
-    unit = (attributes.get("unit") or {}).get("name") or ""
-    return unit.removesuffix(".service").lower()
 
 
 def _owners(inv: Inventory, hosts: list[Entity]) -> dict[int, int]:
@@ -96,13 +79,13 @@ def host_places(inv: Inventory) -> dict[int, dict[str, Any]]:
     for e in [*inv.by_kind[Kind.CONTAINER], *inv.by_kind[Kind.SERVICE]]:
         if e.id not in owner:
             continue
-        program = _program(inv, e)
-        if program in DNS_SERVERS:
+        name = program(e.kind, inv.attrs(e.id))
+        if name in DNS_SERVERS:
             roles[owner[e.id]].add("dns")
         # Caddy can also be just a web server: with known domains, only what serves them counts.
-        elif program in PROXIES and (not serving or PROXIES[program] in serving):
+        elif name in PROXIES and (not serving or PROXIES[name] in serving):
             roles[owner[e.id]].add("proxy")
-            proxies[PROXIES[program]].add(owner[e.id])
+            proxies[PROXIES[name]].add(owner[e.id])
 
     uses: dict[int, set[int]] = defaultdict(set)
     for record in inv.by_kind[Kind.DNS_RECORD]:

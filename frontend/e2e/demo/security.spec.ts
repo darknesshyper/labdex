@@ -43,6 +43,31 @@ test('a hint that cannot be accepted stays and says why', async ({ page }) => {
 	await expect(hint).toBeVisible();
 });
 
+test('a service behind a tunnel is shown as public, with its hostname', async ({ page }) => {
+	await page.goto('/security/');
+	const open = page.getByRole('region', { name: 'Reachable from the internet' });
+	const photos = open.getByRole('listitem').filter({ hasText: 'photos.home.example' });
+	await expect(
+		open.getByRole('listitem').filter({ hasText: 'nas.home.example' }).getByText('Login required')
+	).toBeVisible();
+	await expect(photos).toBeVisible();
+	await expect(photos.getByText('Login required')).toHaveCount(0);
+
+	// Through the reverse proxy and its domain to the container.
+	await photos.getByRole('link', { name: 'immich-server' }).click();
+	await expect(page.getByRole('heading', { name: 'immich-server', level: 1 })).toBeVisible();
+	const card = page.getByRole('region', { name: 'Reachable from the internet' });
+	await card.getByRole('link', { name: 'photos.home.example' }).click();
+	await expect(page.getByText('Public addresses')).toBeVisible();
+	await expect(page.getByText('Cloudflare Tunnel', { exact: true })).toBeVisible();
+
+	// The database behind it has no address of its own.
+	await page.goto('/search/?q=immich-postgres');
+	await page.getByRole('link', { name: /immich-postgres/ }).first().click();
+	await expect(page.getByRole('heading', { name: 'immich-postgres', level: 1 })).toBeVisible();
+	await expect(page.getByText('Reachable from the internet')).toHaveCount(0);
+});
+
 test('undoing one hint keeps the reason that is being written for another', async ({ page }) => {
 	await page.goto('/security/');
 	const port = page.getByRole('listitem').filter({ hasText: 'Port 2283 is published on all interfaces' });

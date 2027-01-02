@@ -7,6 +7,7 @@
 	import LoadError from '#lib/components/LoadError.svelte';
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import FindingList from '#lib/components/FindingList.svelte';
+	import PublicBadges from '#lib/components/PublicBadges.svelte';
 	import ImageUpdateText from '#lib/components/ImageUpdateText.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import DeviceConnections from '#lib/components/DeviceConnections.svelte';
@@ -277,6 +278,22 @@
 		</div>
 
 		<div class="min-w-0 space-y-6">
+			{#if detail.public.length}
+				<section class="card" aria-labelledby="public-title">
+					<h2 class="card-title" id="public-title">{t('public.title')}</h2>
+					<p class="mb-2 text-xs text-muted">{t('public.here')}</p>
+					<ul class="space-y-1 text-sm">
+						{#each detail.public as host (host.id)}
+							<li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+								<a href="/entity/?id={host.id}" class="min-w-0 break-all hover:underline"
+									>{host.name}</a
+								>
+								<PublicBadges {host} />
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 			{#if detail.findings.length}
 				<section
 					class="card {detail.findings.some((f) => !f.accepted)
