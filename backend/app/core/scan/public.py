@@ -74,13 +74,12 @@ def resolve_public(
             found = backends.find(next(iter(answers[host.lower()])), port)
         return found
 
-    def excluded(source: str, host: CollectedEntity) -> set[str]:
-        """Names below a wildcard that it never sees: an earlier rule takes them, or their own
-        DNS record leads to another tunnel."""
+    def elsewhere(source: str, host: CollectedEntity) -> set[str]:
+        """Names below a wildcard whose own DNS record leads to another tunnel."""
         tunnel = (source, host.external_id.rpartition("/")[0])
         below = host.name.removeprefix("*")
-        elsewhere = {n for s, t, n in names if (s, t) != tunnel and n.endswith(below)}
-        return (elsewhere - {host.name}) | set(host.attributes.get("excluded") or [])
+        others = {n for s, t, n in names if (s, t) != tunnel and n.endswith(below)}
+        return others - {host.name}
 
     def serves(name: str, domain: str, without: set[str]) -> bool:
         """Whether requests for this public name arrive at the domain of the proxy."""
@@ -110,12 +109,13 @@ def resolve_public(
     for source, e in hosts:
         key = (source, e.kind, e.external_id)
         targets: list[dict[str, Any]] = e.attributes.get("targets") or []
-        without = excluded(source, e)
+        other_tunnels = elsewhere(source, e)
         for rule in targets:
             target = find(rule.get("host"), rule.get("port"))
             rule["matched"] = backends.by_key[target].name if target else None
             if target:
                 links[key, target, Rel.EXPOSES.value] = None
+            without = other_tunnels | set(rule.get("excluded") or [])  # taken by earlier rules
             name = str(rule.get("host_header") or e.name).lower()
             for domain_key, domain in domains:
                 if target:
