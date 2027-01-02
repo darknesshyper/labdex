@@ -22,8 +22,6 @@ _NO_SECRET = re.compile(r"pre-enrolled-keys(?==[01]\b)")
 
 
 def _is_secret(name: str) -> bool:
-    if name == "key":  # the key of a finding, a task or an option, not one to a lock
-        return False
     return is_secret_name(name) and not name.upper().endswith(("FILE", "PATH", "DIR"))
 
 
@@ -53,6 +51,15 @@ def _changed(path: str, entry: Any) -> Any:
     return value_diff(old, new) if entry.keys() > {"old", "new"} else {"old": old, "new": new}
 
 
+def _row(row: Any, name: str, file: str) -> Any:
+    """An item of a list. Its `key` says which finding, task or option it is, while a variable
+    or label that is called `key` is no row and holds a secret."""
+    masked = remask(row, name, file)
+    if isinstance(row, dict) and isinstance(row.get("key"), str):
+        masked["key"] = mask_text(row["key"])
+    return masked
+
+
 def remask(value: Any, name: str = "", file: str = "") -> Any:
     """The value with every secret in it masked by today's rules: below a name that looks like
     one, and in any text. What is masked already stays as it is."""
@@ -67,7 +74,7 @@ def remask(value: Any, name: str = "", file: str = "") -> Any:
     if isinstance(value, list):
         if value and not _is_secret(name) and all(isinstance(v, str) for v in value):
             return mask_argv(value)  # may be a command: an option and its value are two items
-        return [remask(v, name, file) for v in value]
+        return [_row(v, name, file) for v in value]
     if not isinstance(value, str) or value == "":
         return value  # numbers are counts and sizes: variables and options are stored as text
     return MASK if _is_secret(name) else _text(value, name, file)

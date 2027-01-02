@@ -401,7 +401,7 @@ def test_an_entry_from_before_a_masking_rule_is_masked_again(mcp, session):
         session,
         "vaultwarden",
         {
-            "env": {"DB_PW": RAW, "TZ": "Europe/Berlin", "HOOK": f"Bearer {RAW}"},
+            "env": {"DB_PW": RAW, "key": RAW, "TZ": "Europe/Berlin", "HOOK": f"Bearer {RAW}"},
             "labels": {"app.token.main": RAW},
             "command": ["serve", "--api-key", RAW],
             "ports": [{"port": 8080}],
@@ -422,6 +422,7 @@ def test_changes_from_before_a_masking_rule_are_masked_again(mcp, session):
     masked = compose.replace(RAW, "'********'")
     diff = {
         "env.DB_PW": {"old": RAW, "new": "********"},
+        "env.key": {"old": RAW, "new": None},
         "labels.app.token.main": {"old": RAW, "new": None},
         "image.tag": {"old": "1.0", "new": "1.1"},
         "command": {
