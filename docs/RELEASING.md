@@ -5,8 +5,11 @@
    `GET /api/health` read it from there.
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [0.1.0] - YYYY-MM-DD`, start a new
    empty `## [Unreleased]` above it, and update the links at the bottom.
-3. Merge that change into `main`.
-4. Tag the merge commit and push the tag:
+3. For a new minor or major version, raise the version that `compose.example.yaml` pins
+   (`labdex:0.3`) and the README names under "Upgrading". Otherwise new users install the
+   old one.
+4. Merge that change into `main`.
+5. Tag the merge commit and push the tag:
 
    ```sh
    git tag -s v0.1.0 -m "Labdex 0.1.0"
