@@ -152,7 +152,7 @@ class RebuildStep(Ref):
     """A host or Proxmox node in the order to rebuild all of them."""
 
     roles: list[Literal["node", "dns", "proxy"]]
-    needs: list[Ref]  # what comes earlier in the order and has to be there
+    needs: list[Ref]  # earlier in the order: what it depends on, or its DNS server and proxy
     runbook: bool  # a node has none, unless it is also read over SSH
 
 
