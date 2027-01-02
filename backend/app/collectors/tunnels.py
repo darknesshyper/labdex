@@ -8,6 +8,7 @@ free-form metadata: none of that is stored.
 
 from __future__ import annotations
 
+from fnmatch import fnmatchcase
 from typing import Any, ClassVar
 from urllib.parse import quote
 
@@ -81,7 +82,7 @@ def public_hosts(tunnel: dict[str, Any], config: dict[str, Any]) -> list[Collect
     for rule in rules:
         # The last rule has no hostname: it takes every name whose DNS record leads to the tunnel.
         hostname = str(rule.get("hostname") or "*").lower()
-        if hostname in taken:
+        if any(fnmatchcase(hostname, name) for name in taken):
             continue
         target = _target(rule, config)
         excluded = [n for n in taken if hostname.startswith("*.") and n.endswith(hostname[1:])]
