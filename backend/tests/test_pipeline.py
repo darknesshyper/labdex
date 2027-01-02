@@ -56,6 +56,8 @@ def test_missing_config_file_after_a_scan_changes_nothing(client, session, monke
     assert client.post("/api/scans").status_code == 200
 
     run_pipeline(session, [SourceConfig(name="homelab", type="demo")])
+    session.add(Scan(status="running"))  # cut off by a restart before it read a source
+    session.commit()
     scans = len(session.exec(select(Scan)).all())
     r = client.post("/api/scans")
     assert r.status_code == 400

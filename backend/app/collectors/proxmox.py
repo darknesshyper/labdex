@@ -192,11 +192,12 @@ class ProxmoxCollector:
             kind = {"qemu": "vm", "lxc": "lxc"}.get(guest.get("type"))
             if kind is None or guest.get("node") != node["node"]:
                 continue
+            status = {"status": guest["status"]} if guest.get("status") else {}
             g = CollectedEntity(
                 kind=kind,
                 external_id=str(guest["vmid"]),
                 name=guest.get("name") or "",  # empty: the name it had before
-                attributes={"vmid": guest["vmid"], "status": guest.get("status")},
+                attributes={"vmid": guest["vmid"], **status},
                 unread=True,
             )
             result.entities.append(g)

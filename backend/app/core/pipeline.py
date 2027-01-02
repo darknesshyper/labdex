@@ -49,7 +49,8 @@ def _check_config_file(session: Session, sources: list[SourceConfig]) -> None:
     record the whole homelab as removed."""
     if sources or settings.config_file.exists():
         return
-    last_scan = select(func.max(Scan.id)).scalar_subquery()
+    # A scan cut off by a restart has not recorded its sources.
+    last_scan = select(func.max(Scan.id)).where(Scan.status != "running").scalar_subquery()
     last_sources = session.exec(select(ScanSource.source).where(ScanSource.scan_id == last_scan))
     if set(last_sources) - {"demo"}:  # the demo needs no file, and turning it off is fine
         raise ConfigError(

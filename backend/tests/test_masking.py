@@ -10,7 +10,7 @@ import yaml
 from app.collectors.docker import container_entity
 from app.collectors.linux import _exec_start, mask_unit_line, parse_cat
 from app.compose_files import OutsideMount, map_path, mask_compose, read_compose_file
-from app.masking import MASK, is_secret_name, mask_argv, mask_env, mask_text
+from app.masking import MASK, is_secret_name, mask_argv, mask_env, mask_text, mask_url
 
 FAKE_KEY = (
     "-----BEGIN OPENSSH PRIVATE KEY-----\n"
@@ -261,6 +261,7 @@ def test_compose_mapping_under_secret_key_is_masked_but_service_names_are_not():
             f"NOTIFY=https://api.telegram.org/bot{MASK}",
         ),
         ("git clone https://ghp_madeup0madeup0madeup0@x/y", f"git clone https://{MASK}@x/y"),
+        ("X=ghp_madeupmadeupmadeup", f"X={MASK}"),
         ("X=eyJtYWRlIjoxfQ.eyJ1cCI6InllcyJ9.c2lnbmF0dXJl", f"X={MASK}"),
     ],
 )
@@ -310,6 +311,12 @@ def test_script_after_a_secret_assignment_stays_readable():
 )
 def test_argv_masks_short_options_and_values_with_spaces(args, masked):
     assert mask_argv(args) == masked
+
+
+def test_an_address_that_is_a_secret_is_masked_as_a_single_url_too():
+    hook = "https://discord.com/api/webhooks/"
+    assert mask_url(f"{hook}123/made-up") == hook + MASK
+    assert mask_url("https://auth.example:8443/x") == "https://auth.example:8443/x"
 
 
 def test_masking_a_very_long_word_is_quick():

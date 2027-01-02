@@ -226,7 +226,7 @@ def test_offline_node_does_not_fail_the_cluster():
         "cluster/resources": [
             {"type": "qemu", "vmid": 101, "node": "pve-01", "status": "running"},
             {"type": "qemu", "vmid": 201, "node": "pve-02", "status": "unknown", "name": "media"},
-            {"type": "lxc", "vmid": 202, "node": "pve-02", "status": "unknown"},
+            {"type": "lxc", "vmid": 202, "node": "pve-02"},
         ],
     }
     collector = ProxmoxCollector()
@@ -242,5 +242,6 @@ def test_offline_node_does_not_fail_the_cluster():
     ]
     assert result.entities[2].attributes == {"status": "offline"}
     assert result.entities[3].attributes == {"vmid": 201, "status": "unknown"}
+    assert result.entities[4].attributes == {"vmid": 202}  # no status: the last one stays
     off = [(r.from_key, r.to_key) for r in result.relations][1:]
     assert off == [(("vm", "201"), ("node", "pve-02")), (("lxc", "202"), ("node", "pve-02"))]

@@ -60,8 +60,8 @@ _SECRET_URL = re.compile(
 # Tokens that can be told by their form, whatever the variable is called.
 _TOKEN_FORM = re.compile(
     r"(?<![\w-])eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*"  # a JSON Web Token
-    r"|(?<![\w-])(?:gh[pousr]_|github_pat_|glpat-|xox[abeprs]-|xapp-|tskey-|sk-|hf_|dop_v1_)"
-    r"(?=[\w-]*\d)[\w-]{16,}"
+    r"|(?<![\w-])(?:gh[pousr]_|github_pat_|glpat-|xox[abeprs]-|xapp-|tskey-|dop_v1_)[\w-]{16,}"
+    r"|(?<![\w-])(?:sk-|hf_)(?=[\w-]*\d)[\w-]{16,}"  # also starts ordinary names: needs a digit
 )
 
 # Quoted text, also with escaped quotes as in JSON inside a shell string, or a single word.
@@ -182,6 +182,7 @@ _URL_HOST = re.compile(r"[a-z][a-z0-9+.-]*://[^/?#]*", re.IGNORECASE)
 def mask_url(url: str) -> str:
     """For a value that is one URL: the port in `https://auth.example:8443/` is not the value of
     a secret called `auth.example`."""
+    url = _SECRET_URL.sub(rf"\1{MASK}", url)  # needs the host and the path together
     host = _URL_HOST.match(url)
     end = host.end() if host else 0
     return mask_url_credentials(url[:end]) + mask_text(url[end:])
