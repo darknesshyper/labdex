@@ -125,6 +125,30 @@ def _stale_candidates(
     return entities, relations, ids
 
 
+def _fill_unread(session: Session, collected: list[tuple[str, CollectedEntity]]) -> None:
+    """Complete entities that a source could only name (`unread`) from their last snapshot."""
+    for source, e in collected:
+        if not e.unread:
+            continue
+        entity = session.exec(
+            select(Entity).where(
+                Entity.source == source,
+                Entity.kind == e.kind,
+                Entity.external_id == e.external_id,
+            )
+        ).first()
+        if entity is not None:
+            snapshot = session.exec(
+                select(EntitySnapshot).where(
+                    EntitySnapshot.entity_id == entity.id,
+                    EntitySnapshot.scan_id == entity.last_seen_scan,
+                )
+            ).first()
+            e.attributes = {**(snapshot.attributes if snapshot else {}), **e.attributes}
+            e.name = e.name or entity.name
+        e.name = e.name or e.external_id
+
+
 def error_text(exc: Exception) -> str:
     """Readable, masked error text. KeyError and empty messages keep their class name."""
     text = str(exc) or exc.__class__.__name__
@@ -189,6 +213,7 @@ def run_scan(session: Session, sources: list[SourceConfig]) -> Scan:
         ]
     # Before anything is looked up by source name.
     adopt_renamed_sources(session, {s.name for s in sources}, collected)
+    _fill_unread(session, collected)
     stale, stale_relations, stale_ids = _stale_candidates(session, failed_sources, scan.id)
     relations += match([*collected, *stale], [*relations, *stale_relations])
 

@@ -1,8 +1,12 @@
+from types import SimpleNamespace
+
 from app.collectors.docker import (
+    DockerCollector,
     compose_dependencies,
     container_entity,
     parse_depends_on,
 )
+from app.config import SourceConfig
 from app.masking import MASK
 
 IMAGE = {
@@ -141,3 +145,20 @@ def test_labdex_labels_become_docs_section():
     assert not is_ignored(attrs)
     attrs["Config"]["Labels"]["labdex.ignore"] = "True"
     assert is_ignored(attrs)
+
+
+def test_container_removed_during_the_scan_is_left_out(monkeypatch):
+    """docker-py lists the containers and then reads each one; `ignore_removed` skips a 404."""
+
+    class Containers:
+        def list(self, all, ignore_removed=False):
+            if not ignore_removed:
+                raise RuntimeError("404 No such container")
+            return [SimpleNamespace(attrs=inspect())]
+
+    client = SimpleNamespace(containers=Containers(), info=lambda: {"Name": "docker-01"})
+    monkeypatch.setattr(DockerCollector, "_client", lambda self, source: client)
+    monkeypatch.setattr("app.collectors.docker._image_attrs", lambda client, image_id: None)
+    options = {"url": "tcp://10.0.10.21:2375"}
+    result = DockerCollector().collect(SourceConfig(name="d", type="docker", options=options))
+    assert "wordpress-db-1" in [e.name for e in result.entities]
