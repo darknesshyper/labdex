@@ -175,6 +175,34 @@ class ProxmoxCollector:
             network["unreadable"] = unreadable
         return {"node_storage": storage, "node_network": network}
 
+    @staticmethod
+    def _offline_node(node: dict, guests: list[dict]) -> CollectResult:
+        """A node that is off cannot answer, but the rest of the cluster still knows its guests.
+        Only what it says about them is read; the scan keeps what it knew before."""
+        known = {"cpus": node.get("maxcpu"), "memory_bytes": node.get("maxmem")}
+        n = CollectedEntity(
+            kind="node",
+            external_id=node["node"],
+            name=node["node"],
+            attributes={"status": "offline", **{k: v for k, v in known.items() if v}},
+            unread=True,
+        )
+        result = CollectResult(entities=[n])
+        for guest in guests:
+            kind = {"qemu": "vm", "lxc": "lxc"}.get(guest.get("type"))
+            if kind is None or guest.get("node") != node["node"]:
+                continue
+            g = CollectedEntity(
+                kind=kind,
+                external_id=str(guest["vmid"]),
+                name=guest.get("name") or "",  # empty: the name it had before
+                attributes={"vmid": guest["vmid"], "status": guest.get("status")},
+                unread=True,
+            )
+            result.entities.append(g)
+            result.relations.append(CollectedRelation(g.key, n.key, "runs_on"))
+        return result
+
     def collect(self, source: SourceConfig) -> CollectResult:
         api = self._api(source)
         result = CollectResult()
@@ -189,6 +217,11 @@ class ProxmoxCollector:
             log.warning("Storage definitions unavailable: %s", exc)
             storage_definitions = None
         for node in api.nodes.get():
+            if node.get("status") == "offline":
+                offline = self._offline_node(node, api.cluster.resources.get(type="vm") or [])
+                result.entities += offline.entities
+                result.relations += offline.relations
+                continue
             n = CollectedEntity(
                 kind="node",
                 external_id=node["node"],

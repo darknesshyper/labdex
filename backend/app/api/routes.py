@@ -295,6 +295,8 @@ def trigger_scan(session: SessionDep) -> Scan:
         raise HTTPException(400, str(exc)) from None
     try:
         return run_pipeline(session, sources)
+    except ConfigError as exc:
+        raise HTTPException(400, str(exc)) from None
     except ScanRunning as exc:
         raise HTTPException(409, str(exc)) from None
 

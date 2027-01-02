@@ -1,8 +1,10 @@
 import pytest
+from sqlmodel import select
 
 from app.config import SourceConfig
 from app.core import pipeline
 from app.core.pipeline import ScanRunning, run_pipeline
+from app.models import Scan
 
 DEMO = [SourceConfig(name="demo", type="demo")]
 
@@ -41,3 +43,26 @@ def test_scheduled_scan_skips_while_a_scan_runs(client, caplog):
     with pipeline._lock, caplog.at_level("INFO", logger="labdex"):
         scheduled_scan()
     assert "another scan is still running" in caplog.text
+
+
+def test_missing_config_file_after_a_scan_changes_nothing(client, session, monkeypatch, tmp_path):
+    from app.config import settings
+    from app.main import scheduled_scan
+
+    path = tmp_path / "config.yaml"
+    monkeypatch.setattr(settings, "demo", False)
+    monkeypatch.setattr(settings, "config_file", path)
+    # Without a file from the start, also after trying the demo, there is nothing to lose.
+    assert client.post("/api/scans").status_code == 200
+
+    run_pipeline(session, [SourceConfig(name="homelab", type="demo")])
+    scans = len(session.exec(select(Scan)).all())
+    r = client.post("/api/scans")
+    assert r.status_code == 400
+    assert "config.yaml: not found" in r.json()["detail"]
+    scheduled_scan()
+    session.expire_all()
+    assert len(session.exec(select(Scan)).all()) == scans
+
+    path.write_text("sources: []\n")  # all sources taken out on purpose
+    assert client.post("/api/scans").status_code == 200

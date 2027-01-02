@@ -11,15 +11,15 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlmodel import Session
+from sqlmodel import Session, func, select
 
-from app.config import SourceConfig, settings
+from app.config import ConfigError, SourceConfig, settings
 from app.core.output.export import export_after_scan
 from app.core.output.notify import notify_after_scan
 from app.core.scan.retention import prune_scans
 from app.core.scan.run import run_scan
 from app.core.scan.updates import check_after_scan
-from app.models import Scan
+from app.models import Scan, ScanSource
 
 _lock = threading.Lock()
 
@@ -43,8 +43,25 @@ def no_scan() -> Iterator[None]:
         _lock.release()
 
 
+def _check_config_file(session: Session, sources: list[SourceConfig]) -> None:
+    """Without config.yaml there are no sources. That is normal before the first setup, but later
+    the file is missing by mistake, such as a folder that is not mounted. A scan would then
+    record the whole homelab as removed."""
+    if sources or settings.config_file.exists():
+        return
+    last_scan = select(func.max(Scan.id)).scalar_subquery()
+    last_sources = session.exec(select(ScanSource.source).where(ScanSource.scan_id == last_scan))
+    if set(last_sources) - {"demo"}:  # the demo needs no file, and turning it off is fine
+        raise ConfigError(
+            f"{settings.config_file}: not found, but the last scan had sources. Nothing was "
+            "scanned. Restore the file, or create it with an empty list: sources: []"
+        )
+
+
 def run_pipeline(session: Session, sources: list[SourceConfig]) -> Scan:
-    """Scan, then export, notify and prune. Raises ScanRunning instead of waiting for another scan."""
+    """Scan, then export, notify and prune. Raises ScanRunning instead of waiting for another
+    scan, and ConfigError if config.yaml has gone missing."""
+    _check_config_file(session, sources)
     with no_scan():
         scan = run_scan(session, sources)
         export_after_scan(session, settings.load_export)
