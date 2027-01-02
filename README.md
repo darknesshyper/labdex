@@ -558,7 +558,7 @@ With a login (`password` or `proxy`), scripts and tools such as Home Assistant r
 curl -H "Authorization: Bearer $TOKEN" https://labdex.home.lan/api/entities
 ```
 
-- A token only works for GET requests. It cannot start a scan, change anything, or read `config.yaml` settings and the token list. `/api/docs` lists all routes.
+- In the API, a token only works for GET requests (`/mcp` takes POST, but only reads, too). It cannot start a scan, change anything, or read `config.yaml` settings and the token list. `/api/docs` lists all routes.
 - It does read everything else in Labdex, such as the inventory, runbooks and exports, so treat it like a password.
 - Tokens keep working after a password change. Revoke those you no longer trust.
 - To set a token without the UI, use `LABDEX_API_TOKEN` with at least 32 characters, for example from `openssl rand -hex 32`.

@@ -7,10 +7,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, select
 
+from app import db
 from app.api import mcp_routes
 from app.config import settings
+from app.core.output.export.render import runbook_md
+from app.core.scan.run import run_scan
 from app.main import app
-from app.models import Entity, EntitySnapshot, Note
+from app.models import Change, Entity, EntitySnapshot, Note
+from tests.test_runbook_keep import _broken, _source
 
 TOKEN = "made-up-token-for-the-tests-0123456789"
 MODERN = "2026-07-28"
@@ -95,6 +99,7 @@ def test_needs_an_api_token_in_every_login_mode(mcp, monkeypatch, auth, header):
 def test_other_web_pages_are_refused(mcp):
     assert call(mcp, "tools/list", headers={"Origin": "https://evil.example"}).status_code == 403
     assert call(mcp, "tools/list", headers={"Origin": "null"}).status_code == 403
+    assert call(mcp, "tools/list", headers={"Origin": "http://["}).status_code == 403
     assert call(mcp, "tools/list", headers={"Origin": "http://testserver"}).status_code == 200
 
 
@@ -373,3 +378,116 @@ def test_secrets_stay_masked(mcp, session):
     text, _ = tool(mcp, "search", query="admin_token")
     assert "vaultwarden" in text
     assert "s3cret-value" not in text
+
+
+RAW = "made-up-value-7"
+
+
+def _stored_before(session, name, attributes, diff=None):
+    """What an older version stored about an entry of the demo, with its weaker masking."""
+    row = session.exec(select(EntitySnapshot).join(Entity).where(Entity.name == name)).first()
+    row.attributes = attributes
+    session.add(row)
+    if diff is not None:
+        change = session.exec(select(Change).where(Change.entity_id == row.entity_id)).first()
+        change.kind, change.diff = "modified", diff
+        session.add(change)
+    session.commit()
+    return row.entity_id
+
+
+def test_an_entry_from_before_a_masking_rule_is_masked_again(mcp, session):
+    id_ = _stored_before(
+        session,
+        "vaultwarden",
+        {
+            "env": {"DB_PW": RAW, "TZ": "Europe/Berlin", "HOOK": f"Bearer {RAW}"},
+            "labels": {"app.token.main": RAW},
+            "command": ["serve", "--api-key", RAW],
+            "ports": [{"port": 8080}],
+        },
+    )
+    text, _ = tool(mcp, "get_entry", id=id_)
+    assert RAW not in text
+    attributes = json.loads(text)["attributes"]
+    assert attributes["env"]["DB_PW"] == "********"
+    assert attributes["env"]["TZ"] == "Europe/Berlin"
+    assert attributes["command"][:2] == ["serve", "--api-key"]
+    assert attributes["ports"] == [{"port": 8080}]
+
+
+def test_changes_from_before_a_masking_rule_are_masked_again(mcp, session):
+    """The first scan after an update compares a value as it was with the masked one."""
+    compose = f"services:\n  app:\n    command:\n    - serve\n    - --api-key\n    - {RAW}\n"
+    masked = compose.replace(RAW, "'********'")
+    diff = {
+        "env.DB_PW": {"old": RAW, "new": "********"},
+        "labels.app.token.main": {"old": RAW, "new": None},
+        "image.tag": {"old": "1.0", "new": "1.1"},
+        "command": {
+            "old": ["--api-key", RAW],
+            "new": ["--api-key", "********"],
+            "added": ["********"],
+            "removed": [RAW],
+        },
+        "files[/srv/app/compose.yaml].content": {
+            "old": compose,
+            "new": masked,
+            "lines": [f"-    - {RAW}", "+    - '********'"],
+        },
+        "files[/srv/app/old.yaml]": {
+            "old": {"path": "/srv/app/old.yaml", "content": compose, "error": None},
+            "new": None,
+        },
+    }
+    id_ = _stored_before(session, "vaultwarden", {}, diff)
+    for name, arguments in (("get_entry", {"id": id_}), ("list_changes", {"limit": 500})):
+        text, _ = tool(mcp, name, **arguments)
+        assert RAW not in text
+        changes = json.loads(text)["changes"]
+        answer = next(c["diff"] for c in changes if "env.DB_PW" in (c["diff"] or {}))
+        assert answer.keys() == diff.keys()
+        assert answer["image.tag"] == {"old": "1.0", "new": "1.1"}
+        assert answer["command"]["new"] == ["--api-key", "********"]
+
+
+def test_a_compose_block_from_before_a_masking_rule_is_masked_again(mcp, session):
+    immich = entry_id(mcp, "immich-server", "container")
+    project = data(mcp, "get_entry", id=immich)["compose_service"]["project"]
+    content = (
+        "services:\n  immich-server:\n    image: immich:1\n    command:\n"
+        f"    - --api-key\n    - {RAW}\n"
+    )
+    _stored_before(
+        session, project["name"], {"files": [{"path": "/srv/compose.yaml", "content": content}]}
+    )
+    (block,) = data(mcp, "get_entry", id=immich)["compose_service"]["blocks"]
+    assert "image: immich:1" in block["yaml"]
+    assert "--api-key" in block["yaml"] and RAW not in block["yaml"]
+    text, _ = tool(mcp, "get_runbook", id=immich)
+    assert "--api-key" in text and RAW not in text
+
+
+def test_masking_again_leaves_the_demo_as_it_is(mcp, client, session):
+    """Whatever was stored with the rules of today comes out unchanged."""
+    for id_ in session.exec(select(Entity.id)).all():
+        from_api = client.get(f"/api/entities/{id_}").json()
+        from_api.pop("impact")
+        assert data(mcp, "get_entry", id=id_) == from_api
+        if (book := client.get(f"/api/runbooks/{id_}")).status_code == 200:
+            assert tool(mcp, "get_runbook", id=id_) == (runbook_md(book.json(), None), False)
+
+
+def test_a_service_of_an_unreachable_host_leads_to_its_kept_runbook(mcp, tmp_path):
+    a = _source(tmp_path, "dockera", ["app-a"])
+    b = _source(tmp_path, "dockerb", ["app-b"])
+    with Session(db.get_engine()) as session:
+        run_scan(session, [a, b])
+        service = entry_id(mcp, "app-b", "container")
+        run_scan(session, [a, _broken("dockerb")])
+    text, is_error = tool(mcp, "get_runbook", id=service)
+    assert not is_error and text.startswith("# Rebuild dockerb\n")
+
+    with Session(db.get_engine()) as session:
+        run_scan(session, [a])  # taken out of the config: now it is really gone
+    assert tool(mcp, "get_runbook", id=service)[1]

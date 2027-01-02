@@ -36,9 +36,10 @@ from app.core.analysis.impact import dependents_in, impact_edges, need_edges
 from app.core.analysis.inventory import Inventory, latest_scan, relations_in
 from app.core.analysis.search import search
 from app.core.output.export.render import runbook_md
+from app.core.output.remask import remask
 from app.db import get_engine
 from app.kinds import Rel
-from app.models import Change, Entity, Scan, now
+from app.models import Change, Entity, RunbookSnapshot, Scan, now
 from app.version import VERSION
 
 log = logging.getLogger(__name__)
@@ -142,9 +143,14 @@ def _runbook(session: Session, a: EntryArguments) -> str:
         raise HTTPException(404, "Entity not found")
     inv = Inventory(session)
     chain = [a.id]
+    if a.id not in inv.entities:
+        # Its source failed, or it is gone. The last complete runbook of its host still knows it
+        # in the first case, and in the second it was refreshed without it.
+        kept = session.exec(select(RunbookSnapshot.host_id, RunbookSnapshot.members))
+        chain += [host_id for host_id, members in kept if a.id in (members or [])]
     for entity_id in chain:  # grows while it is walked
         try:
-            return runbook_md(get_runbook(entity_id, session), None)
+            return runbook_md(remask(get_runbook(entity_id, session)), None)
         except HTTPException as err:
             if err.status_code != 404:
                 raise
@@ -253,7 +259,7 @@ def _call_tool(params: dict[str, Any]) -> dict[str, Any]:
     try:
         arguments = tool.arguments.model_validate(params.get("arguments") or {})
         with Session(get_engine()) as session:
-            answer = tool.run(session, arguments)
+            answer = remask(tool.run(session, arguments))
             text = answer if isinstance(answer, str) else _json(answer)
         failed = False
     except ValidationError as err:
@@ -399,12 +405,20 @@ def _answer(request: Request, body: bytes) -> Response:
 router = APIRouter()
 
 
+def _same_origin(request: Request) -> bool:
+    """Only browsers send an Origin: then it has to be Labdex itself."""
+    origin = request.headers.get("origin")
+    try:
+        return origin is None or urlsplit(origin).netloc == request.headers.get("host")
+    except ValueError:  # not an address, such as `http://[`
+        return False
+
+
 @router.api_route("/mcp", methods=["POST", "GET", "DELETE"], include_in_schema=False)
 async def mcp(request: Request) -> Response:
     if not settings.mcp:
         raise HTTPException(404, "The MCP server is off, set LABDEX_MCP=1")
-    origin = request.headers.get("origin")
-    if origin is not None and urlsplit(origin).netloc != request.headers.get("host"):
+    if not _same_origin(request):
         raise HTTPException(403, "Not allowed from another web page")
     token = tokens.bearer(request)
     if token is None or not await run_in_threadpool(tokens.is_valid, token):
