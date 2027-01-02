@@ -78,6 +78,13 @@ class LinuxCollector:
     def collect(self, source: SourceConfig) -> CollectResult:
         o = parse(LinuxOptions, source)
         run = self._runner_factory(source)
+        try:
+            return self._read(source, o, run)
+        finally:
+            # paramiko keeps a connection open until it is told to close it.
+            getattr(run, "close", lambda: None)()
+
+    def _read(self, source: SourceConfig, o: LinuxOptions, run: Runner) -> CollectResult:
         facts = parse_facts(run(facts_script(o.sudo_ss)))
         pids = sorted({p["pid"] for p in facts["ports"] if p["pid"]})
         facts["pid_units"] = parse_pid_units(run(pid_units_script(pids))) if pids else {}
@@ -96,7 +103,8 @@ def _quote(units: list[str]) -> str:
 
 
 def ssh_runner(source: SourceConfig) -> Runner:
-    """Opens one SSH connection and returns a function that runs commands on it.
+    """Opens one SSH connection and returns a function that runs commands on it. Its attribute
+    `close` ends the connection.
 
     Host keys: known hosts live in the data volume. A new host is trusted on first use and
     saved; a changed key afterwards is refused (paramiko raises BadHostKeyException).
@@ -116,23 +124,28 @@ def ssh_runner(source: SourceConfig) -> Runner:
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     else:
         client.set_missing_host_key_policy(paramiko.RejectPolicy())
-    client.connect(
-        o.host,
-        port=o.port,
-        username=o.user,
-        key_filename=o.key_file,
-        timeout=10,
-        allow_agent=False,
-        look_for_keys=o.key_file is None,
-    )
-    with _known_hosts_lock:
-        client.load_host_keys(str(known_hosts))  # keep what other sources added meanwhile
-        client.save_host_keys(str(known_hosts))
+    try:
+        client.connect(
+            o.host,
+            port=o.port,
+            username=o.user,
+            key_filename=o.key_file,
+            timeout=10,
+            allow_agent=False,
+            look_for_keys=o.key_file is None,
+        )
+        with _known_hosts_lock:
+            client.load_host_keys(str(known_hosts))  # keep what other sources added meanwhile
+            client.save_host_keys(str(known_hosts))
+    except BaseException:
+        client.close()  # a refused login leaves the connection open as well
+        raise
 
     def run(command: str) -> str:
         _, stdout, _ = client.exec_command(command, timeout=30)
         return stdout.read().decode("utf-8", errors="replace")
 
+    run.close = client.close
     return run
 
 

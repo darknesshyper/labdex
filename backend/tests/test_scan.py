@@ -288,3 +288,68 @@ def test_renewed_dhcp_lease_is_no_change(session, tmp_path):
     upgraded = scan("2026-12-05T08:00:00Z", ip="10.0.10.144")
     assert changes(upgraded) == []
     assert compare_scans(session, moved, upgraded) == []
+
+
+def test_restart_is_no_change(session, tmp_path):
+    def scan(started, ip, state="running"):
+        container = {
+            "runtime": {
+                "state": state,
+                "health": "starting" if started.endswith("9") else "healthy",
+                "started_at": started,
+                "restart_count": int(started[-1]),
+            },
+            "network": {"ports": ["80:80/tcp"], "ips": [ip]},
+        }
+        service = {"unit": {"origin": "custom", "started_at": started}}
+        data = {
+            "entities": [
+                {"kind": "container", "id": "web", "attributes": container},
+                {"kind": "systemd_service", "id": "backup", "attributes": service},
+            ]
+        }
+        return run_scan(session, [_write(tmp_path, "docker-01", data)])
+
+    def diffs(of):
+        return [c.diff for c in session.exec(select(Change).where(Change.scan_id == of.id)).all()]
+
+    scan("2026-12-02T08:00:01", "172.18.0.2")
+    assert diffs(scan("2026-12-03T08:00:09", "172.18.0.3")) == []
+    stopped = scan("2026-12-03T08:00:09", "172.18.0.3", state="exited")
+    assert diffs(stopped) == [{"runtime.state": {"old": "running", "new": "exited"}}]
+
+
+def test_unread_item_keeps_what_was_known(session, monkeypatch):
+    """A Proxmox node that is off: its guests exist, but only their status is known."""
+    vm = {"vmid": 101, "status": "running", "cores": 4}
+    answers = [
+        [CollectedEntity("vm", "101", "docker-01", dict(vm))],
+        [
+            CollectedEntity("vm", "101", "", {"vmid": 101, "status": "stopped"}, unread=True),
+            CollectedEntity("vm", "102", "", {"vmid": 102, "status": "stopped"}, unread=True),
+        ],
+        [CollectedEntity("vm", "101", "docker-01", dict(vm))],
+    ]
+
+    class Cluster:
+        def collect(self, source):
+            return CollectResult(entities=answers.pop(0))
+
+    monkeypatch.setattr("app.core.scan.run.get_collector", lambda _type: Cluster())
+    source = [SourceConfig(name="pve", type="proxmox")]
+
+    def changes(of):
+        found = session.exec(select(Change).where(Change.scan_id == of.id)).all()
+        return {session.get(Entity, c.entity_id).name: (c.kind, c.diff) for c in found}
+
+    run_scan(session, source)
+    off = changes(run_scan(session, source))
+    assert off["docker-01"] == (
+        "modified",
+        {"status": {"old": "running", "new": "stopped"}},
+    )
+    assert off["102"][0] == "added"
+    vms = session.exec(select(Entity).where(Entity.external_id == "101")).all()
+    assert [e.name for e in vms] == ["docker-01"]
+    back = changes(run_scan(session, source))
+    assert back["docker-01"][1] == {"status": {"old": "stopped", "new": "running"}}
