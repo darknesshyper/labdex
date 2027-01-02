@@ -326,6 +326,7 @@
     "rules_unknown": "Rules unknown to Cloudflare",
     "targets": "Leads to",
     "host_header": "Sent as host",
+    "excluded": "Not for these names",
     "restore_on": "Restore from",
     "backup_count": "Backups kept",
     "backup_bytes": "Size",

@@ -58,7 +58,9 @@ def resolve_public(
     # With several tunnels it is not known which one the cloudflared in the homelab serves.
     tunnels = {(s, e.attributes.get("tunnel")) for s, e in hosts}
     connector = _connector(entities, relations) if len(tunnels) == 1 else None
-    exact = {e.name for _, e in hosts}
+    names = {(s, e.external_id.rpartition("/")[0], e.name) for s, e in hosts}
+    programs = {program(e.kind, e.attributes) for _, e in entities}
+    known_proxies = {PROXIES[p] for p in programs if p in PROXIES}
 
     def find(host: str | None, port: int | None) -> GlobalKey | None:
         if host and is_loopback(host):
@@ -66,25 +68,41 @@ def resolve_public(
             if machine is None:
                 return None
             address = machine.attributes.get("address") or machine.name
-            return backends.find(address, port, local=True)
+            return backends.find(address, port, loopback=host)
         found = backends.find(host, port)
         if found is None and host and len(answers[host.lower()]) == 1:
             found = backends.find(next(iter(answers[host.lower()])), port)
         return found
 
-    def serves(name: str, domain: str) -> bool:
+    def excluded(source: str, host: CollectedEntity) -> set[str]:
+        """Names below a wildcard that it never sees: an earlier rule takes them, or their own
+        DNS record leads to another tunnel."""
+        tunnel = (source, host.external_id.rpartition("/")[0])
+        below = host.name.removeprefix("*")
+        elsewhere = {n for s, t, n in names if (s, t) != tunnel and n.endswith(below)}
+        return (elsewhere - {host.name}) | set(host.attributes.get("excluded") or [])
+
+    def serves(name: str, domain: str, without: set[str]) -> bool:
         """Whether requests for this public name arrive at the domain of the proxy."""
         if name == domain:
             return True
-        return name.startswith("*.") and domain not in exact and fnmatchcase(domain, name)
+        return (
+            name.startswith("*.")
+            and fnmatchcase(domain, name)
+            and not any(fnmatchcase(domain, n) for n in without)
+        )
 
     def behind_proxy(target: GlobalKey, port: int | None, domain: GlobalKey) -> bool:
         """False if the tunnel goes straight to another service, past the proxy."""
-        if target not in routed or (domain, target) in routes:
+        if (domain, target) in routes:
             return True
         e = backends.by_key[target]
         if e.kind in (Kind.CONTAINER, Kind.SERVICE):
-            return program(e.kind, e.attributes) in PROXIES
+            if program(e.kind, e.attributes) in PROXIES:
+                return True
+            # Without the real proxy in sight this may be it, in an image of its own.
+            proxy_type = (backends.by_key[domain].attributes.get("proxy") or {}).get("type")
+            return target not in routed and proxy_type not in known_proxies
         # A machine can run the proxy next to what the proxy leads to: the port tells them apart.
         return (target, port) not in upstreams
 
@@ -92,6 +110,7 @@ def resolve_public(
     for source, e in hosts:
         key = (source, e.kind, e.external_id)
         targets: list[dict[str, Any]] = e.attributes.get("targets") or []
+        without = excluded(source, e)
         for rule in targets:
             target = find(rule.get("host"), rule.get("port"))
             rule["matched"] = backends.by_key[target].name if target else None
@@ -100,7 +119,7 @@ def resolve_public(
             name = str(rule.get("host_header") or e.name).lower()
             for domain_key, domain in domains:
                 if target:
-                    reached = serves(name, domain.name) and behind_proxy(
+                    reached = serves(name, domain.name, without) and behind_proxy(
                         target, rule.get("port"), domain_key
                     )
                 else:

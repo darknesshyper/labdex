@@ -47,10 +47,11 @@ test('a service behind a tunnel is shown as public, with its hostname', async ({
 	await page.goto('/security/');
 	const open = page.getByRole('region', { name: 'Reachable from the internet' });
 	const photos = open.getByRole('listitem').filter({ hasText: 'photos.home.example' });
-	await expect(photos.getByText('Login required')).toHaveCount(0);
 	await expect(
 		open.getByRole('listitem').filter({ hasText: 'nas.home.example' }).getByText('Login required')
 	).toBeVisible();
+	await expect(photos).toBeVisible();
+	await expect(photos.getByText('Login required')).toHaveCount(0);
 
 	// Through the reverse proxy and its domain to the container.
 	await photos.getByRole('link', { name: 'immich-server' }).click();

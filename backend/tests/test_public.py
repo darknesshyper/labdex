@@ -111,6 +111,29 @@ def test_login_is_required_only_if_every_rule_asks_for_it(rules, config, login):
     assert hosts["a.example"]["login_required"] is login
 
 
+def test_a_host_header_for_the_whole_tunnel_counts_unless_a_rule_has_its_own():
+    hosts = _hosts(
+        _rule("a.example", "http://traefik:80"),
+        _rule("b.example", "http://traefik:80", originRequest={"httpHostHeader": "own.example"}),
+        originRequest={"httpHostHeader": "all.example"},
+    )
+    headers = {name: a["targets"][0]["host_header"] for name, a in hosts.items()}
+    assert headers == {"a.example": "all.example", "b.example": "own.example"}
+
+
+def test_a_wildcard_knows_the_names_that_earlier_rules_take():
+    hosts = _hosts(
+        _rule("old.home.example", "http_status:410"),
+        _rule("health.home.example", "http://checker:80", path="^/health$"),
+        _rule("*.home.example", "http://traefik:80"),
+        _rule("late.home.example", "http://late:80"),
+        _rule("old.home.example", "http://old:80"),
+    )
+    assert list(hosts) == ["health.home.example", "*.home.example", "late.home.example"]
+    assert hosts["*.home.example"]["excluded"] == ["old.home.example"]
+    assert "excluded" not in hosts["late.home.example"]
+
+
 def test_credentials_in_a_service_address_are_masked():
     hosts = _hosts(_rule("cam.home.example", "http://admin:s3cret@10.0.10.30:80"))
     assert "s3cret" not in json.dumps(hosts)
@@ -215,12 +238,24 @@ HOMELAB = [
     _container("traefik", "traefik:v3", ["0.0.0.0:80->80/tcp"]),
     _container("immich", "ghcr.io/immich-app/immich-server:v1"),
     _container("grafana", "grafana/grafana:11", ["127.0.0.1:3000->3000/tcp"]),
+    _container("wiki", "requarks/wiki:2"),
     _domain("photos.home.example", "immich:2283"),
     _domain("grafana.home.example", "grafana:3000"),
     _entity("vm", "103", ips=["10.0.10.60"]),
     _domain("nas.home.example", "10.0.10.60:5000"),
     _entity("dns_record", "apps.lan", dns={"answers": ["10.0.10.21"]}),
 ]
+
+
+def _links(tunnels):
+    """What is exposed, with the rules of each tunnel given by its name."""
+    hosts = [
+        ("cf", e)
+        for name, rules in tunnels.items()
+        for e in public_hosts({**TUNNEL, "id": name, "name": name}, {"ingress": rules})
+    ]
+    links = match([*HOMELAB, *hosts], [])
+    return {(f[2], t[2]) for f, t, rel in links if rel == "exposes"}
 
 
 def _exposed(*rules, homelab=HOMELAB, tunnels=1):
@@ -272,6 +307,8 @@ def _exposed(*rules, homelab=HOMELAB, tunnels=1):
         # Straight to the VM behind another domain, and to another port of it.
         ("photos.home.example", "http://10.0.10.60:5000", {"103"}),
         ("photos.home.example", "http://10.0.10.60:443", {"103", "photos.home.example"}),
+        # Past the proxy to a service that no domain leads to.
+        ("photos.home.example", "http://wiki:80", {"wiki"}),
         ("a.example", "http://localhost:3000", set()),  # no cloudflared in sight
     ],
 )
@@ -297,6 +334,44 @@ def test_a_name_with_its_own_rule_does_not_belong_to_the_wildcard():
     assert ("*.home.example", "grafana.home.example") in exposed
 
 
+def test_a_blocked_name_is_not_reached_through_the_wildcard():
+    exposed = _exposed(
+        _rule("photos.home.example", "http_status:404"),
+        _rule("*.home.example", "http://traefik:80"),
+    )
+    assert ("*.home.example", "photos.home.example") not in exposed
+    assert ("*.home.example", "grafana.home.example") in exposed
+
+
+def test_a_name_in_another_tunnel_does_not_belong_to_the_wildcard():
+    exposed = _links(
+        {
+            "a": [_rule("*.home.example", "http://traefik:80")],
+            "b": [
+                _rule("photos.home.example", "http://immich:2283"),
+                _rule("*.example", "http://traefik:80"),  # a wider one takes nothing away
+            ],
+        }
+    )
+    assert ("a/*.home.example", "photos.home.example") not in exposed
+    assert ("a/*.home.example", "grafana.home.example") in exposed
+
+
+def test_a_rule_for_one_path_leaves_the_rest_of_the_name_to_the_wildcard():
+    exposed = _exposed(
+        _rule("photos.home.example", "http://grafana:3000", path="^/health$"),
+        _rule("*.home.example", "http://traefik:80"),
+    )
+    assert ("*.home.example", "photos.home.example") in exposed
+
+
+def test_a_proxy_from_an_image_of_your_own_is_still_taken_for_the_proxy():
+    homelab = [e for e in HOMELAB if e[1].name != "traefik"]
+    homelab.append(_container("edge", "registry.home.example/edge:1"))
+    exposed = _exposed(_rule("photos.home.example", "http://edge:80"), homelab=homelab)
+    assert {to for _, to in exposed} == {"edge", "photos.home.example"}
+
+
 CLOUDFLARED = _container("cloudflared", "cloudflare/cloudflared:latest", networks=["host"])
 LOCALHOST = _rule("a.example", "http://localhost:3000")
 
@@ -304,6 +379,27 @@ LOCALHOST = _rule("a.example", "http://localhost:3000")
 def test_localhost_is_the_machine_cloudflared_runs_on():
     # Also finds a port that is only open on that machine.
     assert _exposed(LOCALHOST, homelab=[*HOMELAB, CLOUDFLARED]) == {("a.example", "grafana")}
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("localhost:3000", "grafana"),
+        ("127.0.0.1:3000", "grafana"),
+        ("127.0.0.2:3000", "second"),
+        ("localhost:80", "traefik"),  # open on every address
+        ("localhost:4000", "docker-01"),  # only open on the address in the LAN
+    ],
+)
+def test_localhost_only_reaches_what_listens_there(address, expected):
+    homelab = [
+        *HOMELAB,
+        CLOUDFLARED,
+        _container("second", "acme/second:1", ["127.0.0.2:3000->3000/tcp"]),
+        _container("lan", "acme/lan:1", ["10.0.10.21:4000->4000/tcp"]),
+    ]
+    rule = _rule("a.example", f"http://{address}")
+    assert _exposed(rule, homelab=homelab) == {("a.example", expected)}
 
 
 def test_localhost_is_no_guess():
@@ -335,7 +431,9 @@ entities:
       tunnel: homelab
       tunnel_status: healthy
       login_required: false
-      targets: [{url: "http://traefik:80", host: traefik, port: 80}]
+      targets:
+        - {url: "http://traefik:80", host: traefik, port: 80}
+        - {url: "http://192.0.2.9", host: 192.0.2.9, port: 80}
 """
 
 
@@ -353,7 +451,8 @@ def test_the_service_behind_a_tunnel_is_shown_as_public(client, session, tmp_pat
         "status": "healthy",
         "login_required": False,
         "rules_unknown": False,
-        "addresses": ["http://traefik:80"],
+        "addresses": ["http://traefik:80", "http://192.0.2.9"],
+        "unmatched": ["http://192.0.2.9"],
     }
     entity = client.get(f"/api/entities/{reached['immich/container']}").json()
     assert [h["name"] for h in entity["public"]] == ["photos.example"]

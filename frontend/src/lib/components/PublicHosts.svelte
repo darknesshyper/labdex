@@ -37,9 +37,10 @@
 							</a>
 						{/each}
 					</div>
-				{:else}
+				{/if}
+				{#if host.unmatched.length}
 					<p class="mt-1 break-words text-muted">
-						{t('public.unmatched', { addresses: host.addresses.join(', ') })}
+						{t('public.unmatched', { addresses: host.unmatched.join(', ') })}
 					</p>
 				{/if}
 			</li>
